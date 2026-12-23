@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -116,12 +116,12 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const glassTopMat = new THREE.MeshPhysicalMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.6, roughness: 0.05 });
 
       const rug = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.03, 3.6), new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.95 }));
-      rug.position.set(-3, floorOffsetY + 0.26, -6);
+      rug.position.set(bCX - bW * 0.18, floorOffsetY + 0.26, -6);
 
-      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.95), sofaMat); sofaBase.position.set(-3, floorOffsetY + 0.48, -8.5);
-      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.62, 0.22), sofaMat); sofaBack.position.set(-3, floorOffsetY + 0.9, -8.88);
-      const sideSofa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.8), sofaMat); sideSofa.position.set(-6.4, floorOffsetY + 0.48, -6);
-      const sideBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 2.8), sofaMat); sideBack.position.set(-6.78, floorOffsetY + 0.9, -6);
+      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.95), sofaMat); sofaBase.position.set(bCX - bW * 0.18, floorOffsetY + 0.48, -8.5);
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.62, 0.22), sofaMat); sofaBack.position.set(bCX - bW * 0.18, floorOffsetY + 0.9, -8.88);
+      const sideSofa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.8), sofaMat); sideSofa.position.set(bCX - bW * 0.35, floorOffsetY + 0.48, -6);
+      const sideBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 2.8), sofaMat); sideBack.position.set(bCX - bW * 0.37, floorOffsetY + 0.9, -6);
       scene.add(rug, sofaBase, sofaBack, sideSofa, sideBack);
 
       [-4.2, -3, -1.8].forEach((cx) => {
@@ -130,15 +130,15 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         scene.add(cush);
       });
 
-      const cTableTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.95), glassTopMat); cTableTop.position.set(-3, floorOffsetY + 0.55, -6);
-      const cTableLeg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.28, 0.7), goldMat); cTableLeg.position.set(-3, floorOffsetY + 0.38, -6);
-      const tvStand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.52, 0.45), woodMat); tvStand.position.set(-3, floorOffsetY + 0.5, -3.2);
+      const cTableTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.95), glassTopMat); cTableTop.position.set(bCX - bW * 0.18, floorOffsetY + 0.55, -6);
+      const cTableLeg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.28, 0.7), goldMat); cTableLeg.position.set(bCX - bW * 0.18, floorOffsetY + 0.38, -6);
+      const tvStand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.52, 0.45), woodMat); tvStand.position.set(bCX - bW * 0.18, floorOffsetY + 0.5, -3.2);
       const tvPanel = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, 0.06), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.1 }));
-      tvPanel.position.set(-3, floorOffsetY + 1.4, -3.2);
+      tvPanel.position.set(bCX - bW * 0.18, floorOffsetY + 1.4, -3.2);
       scene.add(cTableTop, cTableLeg, tvStand, tvPanel);
 
-      const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.25), woodMat); dTop.position.set(-4, floorOffsetY + 0.98, 7);
-      const dPedestal = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.5), goldMat); dPedestal.position.set(-4, floorOffsetY + 0.6, 7);
+      const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.25), woodMat); dTop.position.set(bCX - bW * 0.2, floorOffsetY + 0.98, 7);
+      const dPedestal = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.5), goldMat); dPedestal.position.set(bCX - bW * 0.2, floorOffsetY + 0.6, 7);
       scene.add(dTop, dPedestal);
       [[-4.8, 6.1], [-4, 6.1], [-3.2, 6.1], [-4.8, 7.9], [-4, 7.9], [-3.2, 7.9]].forEach(([kx, kz]) => {
         const chair = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), sofaMat); chair.position.set(kx, floorOffsetY + 0.48, kz);
@@ -146,12 +146,12 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         scene.add(chair, cBack);
       });
 
-      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 2.5), woodMat); bedFrame.position.set(5.5, floorOffsetY + 0.42, 6);
+      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 2.5), woodMat); bedFrame.position.set(bCX + bW * 0.28, floorOffsetY + 0.42, 6);
       const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 2.3), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.8 }));
-      mattress.position.set(5.5, floorOffsetY + 0.72, 6);
-      const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.35, 0.18), sofaMat); headboard.position.set(5.5, floorOffsetY + 0.9, 4.8);
-      const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.3, 1.35), cushionMat); blanket.position.set(5.5, floorOffsetY + 0.73, 6.45);
-      const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.3, 2.4), woodMat); wardrobe.position.set(7.4, floorOffsetY + 1.4, 6);
+      mattress.position.set(bCX + bW * 0.28, floorOffsetY + 0.72, 6);
+      const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.35, 0.18), sofaMat); headboard.position.set(bCX + bW * 0.28, floorOffsetY + 0.9, 4.8);
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.3, 1.35), cushionMat); blanket.position.set(bCX + bW * 0.28, floorOffsetY + 0.73, 6.45);
+      const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.3, 2.4), woodMat); wardrobe.position.set(bCX + bW * 0.38, floorOffsetY + 1.4, 6);
       scene.add(bedFrame, mattress, headboard, blanket, wardrobe);
     }
 
