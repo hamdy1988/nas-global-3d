@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -168,6 +168,14 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     };
   }, [wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor]);
 
+  const jumpToRoom = (rx, rz, tx, tz) => {
+    setWalkMode(true);
+    if (cameraRef.current && controlsRef.current) {
+      const y = activeFloor * 3.4 + 1.65;
+      cameraRef.current.position.set(rx, y, rz);
+      controlsRef.current.target.set(tx, y, tz);
+    }
+  };
   const enterWalkthrough = () => { setWalkMode(true); if (cameraRef.current && controlsRef.current) { const y = activeFloor * 3.4 + 1.7; cameraRef.current.position.set(0, y, 7); controlsRef.current.target.set(0, y, -3); } };
   const resetOrbit = () => { setWalkMode(false); if (cameraRef.current && controlsRef.current) { cameraRef.current.position.set(16, 18 + activeFloor * 3.4, 22); controlsRef.current.target.set(0, activeFloor * 3.4, 0); } };
 
@@ -177,7 +185,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       <div className="absolute top-4 right-4 left-4 flex flex-wrap justify-between items-center gap-2 pointer-events-none">
         <div className="flex gap-2 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
           <button onClick={resetOrbit} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${!walkMode ? 'bg-blue-900 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>منظور جوي 3D</button>
-          <button onClick={enterWalkthrough} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${walkMode ? 'bg-emerald-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>تجول داخل الغرف</button>
+          <button onClick={() => jumpToRoom(-3, -4, -3, -8.5)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">دخول المجلس</button><button onClick={() => jumpToRoom(-2, 4, -4, 7)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-800 text-white hover:bg-blue-900">الصالة</button><button onClick={() => jumpToRoom(3, 4, 5.5, 6)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-700">غرفة النوم</button>
           <button onClick={() => { setMeasureMode(!measureMode); setMeasuredDist(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${measureMode ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>📏 {measureMode ? 'إيقاف القياس' : 'أداة القياس بالليزر'}</button>
         </div>
         <div className="flex gap-2 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">

@@ -112,6 +112,15 @@ export default function App() {
             .slice(0, 800);
           if (built.length > 0) {
             setWallSegments(built);
+            const areaFromName = file.name.match(/(\d{3,4})\s*(sqm|m2|م)/i);
+            const floorsFromName = file.name.match(/(\d)\s*floors?/i);
+            const detectedArea = areaFromName ? Number(areaFromName[1]) : Math.max(400, Math.round(built.length * 3.2));
+            const detectedFloors = floorsFromName ? Math.min(3, Math.max(1, Number(floorsFromName[1]))) : 2;
+            const w = Math.round(Math.sqrt(detectedArea * 0.8));
+            const d = Math.round(detectedArea / w);
+            applyDimensions(w, d, streetWidth);
+            setFloorsCount(detectedFloors);
+            setSmartText(`مخطط أوتوكاد ${detectedArea} متر - ${detectedFloors} أدوار (تم استخراج ${built.length} جدار)`);
             setFileName(`${file.name} (تم تحويل ${built.length} جدار)`);
             return;
           }
