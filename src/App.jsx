@@ -2,6 +2,35 @@ import React, { useState, useMemo } from 'react';
 import Viewer3D from './Viewer3D';
 import { Upload, PhoneCall, Sparkles, Compass, Scale, Ruler, FileCheck2, Download, Calendar, Globe } from 'lucide-react';
 
+const SAUDI_FLOORPLANS = {
+  modern: {
+    name: 'فيلا مودرن بخصوصية سعودية (مجلس منفصل + صالة عائلية)',
+    area: 450, w: 18, d: 25,
+    walls: [
+      [-8, -10, 8, -10], [8, -10, 8, 10], [8, 10, -8, 10], [-8, 10, -8, -10],
+      [-8, -2, 2, -2], [2, -2, 2, -10],
+      [-8, 4, 0, 4], [0, 4, 0, 10], [3, 2, 3, 10]
+    ]
+  },
+  duplex: {
+    name: 'دوبلكس ذكي متكامل (استغلال مثالي للمساحة)',
+    area: 350, w: 14, d: 25,
+    walls: [
+      [-6, -9, 6, -9], [6, -9, 6, 9], [6, 9, -6, 9], [-6, 9, -6, -9],
+      [-6, -1.5, 6, -1.5], [0, -9, 0, -1.5],
+      [-6, 3.5, 1, 3.5], [1, 3.5, 1, 9]
+    ]
+  },
+  palace: {
+    name: 'فيلا فسيحة ملكية (مجلسان + جناح ضيافة + صالة كبرى)',
+    area: 750, w: 25, d: 30,
+    walls: [
+      [-10.5, -12, 10.5, -12], [10.5, -12, 10.5, 12], [10.5, 12, -10.5, 12], [-10.5, 12, -10.5, -12],
+      [-10.5, -3, 3, -3], [3, -3, 3, -12], [-2, -3, -2, -12],
+      [-10.5, 4.5, 2, 4.5], [2, 4.5, 2, 12], [4.5, 2, 10.5, 2], [4.5, 2, 4.5, 12]
+    ]
+  }
+};
 const DEFAULT_VILLA_WALLS = [
   [-8, -10, 8, -10], [8, -10, 8, 10], [8, 10, -8, 10], [-8, 10, -8, -10],
   [-8, -2, 2, -2], [2, -2, 2, -10],
@@ -298,6 +327,28 @@ export default function App() {
               <button onClick={() => { setWallSegments(DEFAULT_VILLA_WALLS); setFileName('نموذج فيلا مودرن جاهز (450 م²)'); }} className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2.5 rounded-xl text-sm font-bold transition">
                 {lang === 'ar' ? 'نموذج فيلا جاهز' : 'Demo Villa Plan'}
               </button>
+            </div>
+          </div>
+
+                    <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 space-y-2.5">
+            <div className="text-xs font-black text-blue-950 flex items-center gap-1.5">
+              ✨ مولد المخططات المعمارية الذكي (اختر التوزيع السعودي المناسب لأرضك ليتحدث الـ 3D والتسعير فورا):
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {Object.entries(SAUDI_FLOORPLANS).map(([key, plan]) => (
+                <button
+                  key={key}
+                  onClick={() => {
+                    setWallSegments(plan.walls);
+                    setFileName(plan.name);
+                    applyDimensions(plan.w, plan.d, streetWidth);
+                  }}
+                  className="bg-white hover:bg-blue-900 hover:text-white text-blue-950 border border-blue-200 p-3 rounded-xl text-right text-xs font-bold transition shadow-sm"
+                >
+                  <div>{plan.name}</div>
+                  <div className="text-[11px] opacity-75 mt-1">أبعاد مقترحة: {plan.w}×{plan.d}م ({plan.area} م²)</div>
+                </button>
+              ))}
             </div>
           </div>
 
