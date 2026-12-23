@@ -256,6 +256,33 @@ export default function App() {
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
             <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+              <h3 className="text-lg font-black text-blue-950 border-b border-slate-100 pb-3">03. جدول المقايسة الهندسية التفصيلية (بنود العظم والتشطيب)</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead>
+                    <tr className="bg-blue-950 text-white">
+                      <th className="p-3 rounded-r-xl">البند الهندسي</th>
+                      <th className="p-3">الكمية التقديرية</th>
+                      <th className="p-3">التكلفة التقديرية</th>
+                      <th className="p-3 rounded-l-xl">النسبة</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-bold">
+                    <tr><td className="p-3">أعمال الحفر والردم والنظافة</td><td className="p-3 text-slate-600">{Math.round(landArea * 1.4)} م³</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.08).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">4%</td></tr>
+                    <tr><td className="p-3">الخرسانة الجاهزة (قواعد أعمدة أسقف)</td><td className="p-3 text-slate-600">{calc.concreteM3} م³</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.34).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">15%</td></tr>
+                    <tr><td className="p-3">حديد التسليح المعتمد (سابك / الراجحي)</td><td className="p-3 text-slate-600">{calc.steelTons} طن</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.38).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">17%</td></tr>
+                    <tr><td className="p-3">مباني البلك المعزول والداخلي</td><td className="p-3 text-slate-600">{calc.blocksCount.toLocaleString()} بلكة</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.20).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">9%</td></tr>
+                    <tr><td className="p-3">مصنعيات العظم والنجارة والحدادة</td><td className="p-3 text-slate-600">{calc.totalBuildArea} م²</td><td className="p-3 text-blue-900">{calc.boneLaborCost.toLocaleString()} ر.س</td><td className="p-3 text-slate-500">12%</td></tr>
+                    <tr><td className="p-3">العزل المائي والحراري (الأسطح والحمامات)</td><td className="p-3 text-slate-600">{Math.round(calc.totalBuildArea * 0.6)} م²</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.08).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">4%</td></tr>
+                    <tr><td className="p-3">التأسيسات الكهربائية والسباكة والتكييف</td><td className="p-3 text-slate-600">شامل المواد</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.24).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">11%</td></tr>
+                    <tr><td className="p-3">اللياسة والجبس بورد والدهانات</td><td className="p-3 text-slate-600">{Math.round(calc.totalBuildArea * 2.8)} م²</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.28).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">12%</td></tr>
+                    <tr><td className="p-3">الأرضيات (رخام / بورسلان) والأبواب والنوافذ</td><td className="p-3 text-slate-600">{calc.totalBuildArea} م²</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.40).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">16%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
                 <h3 className="text-lg font-black text-blue-950 flex items-center gap-2"><Ruler className="w-5 h-5 text-emerald-600" />مُصمّم أبعاد الأرض والارتدادات النظامية (كود البناء السعودي)</h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -330,6 +357,33 @@ export default function App() {
               <div className="flex flex-wrap justify-between items-center gap-4 pt-3 border-t border-slate-100">
                 <div className="flex items-center gap-3"><span className="text-xs font-bold text-slate-600">احتياط الطوارئ وتقلبات الأسعار: {contingency}%</span><input type="range" min="0" max="15" value={contingency} onChange={(e) => setContingency(Number(e.target.value))} className="accent-blue-900" /></div>
                 <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={includeVAT} onChange={(e) => setIncludeVAT(e.target.checked)} className="w-4 h-4 accent-blue-900" />شامل الضريبة 15%</label>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+              <h3 className="text-lg font-black text-blue-950 border-b border-slate-100 pb-3">03. جدول المقايسة الهندسية التفصيلية (بنود العظم والتشطيب)</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead>
+                    <tr className="bg-blue-950 text-white">
+                      <th className="p-3 rounded-r-xl">البند الهندسي</th>
+                      <th className="p-3">الكمية التقديرية</th>
+                      <th className="p-3">التكلفة التقديرية</th>
+                      <th className="p-3 rounded-l-xl">النسبة</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-bold">
+                    <tr><td className="p-3">أعمال الحفر والردم والنظافة</td><td className="p-3 text-slate-600">{Math.round(landArea * 1.4)} م³</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.08).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">4%</td></tr>
+                    <tr><td className="p-3">الخرسانة الجاهزة (قواعد أعمدة أسقف)</td><td className="p-3 text-slate-600">{calc.concreteM3} م³</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.34).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">15%</td></tr>
+                    <tr><td className="p-3">حديد التسليح المعتمد (سابك / الراجحي)</td><td className="p-3 text-slate-600">{calc.steelTons} طن</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.38).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">17%</td></tr>
+                    <tr><td className="p-3">مباني البلك المعزول والداخلي</td><td className="p-3 text-slate-600">{calc.blocksCount.toLocaleString()} بلكة</td><td className="p-3 text-blue-900">{Math.round(calc.boneMaterialCost * 0.20).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">9%</td></tr>
+                    <tr><td className="p-3">مصنعيات العظم والنجارة والحدادة</td><td className="p-3 text-slate-600">{calc.totalBuildArea} م²</td><td className="p-3 text-blue-900">{calc.boneLaborCost.toLocaleString()} ر.س</td><td className="p-3 text-slate-500">12%</td></tr>
+                    <tr><td className="p-3">العزل المائي والحراري (الأسطح والحمامات)</td><td className="p-3 text-slate-600">{Math.round(calc.totalBuildArea * 0.6)} م²</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.08).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">4%</td></tr>
+                    <tr><td className="p-3">التأسيسات الكهربائية والسباكة والتكييف</td><td className="p-3 text-slate-600">شامل المواد</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.24).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">11%</td></tr>
+                    <tr><td className="p-3">اللياسة والجبس بورد والدهانات</td><td className="p-3 text-slate-600">{Math.round(calc.totalBuildArea * 2.8)} م²</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.28).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">12%</td></tr>
+                    <tr><td className="p-3">الأرضيات (رخام / بورسلان) والأبواب والنوافذ</td><td className="p-3 text-slate-600">{calc.totalBuildArea} م²</td><td className="p-3 text-blue-900">{Math.round(calc.finishingCost * 0.40).toLocaleString()} ر.س</td><td className="p-3 text-slate-500">16%</td></tr>
+                  </tbody>
+                </table>
               </div>
             </div>
 

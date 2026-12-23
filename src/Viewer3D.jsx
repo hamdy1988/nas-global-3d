@@ -66,7 +66,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     });
     const floorColors = { marble: '#f8fafc', porcelain: '#94a3b8', parquet: '#b45309' };
     const innerFloorMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#94a3b8' : (floorColors[floorType] || '#f8fafc'), roughness: floorType === 'marble' ? 0.15 : 0.6 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : wallColor, roughness: isSkeletonMode ? 0.95 : 0.4 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : wallColor, roughness: isSkeletonMode ? 0.95 : 0.4, transparent: !isSkeletonMode && !walkMode, opacity: (!isSkeletonMode && !walkMode) ? 0.75 : 1.0 });
     const glassMat = new THREE.MeshPhysicalMaterial({ color: '#38bdf8', transparent: true, opacity: 0.45, roughness: 0.1 });
     const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4 });
     const doorMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.5 });
@@ -83,7 +83,14 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const rugMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.9 });
 
       const rug = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.04, 3.2), rugMat); rug.position.set(-3, floorOffsetY + 0.26, -6);
-      const sofa1 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.85, 0.95), sofaMat); sofa1.position.set(-3, floorOffsetY + 0.65, -8.5);
+      const sofa1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 0.95), sofaMat); sofa1.position.set(-3, floorOffsetY + 0.5, -8.5);
+      const sofa1Back = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.65, 0.25), sofaMat); sofa1Back.position.set(-3, floorOffsetY + 0.95, -8.85);
+      const tvUnit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.6, 0.45), frameMat); tvUnit.position.set(-3, floorOffsetY + 0.5, -3.2);
+      const tvScreen = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 0.08), gateMat); tvScreen.position.set(-3, floorOffsetY + 1.4, -3.2);
+      const pillow1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.45), sofaMat); pillow1.position.set(5.0, floorOffsetY + 0.95, 5.1);
+      const pillow2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.45), sofaMat); pillow2.position.set(6.0, floorOffsetY + 0.95, 5.1);
+      const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.6), tableMat); wardrobe.position.set(7.2, floorOffsetY + 1.3, 6);
+      scene.add(sofa1Back, tvUnit, tvScreen, pillow1, pillow2, wardrobe);
       const sofa2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 2.8), sofaMat); sofa2.position.set(-6.5, floorOffsetY + 0.65, -6);
       const coffeeTable = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.9), tableMat); coffeeTable.position.set(-3, floorOffsetY + 0.45, -6);
       const diningTable = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.78, 1.2), tableMat); diningTable.position.set(-4, floorOffsetY + 0.6, 7);
