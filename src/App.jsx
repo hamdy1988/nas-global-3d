@@ -126,7 +126,7 @@ export default function App() {
   }, [landArea, buildRatio, floorsCount, hasAnnex, hasBasement, foundationType, slabType, blockType, finishLevel, contractType, region, hasFence, hasTank, hasPool, hasElevator, includeVAT, contingency]);
 
   const sendWhatsAppQuote = () => {
-    const companyPhone = '966500000000';
+    const companyPhone = '966562106358';
     const msg = `السلام عليكم شركة ناس العالمية أرغب في طلب عرض سعر رسمي:%0A• المخطط: ${fileName}%0A• المسطح: ${calc.totalBuildArea} م²%0A• الخرسانة: ${calc.concreteM3} م³ | الحديد: ${calc.steelTons} طن%0A• التكلفة التقديرية: ${calc.grandTotal.toLocaleString()} ر.س`;
     window.open(`https://wa.me{companyPhone}?text=${msg}`, '_blank');
   };
