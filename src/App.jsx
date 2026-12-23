@@ -211,6 +211,13 @@ export default function App() {
               applyDimensions(w, Math.round(detectedArea / w), streetWidth);
               setFloorsCount(2);
               setFileName(`${file.name} (تم استخراج ${built.length} جدار من الـ PDF)`);
+              const textContent = await page.getTextContent();
+              const fullText = textContent.items.map(it => it.str).join(' ');
+              const areaFromText = fullText.match(/(\d{3,4})\s*(m2|sqm|م²|متر)/i) || file.name.match(/(\d{3,4})/);
+              const detectedArea = areaFromText ? Math.max(300, Number(areaFromText[1])) : Math.max(450, Math.round(built.length * 1.8));
+              const w = Math.round(Math.sqrt(detectedArea * 0.8));
+              applyDimensions(w, Math.round(detectedArea / w), streetWidth);
+              setFloorsCount(2);
               return;
             }
           }
