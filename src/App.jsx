@@ -248,13 +248,20 @@ export default function App() {
     <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-50 text-slate-900 pb-16">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="ناس العالمية NAS GLOBAL" className="h-12 w-auto object-contain" onError={(e) => { e.target.style.display = 'none'; }} />
-            <div>
-              <h1 className="text-lg font-black text-blue-950 tracking-tight">
-                {lang === 'ar' ? 'ناس العالمية للمقاولات | NAS GLOBAL' : 'NAS GLOBAL Contracting | Smart 3D PropTech'}
-              </h1>
-              <p className="text-xs text-slate-500">
+          <div className="flex items-center gap-4">
+            <div className="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-center">
+              <img src="/logo.png" alt="ناس العالمية NAS GLOBAL" className="h-14 sm:h-16 w-auto object-contain" />
+            </div>
+            <div className="hidden sm:block border-r-2 border-slate-200 pr-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black text-blue-950">
+                  {lang === 'ar' ? 'للمقاولات العامة والتطوير الهندسي' : 'General Contracting & Smart Engineering'}
+                </span>
+                <span className="bg-blue-50 text-blue-900 border border-blue-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
+                  SBC 2026
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
                 {lang === 'ar' ? 'حول مخطط الأوتوكاد إلى واقع افتراضي 3D واحسب تكلفة البناء في المملكة فورا' : 'Convert AutoCAD plans into interactive 3D walkthroughs & instant Saudi construction BOQ'}
               </p>
             </div>
