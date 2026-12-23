@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import DxfParser from 'dxf-parser';
 import Viewer3D from './Viewer3D';
 import { Upload, PhoneCall, Sparkles, Compass, Scale, Ruler, FileCheck2 } from 'lucide-react';
@@ -70,31 +70,54 @@ export default function App() {
         try {
           const parser = new DxfParser();
           const dxf = parser.parseSync(event.target.result);
-          const extracted = [];
-          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-          (dxf.entities || []).forEach((ent) => {
-            if (ent.type === 'LINE' && ent.vertices?.length >= 2) {
-              const [v1, v2] = ent.vertices;
-              extracted.push([v1.x, v1.y, v2.x, v2.y]);
-              minX = Math.min(minX, v1.x, v2.x); minY = Math.min(minY, v1.y, v2.y);
-              maxX = Math.max(maxX, v1.x, v2.x); maxY = Math.max(maxY, v1.y, v2.y);
-            } else if (ent.type === 'LWPOLYLINE' && ent.vertices?.length >= 2) {
-              for (let i = 0; i < ent.vertices.length - 1; i++) {
-                const v1 = ent.vertices[i], v2 = ent.vertices[i + 1];
-                extracted.push([v1.x, v1.y, v2.x, v2.y]);
-                minX = Math.min(minX, v1.x, v2.x); minY = Math.min(minY, v1.y, v2.y);
-                maxX = Math.max(maxX, v1.x, v2.x); maxY = Math.max(maxY, v1.y, v2.y);
+          const rawLines = [];
+
+          const collectEntities = (entities, offsetX = 0, offsetY = 0, scaleX = 1, scaleY = 1) => {
+            (entities || []).forEach((ent) => {
+              if (ent.type === 'LINE' && ent.vertices?.length >= 2) {
+                const [v1, v2] = ent.vertices;
+                rawLines.push([v1.x * scaleX + offsetX, v1.y * scaleY + offsetY, v2.x * scaleX + offsetX, v2.y * scaleY + offsetY]);
+              } else if ((ent.type === 'LWPOLYLINE' || ent.type === 'POLYLINE') && ent.vertices?.length >= 2) {
+                for (let i = 0; i < ent.vertices.length - 1; i++) {
+                  const v1 = ent.vertices[i], v2 = ent.vertices[i + 1];
+                  rawLines.push([v1.x * scaleX + offsetX, v1.y * scaleY + offsetY, v2.x * scaleX + offsetX, v2.y * scaleY + offsetY]);
+                }
+                if (ent.shape && ent.vertices.length > 2) {
+                  const v1 = ent.vertices[ent.vertices.length - 1], v2 = ent.vertices[0];
+                  rawLines.push([v1.x * scaleX + offsetX, v1.y * scaleY + offsetY, v2.x * scaleX + offsetX, v2.y * scaleY + offsetY]);
+                }
+              } else if (ent.type === 'INSERT' && ent.name && dxf.blocks?.[ent.name]?.entities) {
+                const pos = ent.position || { x: 0, y: 0 };
+                collectEntities(dxf.blocks[ent.name].entities, pos.x + offsetX, pos.y + offsetY, ent.xScale || 1, ent.yScale || 1);
               }
-            }
-          });
-          if (extracted.length > 0) {
+            });
+          };
+
+          collectEntities(dxf.entities);
+
+          if (rawLines.length > 0) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            rawLines.forEach(([x1, y1, x2, y2]) => {
+              minX = Math.min(minX, x1, x2); minY = Math.min(minY, y1, y2);
+              maxX = Math.max(maxX, x1, x2); maxY = Math.max(maxY, y1, y2);
+            });
             const span = Math.max(maxX - minX, maxY - minY) || 1;
-            const scale = 20 / span;
+            const scale = 22 / span;
             const cx = (minX + maxX) / 2;
             const cy = (minY + maxY) / 2;
-            setWallSegments(extracted.slice(0, 400).map(([x1, y1, x2, y2]) => [(x1 - cx) * scale, (y1 - cy) * scale, (x2 - cx) * scale, (y2 - cy) * scale]));
+            const normalized = rawLines
+              .map(([x1, y1, x2, y2]) => [(x1 - cx) * scale, (y1 - cy) * scale, (x2 - cx) * scale, (y2 - cy) * scale])
+              .filter(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) > 0.25)
+              .slice(0, 600);
+            if (normalized.length > 0) {
+              setWallSegments(normalized);
+              return;
+            }
           }
-        } catch (err) { alert('يرجى حفظ مخطط الأوتوكاد بصيغة DXF قياسية.'); }
+          alert('تم قراءة الملف ولكن لم يتم العثور على جدران قابلة للتحويل تأكد من تفجير البلوكات (Explode) في الأوتوكاد.');
+        } catch (err) {
+          alert('يرجى حفظ مخطط الأوتوكاد بصيغة AutoCAD 2013 DXF.');
+        }
       };
       reader.readAsText(file);
     } else if (file.name.toLowerCase().endsWith('.pdf')) {
