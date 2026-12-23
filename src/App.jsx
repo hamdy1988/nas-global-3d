@@ -249,19 +249,19 @@ export default function App() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
           <div className="flex items-center gap-4">
-            <div className="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-center">
-              <img src="/logo.png" alt="ناس العالمية NAS GLOBAL" className="h-14 sm:h-16 w-auto object-contain" />
+            <div className="bg-white px-4 py-2 rounded-2xl border-2 border-blue-900/10 shadow-md overflow-hidden flex items-center justify-center w-64 sm:w-80 h-20 sm:h-24">
+              <img src="/logo.png" alt="ناس العالمية NAS GLOBAL" className="w-full h-full object-contain scale-[1.45] origin-center" />
             </div>
             <div className="hidden sm:block border-r-2 border-slate-200 pr-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-black text-blue-950">
+                <span className="text-lg sm:text-xl font-black text-blue-950">
                   {lang === 'ar' ? 'للمقاولات العامة والتطوير الهندسي' : 'General Contracting & Smart Engineering'}
                 </span>
                 <span className="bg-blue-50 text-blue-900 border border-blue-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
                   SBC 2026
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm font-medium text-slate-600 mt-1.5">
                 {lang === 'ar' ? 'حول مخطط الأوتوكاد إلى واقع افتراضي 3D واحسب تكلفة البناء في المملكة فورا' : 'Convert AutoCAD plans into interactive 3D walkthroughs & instant Saudi construction BOQ'}
               </p>
             </div>
@@ -471,7 +471,7 @@ export default function App() {
                   <div key={m.step} className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
                     <div className="text-xs font-extrabold text-emerald-700">{m.step}</div>
                     <div className="text-xs font-bold text-slate-800 mt-1">{m.title}</div>
-                    <div className="text-sm font-black text-blue-950 mt-2">{Math.round(calc.grandTotal * m.pct).toLocaleString()} ر.س</div>
+                    <div className="text-lg sm:text-xl font-black text-blue-950 mt-2">{Math.round(calc.grandTotal * m.pct).toLocaleString()} ر.س</div>
                   </div>
                 ))}
               </div>
