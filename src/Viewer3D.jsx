@@ -20,11 +20,10 @@ function createPBRTexture(type) {
       ctx.fillStyle = y % 64 === 0 ? '#78350f' : '#a16207';
       ctx.fillRect(0, y, 512, 30);
     }
-  } else if (type === 'fabric') {
+  } else {
     ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, 512, 512);
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
     for (let x = 0; x < 512; x += 4) ctx.fillRect(x, 0, 1, 512);
-    for (let y = 0; y < 512; y += 4) ctx.fillRect(0, y, 512, 1);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -37,6 +36,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   const cameraRef = useRef(null);
   const controlsRef = useRef(null);
   const [walkMode, setWalkMode] = useState(false);
+  const [nightMode, setNightMode] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measuredDist, setMeasuredDist] = useState(null);
   const measureModeRef = useRef(false);
@@ -47,8 +47,9 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     if (!container) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(isSkeletonMode ? '#e2e8f0' : '#bae6fd');
-    scene.fog = new THREE.FogExp2(isSkeletonMode ? '#e2e8f0' : '#bae6fd', 0.005);
+    const bgCol = isSkeletonMode ? '#e2e8f0' : (nightMode ? '#0f172a' : '#bae6fd');
+    scene.background = new THREE.Color(bgCol);
+    scene.fog = new THREE.FogExp2(bgCol, 0.005);
 
     const camera = new THREE.PerspectiveCamera(56, container.clientWidth / container.clientHeight, 0.1, 1000);
     camera.position.set(16, 17, 21);
@@ -58,8 +59,6 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -68,98 +67,71 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     controls.maxPolarAngle = Math.PI / 2 - 0.03;
     controlsRef.current = controls;
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.85));
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
-    sunLight.position.set(25, 45, 25);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
+    scene.add(new THREE.HemisphereLight(nightMode ? 0x38bdf8 : 0xffffff, 0x64748b, nightMode ? 0.35 : 0.85));
+    const sunLight = new THREE.DirectionalLight(nightMode ? 0x93c5fd : 0xfffbeb, nightMode ? 0.3 : 1.15);
+    sunLight.position.set(25, 45, 25); sunLight.castShadow = true;
     scene.add(sunLight);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.9 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: nightMode ? '#1e293b' : '#cbd5e1', roughness: 0.9 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
 
     const fenceMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : '#f8fafc', roughness: 0.5 });
-    const gateMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.7, roughness: 0.25 });
     [[0, -14.5, 26, 2.6, 0.3], [0, 14.5, 26, 2.6, 0.3], [-13, 0, 0.3, 29, 2.6], [13, 0, 0.3, 29, 2.6]].forEach(([x, z, w, d, h]) => {
       const fMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceMat);
       fMesh.position.set(x, h / 2, z); fMesh.castShadow = true; fMesh.receiveShadow = true;
       scene.add(fMesh);
     });
-    const mainGate = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.5, 0.4), gateMat);
-    mainGate.position.set(5, 1.25, 14.55);
-    scene.add(mainGate);
 
     const floorOffsetY = activeFloor * 3.4;
+    const isCustomDXF = wallSegments.length > 15;
+    let minX = -8, maxX = 8, minZ = -10, maxZ = 10;
+    if (wallSegments.length > 0) {
+      minX = Infinity; maxX = -Infinity; minZ = Infinity; maxZ = -Infinity;
+      wallSegments.forEach(([x1, z1, x2, z2]) => {
+        minX = Math.min(minX, x1, x2); maxX = Math.max(maxX, x1, x2);
+        minZ = Math.min(minZ, z1, z2); maxZ = Math.max(maxZ, z1, z2);
+      });
+    }
+    const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+    const slabW = Math.max(8, (maxX - minX) * 1.02), slabD = Math.max(8, (maxZ - minZ) * 1.02);
+
     const floorTex = floorType === 'parquet' ? createPBRTexture('parquet') : createPBRTexture('marble');
     const innerFloorMat = new THREE.MeshStandardMaterial({
       map: isSkeletonMode ? null : floorTex,
       color: isSkeletonMode ? '#94a3b8' : (floorType === 'porcelain' ? '#94a3b8' : '#ffffff'),
-      roughness: floorType === 'marble' ? 0.12 : 0.55,
-      metalness: floorType === 'marble' ? 0.1 : 0.0
+      roughness: floorType === 'marble' ? 0.12 : 0.55
     });
 
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.25, 21.5), innerFloorMat);
-    slab.position.set(0, floorOffsetY + 0.12, 0); slab.receiveShadow = true;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(slabW, 0.25, slabD), innerFloorMat);
+    slab.position.set(cx, floorOffsetY + 0.12, cz); slab.receiveShadow = true;
     scene.add(slab);
 
     if (!isSkeletonMode) {
-      const roomLight = new THREE.PointLight(0xffedd5, 0.9, 18);
-      roomLight.position.set(0, floorOffsetY + 2.8, 0);
-      scene.add(roomLight);
+      const warmLight = new THREE.PointLight(0xffedd5, nightMode ? 1.8 : 0.8, 22);
+      warmLight.position.set(cx, floorOffsetY + 2.8, cz);
+      scene.add(warmLight);
 
-      const fabricTex = createPBRTexture('fabric');
-      const sofaMat = new THREE.MeshStandardMaterial({ map: fabricTex, roughness: 0.85 });
+      const sofaMat = new THREE.MeshStandardMaterial({ map: createPBRTexture('fabric'), roughness: 0.85 });
       const cushionMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.7 });
       const woodMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.35 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.8, roughness: 0.2 });
-      const glassTopMat = new THREE.MeshPhysicalMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.6, roughness: 0.05 });
 
-      const rug = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.03, 3.6), new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.95 }));
-      rug.position.set(-3, floorOffsetY + 0.26, -6);
-
-      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.95), sofaMat); sofaBase.position.set(-3, floorOffsetY + 0.48, -8.5);
-      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.62, 0.22), sofaMat); sofaBack.position.set(-3, floorOffsetY + 0.9, -8.88);
-      const sideSofa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.8), sofaMat); sideSofa.position.set(-6.4, floorOffsetY + 0.48, -6);
-      const sideBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 2.8), sofaMat); sideBack.position.set(-6.78, floorOffsetY + 0.9, -6);
-      scene.add(rug, sofaBase, sofaBack, sideSofa, sideBack);
-
-      [-4.2, -3, -1.8].forEach((cx) => {
-        const cush = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.18), cushionMat);
-        cush.position.set(cx, floorOffsetY + 0.85, -8.65); cush.rotation.x = -0.2;
-        scene.add(cush);
-      });
-
-      const cTableTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.95), glassTopMat); cTableTop.position.set(-3, floorOffsetY + 0.55, -6);
-      const cTableLeg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.28, 0.7), goldMat); cTableLeg.position.set(-3, floorOffsetY + 0.38, -6);
-      const tvStand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.52, 0.45), woodMat); tvStand.position.set(-3, floorOffsetY + 0.5, -3.2);
-      const tvPanel = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, 0.06), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.1 }));
-      tvPanel.position.set(-3, floorOffsetY + 1.4, -3.2);
-      scene.add(cTableTop, cTableLeg, tvStand, tvPanel);
-
-      const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.25), woodMat); dTop.position.set(-4, floorOffsetY + 0.98, 7);
-      const dPedestal = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.5), goldMat); dPedestal.position.set(-4, floorOffsetY + 0.6, 7);
-      scene.add(dTop, dPedestal);
-      [[-4.8, 6.1], [-4, 6.1], [-3.2, 6.1], [-4.8, 7.9], [-4, 7.9], [-3.2, 7.9]].forEach(([kx, kz]) => {
-        const chair = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), sofaMat); chair.position.set(kx, floorOffsetY + 0.48, kz);
-        const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.48, 0.08), woodMat); cBack.position.set(kx, floorOffsetY + 0.85, kz + (kz < 7 ? -0.18 : 0.18));
-        scene.add(chair, cBack);
-      });
-
-      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 2.5), woodMat); bedFrame.position.set(5.5, floorOffsetY + 0.42, 6);
-      const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 2.3), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.8 }));
-      mattress.position.set(5.5, floorOffsetY + 0.72, 6);
-      const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.35, 0.18), sofaMat); headboard.position.set(5.5, floorOffsetY + 0.9, 4.8);
-      const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.3, 1.35), cushionMat); blanket.position.set(5.5, floorOffsetY + 0.73, 6.45);
-      const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.3, 2.4), woodMat); wardrobe.position.set(7.4, floorOffsetY + 1.4, 6);
-      scene.add(bedFrame, mattress, headboard, blanket, wardrobe);
+      if (!isCustomDXF) {
+        const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.95), sofaMat); sofaBase.position.set(-3, floorOffsetY + 0.48, -8.5);
+        const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.62, 0.22), sofaMat); sofaBack.position.set(-3, floorOffsetY + 0.9, -8.88);
+        const sideSofa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.8), sofaMat); sideSofa.position.set(-6.4, floorOffsetY + 0.48, -6);
+        const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.25), woodMat); dTop.position.set(-4, floorOffsetY + 0.98, 7);
+        const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 2.5), woodMat); bedFrame.position.set(5.5, floorOffsetY + 0.42, 6);
+        const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.3, 1.35), cushionMat); blanket.position.set(5.5, floorOffsetY + 0.73, 6.45);
+        scene.add(sofaBase, sofaBack, sideSofa, dTop, bedFrame, blanket);
+      }
     }
 
     const wallMat = new THREE.MeshStandardMaterial({
       color: isSkeletonMode ? '#64748b' : wallColor,
       roughness: isSkeletonMode ? 0.95 : 0.45,
       transparent: !isSkeletonMode && !walkMode,
-      opacity: (!isSkeletonMode && !walkMode) ? 0.78 : 1.0
+      opacity: (!isSkeletonMode && !walkMode) ? 0.8 : 1.0
     });
     const glassMat = new THREE.MeshPhysicalMaterial({ color: '#38bdf8', transparent: true, opacity: 0.4, roughness: 0.05 });
     const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35 });
@@ -239,7 +211,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('resize', handleResize);
       renderer.dispose();
     };
-  }, [wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, walkMode]);
+  }, [wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, walkMode, nightMode]);
 
   const jumpToRoom = (rx, rz, tx, tz) => {
     setWalkMode(true);
@@ -270,6 +242,9 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           <button onClick={() => { setMeasureMode(!measureMode); setMeasuredDist(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${measureMode ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>📏 {measureMode ? 'إيقاف القياس' : 'القياس بالليزر'}</button>
         </div>
         <div className="flex gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
+          <button onClick={() => setNightMode(!nightMode)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${nightMode ? 'bg-indigo-900 text-amber-300' : 'bg-amber-100 text-amber-900'}`}>
+            {nightMode ? '☀️ إضاءة النهار' : '🌙 وضع الليل'}
+          </button>
           <button onClick={() => onToggleMode(true)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${isSkeletonMode ? 'bg-slate-800 text-white' : 'text-slate-600'}`}>مرحلة العظم</button>
           <button onClick={() => onToggleMode(false)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${!isSkeletonMode ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>التشطيب النهائي</button>
         </div>
