@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -20,6 +20,12 @@ function createPBRTexture(type) {
       ctx.fillStyle = y % 64 === 0 ? '#78350f' : '#a16207';
       ctx.fillRect(0, y, 512, 30);
     }
+  } else if (type === 'grass') {
+    ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 3000; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#166534' : '#22c55e';
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 4);
+    }
   } else {
     ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, 512, 512);
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
@@ -27,7 +33,7 @@ function createPBRTexture(type) {
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
+  tex.repeat.set(6, 6);
   return tex;
 }
 
@@ -35,6 +41,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   const mountRef = useRef(null);
   const cameraRef = useRef(null);
   const controlsRef = useRef(null);
+  const rendererRef = useRef(null);
   const [walkMode, setWalkMode] = useState(false);
   const [nightMode, setNightMode] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
@@ -47,18 +54,21 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     if (!container) return;
 
     const scene = new THREE.Scene();
-    const bgCol = isSkeletonMode ? '#e2e8f0' : (nightMode ? '#0f172a' : '#bae6fd');
+    const bgCol = isSkeletonMode ? '#e2e8f0' : (nightMode ? '#090d16' : '#bae6fd');
     scene.background = new THREE.Color(bgCol);
-    scene.fog = new THREE.FogExp2(bgCol, 0.005);
+    scene.fog = new THREE.FogExp2(bgCol, 0.0045);
 
     const camera = new THREE.PerspectiveCamera(56, container.clientWidth / container.clientHeight, 0.1, 1000);
     camera.position.set(16, 17, 21);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = nightMode ? 1.25 : 1.08;
+    rendererRef.current = renderer;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -67,24 +77,49 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     controls.maxPolarAngle = Math.PI / 2 - 0.03;
     controlsRef.current = controls;
 
-    scene.add(new THREE.HemisphereLight(nightMode ? 0x38bdf8 : 0xffffff, 0x64748b, nightMode ? 0.35 : 0.85));
-    const sunLight = new THREE.DirectionalLight(nightMode ? 0x93c5fd : 0xfffbeb, nightMode ? 0.3 : 1.15);
+    scene.add(new THREE.HemisphereLight(nightMode ? 0x38bdf8 : 0xffffff, 0x475569, nightMode ? 0.35 : 0.9));
+    const sunLight = new THREE.DirectionalLight(nightMode ? 0x93c5fd : 0xfffbeb, nightMode ? 0.25 : 1.25);
     sunLight.position.set(25, 45, 25); sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
     scene.add(sunLight);
 
+    // أرضية الحوش والنجيلة
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: nightMode ? '#1e293b' : '#cbd5e1', roughness: 0.9 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
 
+    if (!isSkeletonMode) {
+      const lawn = new THREE.Mesh(new THREE.BoxGeometry(25.4, 0.04, 28.4), new THREE.MeshStandardMaterial({ map: createPBRTexture('grass'), roughness: 0.95 }));
+      lawn.position.set(0, 0.02, 0); lawn.receiveShadow = true;
+      scene.add(lawn);
+
+      // مسبح خارجي بمياه زرقاء وإضاءة ليلية
+      const poolBorder = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.15, 6.4), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 }));
+      poolBorder.position.set(9.8, 0.08, 7.5);
+      const poolWater = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.18, 5.8), new THREE.MeshPhysicalMaterial({ color: '#0284c7', emissive: nightMode ? '#0369a1' : '#000000', roughness: 0.05, metalness: 0.1 }));
+      poolWater.position.set(9.8, 0.09, 7.5);
+      scene.add(poolBorder, poolWater);
+    }
+
+    // السور والبوابة والأشجار
     const fenceMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : '#f8fafc', roughness: 0.5 });
+    const gateMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.7, roughness: 0.25 });
     [[0, -14.5, 26, 2.6, 0.3], [0, 14.5, 26, 2.6, 0.3], [-13, 0, 0.3, 29, 2.6], [13, 0, 0.3, 29, 2.6]].forEach(([x, z, w, d, h]) => {
       const fMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceMat);
       fMesh.position.set(x, h / 2, z); fMesh.castShadow = true; fMesh.receiveShadow = true;
       scene.add(fMesh);
     });
+    const mainGate = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.5, 0.4), gateMat);
+    mainGate.position.set(-6, 1.25, 14.55);
+    scene.add(mainGate);
+
+    [[-10.5, 12], [-10.5, -12], [10.5, -12]].forEach(([tx, tz]) => {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.6), new THREE.MeshStandardMaterial({ color: '#78350f' })); trunk.position.set(tx, 0.8, tz);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 16), new THREE.MeshStandardMaterial({ color: '#15803d' })); crown.position.set(tx, 2.2, tz);
+      scene.add(trunk, crown);
+    });
 
     const floorOffsetY = activeFloor * 3.4;
-    const isCustomDXF = wallSegments.length > 15;
     let minX = -8, maxX = 8, minZ = -10, maxZ = 10;
     if (wallSegments.length > 0) {
       minX = Infinity; maxX = -Infinity; minZ = Infinity; maxZ = -Infinity;
@@ -108,7 +143,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     scene.add(slab);
 
     if (!isSkeletonMode) {
-      const warmLight = new THREE.PointLight(0xffedd5, nightMode ? 1.8 : 0.8, 22);
+      const warmLight = new THREE.PointLight(0xffedd5, nightMode ? 2.2 : 0.85, 24);
       warmLight.position.set(cx, floorOffsetY + 2.8, cz);
       scene.add(warmLight);
 
@@ -116,15 +151,12 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const cushionMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.7 });
       const woodMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.35 });
 
-      if (true) {
-        const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.95), sofaMat); sofaBase.position.set(cx - slabW * 0.15, floorOffsetY + 0.48, -8.5);
-        const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.62, 0.22), sofaMat); sofaBack.position.set(cx - slabW * 0.15, floorOffsetY + 0.9, -8.88);
-        const sideSofa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.8), sofaMat); sideSofa.position.set(cx - slabW * 0.25, floorOffsetY + 0.48, -6);
-        const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.25), woodMat); dTop.position.set(cx, floorOffsetY + 0.98, 7);
-        const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 2.5), woodMat); bedFrame.position.set(cx + slabW * 0.18, floorOffsetY + 0.42, 6);
-        const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.3, 1.35), cushionMat); blanket.position.set(cx + slabW * 0.18, floorOffsetY + 0.73, 6.45);
-        scene.add(sofaBase, sofaBack, sideSofa, dTop, bedFrame, blanket);
-      }
+      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.42, 0.95), sofaMat); sofaBase.position.set(cx - slabW * 0.16, floorOffsetY + 0.48, cz - slabD * 0.32);
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.62, 0.22), sofaMat); sofaBack.position.set(cx - slabW * 0.16, floorOffsetY + 0.9, cz - slabD * 0.35);
+      const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.2), woodMat); dTop.position.set(cx - slabW * 0.18, floorOffsetY + 0.98, cz + slabD * 0.28);
+      const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.38, 2.4), woodMat); bedFrame.position.set(cx + slabW * 0.22, floorOffsetY + 0.42, cz + slabD * 0.25);
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.3, 1.3), cushionMat); blanket.position.set(cx + slabW * 0.22, floorOffsetY + 0.73, cz + slabD * 0.28);
+      scene.add(sofaBase, sofaBack, dTop, bedFrame, blanket);
     }
 
     const wallMat = new THREE.MeshStandardMaterial({
@@ -230,6 +262,14 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     }
   };
 
+  const takeSnapshot = () => {
+    if (!rendererRef.current) return;
+    const link = document.createElement('a');
+    link.download = 'NAS_GLOBAL_3D_Render.png';
+    link.href = rendererRef.current.domElement.toDataURL('image/png');
+    link.click();
+  };
+
   return (
     <div className="relative w-full h-[520px] rounded-2xl overflow-hidden border-2 border-slate-200 shadow-xl bg-slate-900">
       <div ref={mountRef} className={`w-full h-full ${measureMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`} />
@@ -242,6 +282,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           <button onClick={() => { setMeasureMode(!measureMode); setMeasuredDist(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${measureMode ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>📏 {measureMode ? 'إيقاف القياس' : 'القياس بالليزر'}</button>
         </div>
         <div className="flex gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
+          <button onClick={takeSnapshot} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-100 text-sky-900 hover:bg-sky-200 transition">📸 حفظ لقطة HD</button>
           <button onClick={() => setNightMode(!nightMode)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${nightMode ? 'bg-indigo-900 text-amber-300' : 'bg-amber-100 text-amber-900'}`}>
             {nightMode ? '☀️ إضاءة النهار' : '🌙 وضع الليل'}
           </button>
