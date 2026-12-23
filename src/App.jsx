@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Viewer3D from './Viewer3D';
 import { Upload, PhoneCall, Sparkles, Compass, Scale, Ruler, FileCheck2, Download, Calendar, Globe } from 'lucide-react';
 
@@ -180,21 +180,61 @@ export default function App() {
   ].filter(i => i.show);
 
   const exportToExcel = () => {
-    const rows = [
-      ['مقايسة تقديرية - شركة ناس العالمية للمقاولات NAS GLOBAL'],
-      ['المخطط', fileName, 'إجمالي المسطح (م²)', calc.totalBuildArea, 'التكلفة الإجمالية (ر.س)', calc.grandTotal],
-      [],
-      ['البند الهندسي', 'الكمية', 'سعر الوحدة', 'التكلفة التقديرية (ر.س)']
-    ];
-    boqItems.forEach(item => rows.push([item.name, item.qty, item.unit, item.cost]));
-    rows.push(['الاحتياط والطوارئ', `${contingency}%`, '-', calc.contingencyCost]);
-    if (includeVAT) rows.push(['ضريبة القيمة المضافة', '15%', '-', calc.vatCost]);
-    rows.push(['الإجمالي النهائي شامل الضريبة', '-', '-', calc.grandTotal]);
-    const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const trRows = boqItems.map((item, idx) => `
+      <tr style="background-color:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+        <td style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:bold;">${item.name}</td>
+        <td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">${item.qty}</td>
+        <td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">${item.unit}</td>
+        <td style="border:1px solid #cbd5e1;padding:8px;text-align:center;color:#0f172a;font-weight:bold;">${item.cost.toLocaleString()} ر.س</td>
+        <td style="border:1px solid #cbd5e1;padding:8px;text-align:center;color:#047857;">${calc.subtotal > 0 ? Math.round((item.cost / calc.subtotal) * 100) : 0}%</td>
+      </tr>`).join('');
+
+    const htmlTable = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
+      <head><meta charset="utf-8" /></head>
+      <body dir="rtl">
+        <table style="border-collapse:collapse;font-family:Arial,sans-serif;width:100%;">
+          <tr><td colspan="5" style="background-color:#172554;color:#ffffff;font-size:18px;font-weight:bold;padding:14px;text-align:center;">شركة ناس العالمية للمقاولات | NAS GLOBAL CONTRACTING</td></tr>
+          <tr><td colspan="5" style="background-color:#059669;color:#ffffff;font-size:13px;font-weight:bold;padding:8px;text-align:center;">جدول المقايسة الهندسية وحصر الكميات التقديري (BOQ)</td></tr>
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:8px;background:#f1f5f9;font-weight:bold;">المخطط:</td>
+            <td colspan="2" style="border:1px solid #cbd5e1;padding:8px;">${fileName}</td>
+            <td style="border:1px solid #cbd5e1;padding:8px;background:#f1f5f9;font-weight:bold;">التاريخ:</td>
+            <td style="border:1px solid #cbd5e1;padding:8px;">${new Date().toLocaleDateString('ar-SA')}</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:8px;background:#f1f5f9;font-weight:bold;">إجمالي مسطح البناء:</td>
+            <td style="border:1px solid #cbd5e1;padding:8px;font-weight:bold;">${calc.totalBuildArea} م²</td>
+            <td style="border:1px solid #cbd5e1;padding:8px;background:#f1f5f9;font-weight:bold;">المدة المتوقعة:</td>
+            <td colspan="2" style="border:1px solid #cbd5e1;padding:8px;font-weight:bold;">${calc.estMonths} شهر</td>
+          </tr>
+          <tr><td colspan="5" style="height:10px;"></td></tr>
+          <tr style="background-color:#1e3a8a;color:#ffffff;font-weight:bold;text-align:center;">
+            <th style="border:1px solid #1e3a8a;padding:10px;width:45%;">البند الهندسي والمواصفة</th>
+            <th style="border:1px solid #1e3a8a;padding:10px;width:15%;">الكمية</th>
+            <th style="border:1px solid #1e3a8a;padding:10px;width:15%;">سعر الوحدة</th>
+            <th style="border:1px solid #1e3a8a;padding:10px;width:15%;">الإجمالي التقديري</th>
+            <th style="border:1px solid #1e3a8a;padding:10px;width:10%;">النسبة</th>
+          </tr>
+          ${trRows}
+          <tr style="background-color:#fef3c7;font-weight:bold;">
+            <td colspan="3" style="border:1px solid #cbd5e1;padding:8px;text-align:right;">احتياط الطوارئ وتقلبات الأسعار (${contingency}%)</td>
+            <td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">${calc.contingencyCost.toLocaleString()} ر.س</td>
+            <td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">-</td>
+          </tr>
+          ${includeVAT ? `<tr style="background-color:#ecfdf5;font-weight:bold;"><td colspan="3" style="border:1px solid #cbd5e1;padding:8px;text-align:right;">ضريبة القيمة المضافة (15% VAT)</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">${calc.vatCost.toLocaleString()} ر.س</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">-</td></tr>` : ''}
+          <tr style="background-color:#172554;color:#34d399;font-size:15px;font-weight:bold;">
+            <td colspan="3" style="border:1px solid #172554;padding:12px;text-align:right;">الإجمالي النهائي للمشروع (شامل الضريبة)</td>
+            <td colspan="2" style="border:1px solid #172554;padding:12px;text-align:center;">${calc.grandTotal.toLocaleString()} ر.س</td>
+          </tr>
+        </table>
+      </body>
+      </html>`;
+
+    const blob = new Blob(['\uFEFF' + htmlTable], { type: 'application/vnd.ms-excel;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'NAS_GLOBAL_BOQ.csv';
+    link.download = 'NAS_GLOBAL_BOQ_Official.xls';
     link.click();
   };
 
