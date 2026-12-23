@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -94,10 +94,10 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       scene.add(lawn);
 
       // مسبح خارجي بمياه زرقاء وإضاءة ليلية
-      const poolBorder = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.15, 6.4), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 }));
-      poolBorder.position.set(9.8, 0.08, 7.5);
-      const poolWater = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.18, 5.8), new THREE.MeshPhysicalMaterial({ color: '#0284c7', emissive: nightMode ? '#0369a1' : '#000000', roughness: 0.05, metalness: 0.1 }));
-      poolWater.position.set(9.8, 0.09, 7.5);
+      const poolBorder = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.15, 3.6), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 }));
+      poolBorder.position.set(9.2, 0.08, 11.2);
+      const poolWater = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.18, 3.0), new THREE.MeshPhysicalMaterial({ color: '#0284c7', emissive: nightMode ? '#0369a1' : '#000000', roughness: 0.05, metalness: 0.1 }));
+      poolWater.position.set(9.2, 0.09, 11.2);
       scene.add(poolBorder, poolWater);
     }
 
@@ -151,9 +151,9 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const cushionMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.7 });
       const woodMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.35 });
 
-      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.42, 0.95), sofaMat); sofaBase.position.set(cx - slabW * 0.16, floorOffsetY + 0.48, cz - slabD * 0.32);
-      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.62, 0.22), sofaMat); sofaBack.position.set(cx - slabW * 0.16, floorOffsetY + 0.9, cz - slabD * 0.35);
-      const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.2), woodMat); dTop.position.set(cx - slabW * 0.18, floorOffsetY + 0.98, cz + slabD * 0.28);
+      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.42, 0.85), sofaMat); sofaBase.position.set(cx - slabW * 0.16, floorOffsetY + 0.48, cz - slabD * 0.32);
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.62, 0.2), sofaMat); sofaBack.position.set(cx - slabW * 0.16, floorOffsetY + 0.9, cz - slabD * 0.35);
+      const dTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.95), woodMat); dTop.position.set(cx - slabW * 0.18, floorOffsetY + 0.98, cz + slabD * 0.28);
       const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.38, 2.4), woodMat); bedFrame.position.set(cx + slabW * 0.22, floorOffsetY + 0.42, cz + slabD * 0.25);
       const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.3, 1.3), cushionMat); blanket.position.set(cx + slabW * 0.22, floorOffsetY + 0.73, cz + slabD * 0.28);
       scene.add(sofaBase, sofaBack, dTop, bedFrame, blanket);
