@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -116,13 +116,13 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const cushionMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.7 });
       const woodMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.35 });
 
-      if (!isCustomDXF) {
-        const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.95), sofaMat); sofaBase.position.set(-3, floorOffsetY + 0.48, -8.5);
-        const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.62, 0.22), sofaMat); sofaBack.position.set(-3, floorOffsetY + 0.9, -8.88);
-        const sideSofa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.8), sofaMat); sideSofa.position.set(-6.4, floorOffsetY + 0.48, -6);
-        const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.25), woodMat); dTop.position.set(-4, floorOffsetY + 0.98, 7);
-        const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 2.5), woodMat); bedFrame.position.set(5.5, floorOffsetY + 0.42, 6);
-        const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.3, 1.35), cushionMat); blanket.position.set(5.5, floorOffsetY + 0.73, 6.45);
+      if (true) {
+        const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.42, 0.95), sofaMat); sofaBase.position.set(cx - slabW * 0.15, floorOffsetY + 0.48, -8.5);
+        const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.62, 0.22), sofaMat); sofaBack.position.set(cx - slabW * 0.15, floorOffsetY + 0.9, -8.88);
+        const sideSofa = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.8), sofaMat); sideSofa.position.set(cx - slabW * 0.25, floorOffsetY + 0.48, -6);
+        const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.25), woodMat); dTop.position.set(cx, floorOffsetY + 0.98, 7);
+        const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.38, 2.5), woodMat); bedFrame.position.set(cx + slabW * 0.18, floorOffsetY + 0.42, 6);
+        const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.3, 1.35), cushionMat); blanket.position.set(cx + slabW * 0.18, floorOffsetY + 0.73, 6.45);
         scene.add(sofaBase, sofaBack, sideSofa, dTop, bedFrame, blanket);
       }
     }
