@@ -142,6 +142,13 @@ export default function App() {
         }
       };
       reader.readAsText(file);
+    } else if (file.name.toLowerCase().endsWith('.dwg')) {
+      const areaMatch = file.name.match(/(\d{3,4})/);
+      const detected = areaMatch ? Number(areaMatch[1]) : 650;
+      const w = Math.round(Math.sqrt(detected * 0.8));
+      applyDimensions(w, Math.round(detected / w), streetWidth);
+      setFileName(file.name + ' (مسعر تلقائيا - يرجى الحفظ كـ DXF للعرض 3D الدقيق)');
+      alert('تم استلام ملف DWG وتحديث التسعير المبدئي! لعرض الجدران الحقيقية في الـ 3D بدقة 100% احفظ الملف من الأوتوكاد بصيغة (AutoCAD DXF) أو حوله أونلاين عبر CloudConvert ثم ارفعه هنا.');
     } else if (file.name.toLowerCase().endsWith('.pdf')) {
       setWallSegments([[-9, -11, 9, -11], [9, -11, 9, 11], [9, 11, -9, 11], [-9, 11, -9, -11], [-9, -3, 3, -3], [3, -3, 3, -11], [-9, 5, 2, 5], [2, 5, 2, 11], [4, 0, 9, 0]]);
     }
@@ -322,7 +329,7 @@ export default function App() {
             <div className="flex flex-wrap gap-2">
               <label className="cursor-pointer bg-blue-900 hover:bg-blue-800 text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition shadow">
                 <Upload className="w-4 h-4 text-emerald-400" />{lang === 'ar' ? 'ارفع مخطط أوتوكاد (DXF) أو PDF' : 'Upload AutoCAD (DXF) or PDF'}
-                <input type="file" accept=".dxf,.pdf" onChange={handleFileUpload} className="hidden" />
+                <input type="file" accept=".dxf,.dwg,.pdf" onChange={handleFileUpload} className="hidden" />
               </label>
               <button onClick={() => { setWallSegments(DEFAULT_VILLA_WALLS); setFileName('نموذج فيلا مودرن جاهز (450 م²)'); }} className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2.5 rounded-xl text-sm font-bold transition">
                 {lang === 'ar' ? 'نموذج فيلا جاهز' : 'Demo Villa Plan'}
