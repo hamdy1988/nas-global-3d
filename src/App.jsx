@@ -126,8 +126,8 @@ export default function App() {
           const built = rawSegments
             .filter(([ax, ay, bx, by]) => isFinite(ax) && isFinite(ay) && isFinite(bx) && isFinite(by))
             .map(([ax, ay, bx, by]) => [(ax - cx) * scale, (ay - cy) * scale, (bx - cx) * scale, (by - cy) * scale])
-            .filter(([ax, ay, bx, by]) => Math.hypot(bx - ax, by - ay) > 0.2)
-            .slice(0, 800);
+            .filter(([ax, ay, bx, by]) => Math.hypot(bx - ax, by - ay) > 0.45)
+            ;
           if (built.length > 0) {
             setWallSegments(built);
             const areaFromName = file.name.match(/(\d{3,4})\s*(sqm|m2|م)/i);

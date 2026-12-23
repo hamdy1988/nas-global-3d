@@ -93,7 +93,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
 
-    if (!isSkeletonMode) {
+    if (!isSkeletonMode && wallSegments.length <= 20) {
       const lawn = new THREE.Mesh(new THREE.BoxGeometry(25.4, 0.04, 28.4), new THREE.MeshStandardMaterial({ map: createPBRTexture('grass'), roughness: 0.95 }));
       lawn.position.set(0, 0.02, 0); lawn.receiveShadow = true;
       scene.add(lawn);
@@ -148,7 +148,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     slab.position.set(cx, floorOffsetY + 0.12, cz); slab.receiveShadow = true;
     scene.add(slab);
 
-    if (!isSkeletonMode) {
+    if (!isSkeletonMode && wallSegments.length <= 20) {
       const warmLight = new THREE.PointLight(0xffedd5, nightMode ? 2.4 : 0.9, 26);
       warmLight.position.set(cx, floorOffsetY + 2.8, cz);
       scene.add(warmLight);
