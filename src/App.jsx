@@ -1,3 +1,5 @@
+import * as pdfjsLib from 'pdfjs-dist';
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com@' + pdfjsLib.version + '/build/pdf.worker.min.mjs';
 import React, { useState, useMemo } from 'react';
 import Viewer3D from './Viewer3D';
 import { Upload, PhoneCall, Sparkles, Compass, Scale, Ruler, FileCheck2, Download, Calendar, Globe } from 'lucide-react';
@@ -150,7 +152,60 @@ export default function App() {
       setFileName(file.name + ' (مسعر تلقائيا - يرجى الحفظ كـ DXF للعرض 3D الدقيق)');
       alert('تم استلام ملف DWG وتحديث التسعير المبدئي! لعرض الجدران الحقيقية في الـ 3D بدقة 100% احفظ الملف من الأوتوكاد بصيغة (AutoCAD DXF) أو حوله أونلاين عبر CloudConvert ثم ارفعه هنا.');
     } else if (file.name.toLowerCase().endsWith('.pdf')) {
-      setWallSegments([[-9, -11, 9, -11], [9, -11, 9, 11], [9, 11, -9, 11], [-9, 11, -9, -11], [-9, -3, 3, -3], [3, -3, 3, -11], [-9, 5, 2, 5], [2, 5, 2, 11], [4, 0, 9, 0]]);
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const pdf = await pdfjsLib.getDocument({ data: event.target.result }).promise;
+          const page = await pdf.getPage(1);
+          const ops = await page.getOperatorList();
+          const rawLines = [];
+          let cx = 0, cy = 0, sx = 0, sy = 0;
+
+          for (let i = 0; i < ops.fnArray.length; i++) {
+            const fn = ops.fnArray[i];
+            const args = ops.argsArray[i];
+            if (fn === pdfjsLib.OPS.moveTo) {
+              cx = args[0]; cy = args[1]; sx = cx; sy = cy;
+            } else if (fn === pdfjsLib.OPS.lineTo) {
+              rawLines.push([cx, cy, args[0], args[1]]);
+              cx = args[0]; cy = args[1];
+            } else if (fn === pdfjsLib.OPS.closePath) {
+              rawLines.push([cx, cy, sx, sy]);
+            } else if (fn === pdfjsLib.OPS.rectangle) {
+              const [rx, ry, rw, rh] = args;
+              rawLines.push([rx, ry, rx + rw, ry], [rx + rw, ry, rx + rw, ry + rh], [rx + rw, ry + rh, rx, ry + rh], [rx, ry + rh, rx, ry]);
+            }
+          }
+
+          if (rawLines.length > 0) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            rawLines.forEach(([x1, y1, x2, y2]) => {
+              minX = Math.min(minX, x1, x2); minY = Math.min(minY, y1, y2);
+              maxX = Math.max(maxX, x1, x2); maxY = Math.max(maxY, y1, y2);
+            });
+            const span = Math.max(maxX - minX, maxY - minY) || 1;
+            const scale = 22 / span;
+            const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+            const built = rawLines
+              .map(([x1, y1, x2, y2]) => [(x1 - midX) * scale, (y1 - midY) * scale, (x2 - midX) * scale, (y2 - midY) * scale])
+              .filter(([x1, y1, x2, y2]) => {
+                const len = Math.hypot(x2 - x1, y2 - y1);
+                return len > 0.35 && len < 19.5;
+              })
+              .slice(0, 900);
+
+            if (built.length > 5) {
+              setWallSegments(built);
+              setFileName(`${file.name} (تم استخراج ${built.length} جدار من الـ PDF)`);
+              return;
+            }
+          }
+          alert('ملف الـ PDF ممسوح كصورة (Raster) وليس خطوط أوتوكاد يرجى رفع ملف DXF أو PDF مصدر مباشرة من الأوتوكاد.');
+        } catch (err) {
+          alert('تعذر قراءة ملف PDF تأكد أنه غير محمي بكلمة مرور.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
     }
   };
 
