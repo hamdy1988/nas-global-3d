@@ -1,12 +1,19 @@
 ﻿import React, { useState, useMemo } from 'react';
 import DxfParser from 'dxf-parser';
 import Viewer3D from './Viewer3D';
-import { Upload, PhoneCall, Sparkles, Compass, Scale } from 'lucide-react';
+import { Upload, PhoneCall, Sparkles, Compass, Scale, Ruler, FileCheck2 } from 'lucide-react';
 
 const DEFAULT_VILLA_WALLS = [
   [-8, -10, 8, -10], [8, -10, 8, 10], [8, 10, -8, 10], [-8, 10, -8, -10],
   [-8, -2, 2, -2], [2, -2, 2, -10],
   [-8, 4, 0, 4], [0, 4, 0, 10], [3, 2, 3, 10]
+];
+
+const SAUDI_PRICES_REF = [
+  { name: 'حديد تسليح سابك (12 - 16 مم)', unit: 'طن', price: '3,125 ر.س', source: 'مؤشر مواد البناء - السعودية' },
+  { name: 'خرسانة جاهزة مقاومة (350 كجم)', unit: 'م³', price: '225 ر.س', source: 'مصانع الشرقية والرياض' },
+  { name: 'بلك بركاني معزول (20×20×40)', unit: 'ألف بلكة', price: '3,650 ر.س', source: 'مطابق لكود البناء SBC' },
+  { name: 'أسمنت بورتلاندي عادي / مقاوم', unit: 'كيس 50 كجم', price: '16.5 ر.س', source: 'الهيئة العامة للإحصاء' },
 ];
 
 export default function App() {
@@ -16,6 +23,9 @@ export default function App() {
   const [isSkeletonMode, setIsSkeletonMode] = useState(false);
   const [floorType, setFloorType] = useState('marble');
   const [wallColor, setWallColor] = useState('#f8fafc');
+  const [landWidth, setLandWidth] = useState(20);
+  const [landDepth, setLandDepth] = useState(25);
+  const [streetWidth, setStreetWidth] = useState(15);
   const [smartText, setSmartText] = useState('أرض 500 متر دورين وملحق تسليم مفتاح تشطيب متوسط مع سور وخزان');
   const [contractType, setContractType] = useState('turnkey');
   const [region, setRegion] = useState('eastern');
@@ -36,6 +46,19 @@ export default function App() {
   const [contingency, setContingency] = useState(7);
   const [competitorQuote, setCompetitorQuote] = useState(2500000);
   const [budgetInput, setBudgetInput] = useState(1200000);
+
+  const applyDimensions = (w, d, st) => {
+    setLandWidth(w); setLandDepth(d); setStreetWidth(st);
+    const total = Math.round(w * d);
+    setLandArea(total);
+    const frontSetback = Math.max(3, st / 5);
+    const maxGround = Math.max(0, w - 4) * Math.max(0, d - frontSetback - 2);
+    const ratio = total > 0 ? Math.min(75, Math.max(40, Math.round((maxGround / total) * 100))) : 60;
+    setBuildRatio(ratio);
+  };
+
+  const frontSetback = Math.max(3, streetWidth / 5);
+  const maxAllowedGround = Math.round(Math.max(0, landWidth - 4) * Math.max(0, landDepth - frontSetback - 2));
 
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
@@ -114,7 +137,7 @@ export default function App() {
     if (contractType === 'bone_labor') { boneMaterialCost = 0; finishingCost = 0; }
     if (contractType === 'bone_materials') { finishingCost = 0; }
     if (contractType === 'finishing') { boneMaterialCost = 0; boneLaborCost = 0; }
-    const fenceLength = Math.round(Math.sqrt(landArea) * 4);
+    const fenceLength = Math.round((landWidth + landDepth) * 2);
     const extrasCost = (hasFence ? fenceLength * 750 : 0) + (hasTank ? 16500 : 0) + (hasPool ? 65000 : 0) + (hasElevator ? 95000 : 0);
     const subtotal = boneMaterialCost + boneLaborCost + finishingCost + extrasCost;
     const contingencyCost = Math.round(subtotal * (contingency / 100));
@@ -123,13 +146,13 @@ export default function App() {
     const grandTotal = beforeVat + vatCost;
     const costPerSqm = totalBuildArea > 0 ? Math.round(grandTotal / totalBuildArea) : 0;
     return { totalBuildArea, concreteM3, steelTons, blocksCount, boneMaterialCost, boneLaborCost, finishingCost, extrasCost, fenceLength, subtotal, contingencyCost, vatCost, grandTotal, costPerSqm };
-  }, [landArea, buildRatio, floorsCount, hasAnnex, hasBasement, foundationType, slabType, blockType, finishLevel, contractType, region, hasFence, hasTank, hasPool, hasElevator, includeVAT, contingency]);
+  }, [landArea, landWidth, landDepth, buildRatio, floorsCount, hasAnnex, hasBasement, foundationType, slabType, blockType, finishLevel, contractType, region, hasFence, hasTank, hasPool, hasElevator, includeVAT, contingency]);
 
   const sendWhatsAppQuote = () => {
-    const companyPhone = '966562106358';
-    const msg = `السلام عليكم شركة ناس العالمية أرغب في طلب عرض سعر رسمي:%0A• المخطط: ${fileName}%0A• المسطح: ${calc.totalBuildArea} م²%0A• الخرسانة: ${calc.concreteM3} م³ | الحديد: ${calc.steelTons} طن%0A• التكلفة التقديرية: ${calc.grandTotal.toLocaleString()} ر.س`;
-    window.open(`https://wa.me/966562106358?text=${msg}`, '_blank');
+    const msg = `السلام عليكم شركة ناس العالمية أرغب في طلب عرض سعر رسمي:%0A• المخطط: ${fileName}%0A• أبعاد الأرض: ${landWidth}×${landDepth}م (${landArea} م²)%0A• إجمالي المسطح: ${calc.totalBuildArea} م²%0A• الخرسانة: ${calc.concreteM3} م³ | الحديد: ${calc.steelTons} طن%0A• التكلفة التقديرية: ${calc.grandTotal.toLocaleString()} ر.س`;
+    window.open('https://wa.me' + msg, '_blank');
   };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-16">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
@@ -194,10 +217,35 @@ export default function App() {
           </div>
 
           <Viewer3D wallSegments={wallSegments} finishLevel={finishLevel} floorType={floorType} wallColor={wallColor} isSkeletonMode={isSkeletonMode} activeFloor={activeFloor} onToggleMode={setIsSkeletonMode} />
+          <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            * تنويه هندسي: هذه الأداة مخصصة للمعاينة المعمارية الافتراضية وحصر الكميات التقديري ولا تغني عن المخططات الهندسية المعتمدة من مكتب استشاري مرخص لإصدار رخصة البناء.
+          </p>
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
+            <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+                <h3 className="text-lg font-black text-blue-950 flex items-center gap-2"><Ruler className="w-5 h-5 text-emerald-600" />مصمم أبعاد الأرض والارتدادات النظامية (كود البناء السعودي)</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {[[15, 25], [20, 25], [20, 30]].map(([w, d]) => (
+                    <button key={w + 'x' + d} onClick={() => applyDimensions(w, d, streetWidth)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${landWidth === w && landDepth === d ? 'bg-blue-900 text-white border-blue-900' : 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+                      {w} × {d} م ({w * d} م²)
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div><label className="block text-xs font-bold text-slate-600 mb-1">عرض الواجهة (م):</label><input type="number" value={landWidth} onChange={(e) => applyDimensions(Number(e.target.value) || 0, landDepth, streetWidth)} className="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" /></div>
+                <div><label className="block text-xs font-bold text-slate-600 mb-1">عمق الأرض (م):</label><input type="number" value={landDepth} onChange={(e) => applyDimensions(landWidth, Number(e.target.value) || 0, streetWidth)} className="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold" /></div>
+                <div><label className="block text-xs font-bold text-slate-600 mb-1">عرض الشارع (م):</label><select value={streetWidth} onChange={(e) => applyDimensions(landWidth, landDepth, Number(e.target.value))} className="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold"><option value={15}>15 متر</option><option value={20}>20 متر</option><option value={30}>30 متر</option></select></div>
+              </div>
+              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-wrap justify-between items-center gap-2 text-xs font-bold text-blue-950">
+                <span>الارتداد الأمامي: {frontSetback} م | الجانبي والخلفي: 2 م</span>
+                <span className="text-emerald-700 text-sm">أقصى مسطح بناء أرضي نظامي: {maxAllowedGround} م²</span>
+              </div>
+            </div>
+
             <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
               <label className="text-sm font-extrabold text-blue-950 flex items-center gap-2 mb-3"><Sparkles className="w-5 h-5 text-emerald-600" />اختصر الطريق: صف مشروعك بجملة واحدة</label>
               <div className="flex flex-col sm:flex-row gap-3">
@@ -223,6 +271,7 @@ export default function App() {
                 ))}
               </div>
             </div>
+
             <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-5">
               <h3 className="text-lg font-black border-b border-slate-100 pb-3 text-blue-950">02. مساحة الأرض وعدد الأدوار والمواصفات</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -248,8 +297,34 @@ export default function App() {
                 <label className="flex items-center gap-2 p-3 rounded-xl border border-slate-200 text-xs font-bold"><input type="checkbox" checked={hasElevator} onChange={(e) => setHasElevator(e.target.checked)} />مصعد منزلي</label>
               </div>
               <div className="flex flex-wrap justify-between items-center gap-4 pt-3 border-t border-slate-100">
-                <div className="flex items-center gap-3"><span className="text-xs font-bold text-slate-600">الاحتياط: {contingency}%</span><input type="range" min="0" max="15" value={contingency} onChange={(e) => setContingency(Number(e.target.value))} className="accent-blue-900" /></div>
+                <div className="flex items-center gap-3"><span className="text-xs font-bold text-slate-600">احتياط الطوارئ وتقلبات الأسعار: {contingency}%</span><input type="range" min="0" max="15" value={contingency} onChange={(e) => setContingency(Number(e.target.value))} className="accent-blue-900" /></div>
                 <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={includeVAT} onChange={(e) => setIncludeVAT(e.target.checked)} className="w-4 h-4 accent-blue-900" />شامل الضريبة 15%</label>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+              <h3 className="text-lg font-black text-blue-950 flex items-center gap-2"><FileCheck2 className="w-5 h-5 text-emerald-600" />من أين تأتي الأرقام (أسعار مواد البناء المرجعية في المملكة)</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-700">
+                      <th className="p-2.5 rounded-r-lg">المادة الأساسية</th>
+                      <th className="p-2.5">الوحدة</th>
+                      <th className="p-2.5">متوسط السعر</th>
+                      <th className="p-2.5 rounded-l-lg">المصدر المرجعي</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SAUDI_PRICES_REF.map((row) => (
+                      <tr key={row.name} className="border-b border-slate-100">
+                        <td className="p-2.5 font-bold text-slate-800">{row.name}</td>
+                        <td className="p-2.5 text-slate-600">{row.unit}</td>
+                        <td className="p-2.5 font-black text-emerald-700">{row.price}</td>
+                        <td className="p-2.5 text-slate-500">{row.source}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
