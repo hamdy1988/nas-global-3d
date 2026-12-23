@@ -128,7 +128,7 @@ export default function App() {
   const sendWhatsAppQuote = () => {
     const companyPhone = '966562106358';
     const msg = `السلام عليكم شركة ناس العالمية أرغب في طلب عرض سعر رسمي:%0A• المخطط: ${fileName}%0A• المسطح: ${calc.totalBuildArea} م²%0A• الخرسانة: ${calc.concreteM3} م³ | الحديد: ${calc.steelTons} طن%0A• التكلفة التقديرية: ${calc.grandTotal.toLocaleString()} ر.س`;
-    window.open(`https://wa.me966562106358?text=${msg}`, '_blank');
+    window.open(`https://wa.me/966562106358?text=${msg}`, '_blank');
   };
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-16">
