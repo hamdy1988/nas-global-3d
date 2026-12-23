@@ -67,57 +67,56 @@ export default function App() {
     if (file.name.toLowerCase().endsWith('.dxf')) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        try {
-          const parser = new DxfParser();
-          const dxf = parser.parseSync(event.target.result);
-          const rawLines = [];
+        const text = String(event.target.result || '');
+        const lines = text.split(/\r?\n/).map(s => s.trim());
+        const rawSegments = [];
+        let curEntity = '', x1 = null, y1 = null, x2 = null, y2 = null, polyPts = [];
 
-          const collectEntities = (entities, offsetX = 0, offsetY = 0, scaleX = 1, scaleY = 1) => {
-            (entities || []).forEach((ent) => {
-              if (ent.type === 'LINE' && ent.vertices?.length >= 2) {
-                const [v1, v2] = ent.vertices;
-                rawLines.push([v1.x * scaleX + offsetX, v1.y * scaleY + offsetY, v2.x * scaleX + offsetX, v2.y * scaleY + offsetY]);
-              } else if ((ent.type === 'LWPOLYLINE' || ent.type === 'POLYLINE') && ent.vertices?.length >= 2) {
-                for (let i = 0; i < ent.vertices.length - 1; i++) {
-                  const v1 = ent.vertices[i], v2 = ent.vertices[i + 1];
-                  rawLines.push([v1.x * scaleX + offsetX, v1.y * scaleY + offsetY, v2.x * scaleX + offsetX, v2.y * scaleY + offsetY]);
-                }
-                if (ent.shape && ent.vertices.length > 2) {
-                  const v1 = ent.vertices[ent.vertices.length - 1], v2 = ent.vertices[0];
-                  rawLines.push([v1.x * scaleX + offsetX, v1.y * scaleY + offsetY, v2.x * scaleX + offsetX, v2.y * scaleY + offsetY]);
-                }
-              } else if (ent.type === 'INSERT' && ent.name && dxf.blocks?.[ent.name]?.entities) {
-                const pos = ent.position || { x: 0, y: 0 };
-                collectEntities(dxf.blocks[ent.name].entities, pos.x + offsetX, pos.y + offsetY, ent.xScale || 1, ent.yScale || 1);
+        for (let i = 0; i < lines.length - 1; i += 2) {
+          const code = lines[i], val = lines[i + 1];
+          if (code === '0') {
+            if (curEntity === 'LINE' && x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+              rawSegments.push([x1, y1, x2, y2]);
+            } else if ((curEntity === 'LWPOLYLINE' || curEntity === 'POLYLINE') && polyPts.length >= 2) {
+              for (let j = 0; j < polyPts.length - 1; j++) {
+                rawSegments.push([polyPts[j][0], polyPts[j][1], polyPts[j + 1][0], polyPts[j + 1][1]]);
               }
-            });
-          };
-
-          collectEntities(dxf.entities);
-
-          if (rawLines.length > 0) {
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-            rawLines.forEach(([x1, y1, x2, y2]) => {
-              minX = Math.min(minX, x1, x2); minY = Math.min(minY, y1, y2);
-              maxX = Math.max(maxX, x1, x2); maxY = Math.max(maxY, y1, y2);
-            });
-            const span = Math.max(maxX - minX, maxY - minY) || 1;
-            const scale = 22 / span;
-            const cx = (minX + maxX) / 2;
-            const cy = (minY + maxY) / 2;
-            const normalized = rawLines
-              .map(([x1, y1, x2, y2]) => [(x1 - cx) * scale, (y1 - cy) * scale, (x2 - cx) * scale, (y2 - cy) * scale])
-              .filter(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) > 0.25)
-              .slice(0, 600);
-            if (normalized.length > 0) {
-              setWallSegments(normalized);
-              return;
             }
+            curEntity = val; x1 = y1 = x2 = y2 = null; polyPts = [];
+          } else if (curEntity === 'LINE') {
+            if (code === '10') x1 = parseFloat(val);
+            else if (code === '20') y1 = parseFloat(val);
+            else if (code === '11') x2 = parseFloat(val);
+            else if (code === '21') y2 = parseFloat(val);
+          } else if (curEntity === 'LWPOLYLINE' || curEntity === 'VERTEX') {
+            if (code === '10') x1 = parseFloat(val);
+            else if (code === '20' && x1 !== null) { polyPts.push([x1, parseFloat(val)]); x1 = null; }
           }
-          alert('تم قراءة الملف ولكن لم يتم العثور على جدران قابلة للتحويل تأكد من تفجير البلوكات (Explode) في الأوتوكاد.');
-        } catch (err) {
-          alert('يرجى حفظ مخطط الأوتوكاد بصيغة AutoCAD 2013 DXF.');
         }
+
+        if (rawSegments.length > 0) {
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          rawSegments.forEach(([ax, ay, bx, by]) => {
+            if (isFinite(ax) && isFinite(ay) && isFinite(bx) && isFinite(by)) {
+              minX = Math.min(minX, ax, bx); minY = Math.min(minY, ay, by);
+              maxX = Math.max(maxX, ax, bx); maxY = Math.max(maxY, ay, by);
+            }
+          });
+          const span = Math.max(maxX - minX, maxY - minY) || 1;
+          const scale = 22 / span;
+          const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+          const built = rawSegments
+            .filter(([ax, ay, bx, by]) => isFinite(ax) && isFinite(ay) && isFinite(bx) && isFinite(by))
+            .map(([ax, ay, bx, by]) => [(ax - cx) * scale, (ay - cy) * scale, (bx - cx) * scale, (by - cy) * scale])
+            .filter(([ax, ay, bx, by]) => Math.hypot(bx - ax, by - ay) > 0.2)
+            .slice(0, 800);
+          if (built.length > 0) {
+            setWallSegments(built);
+            setFileName(`${file.name} (تم تحويل ${built.length} جدار)`);
+            return;
+          }
+        }
+        alert('تنبيه: الملف بصيغة ثنائية مضغوطة افتحه في الأوتوكاد واختر Save As -> AutoCAD 2013 ASCII DXF.');
       };
       reader.readAsText(file);
     } else if (file.name.toLowerCase().endsWith('.pdf')) {
