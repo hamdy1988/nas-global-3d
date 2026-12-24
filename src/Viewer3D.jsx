@@ -18,10 +18,6 @@ function createArchTexture(type) {
       ctx.strokeStyle = 'rgba(120, 100, 80, 0.25)';
       ctx.strokeRect(0, y, 512, 64);
     }
-    for (let i = 0; i < 3000; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(90,75,60,0.12)' : 'rgba(255,255,255,0.15)';
-      ctx.fillRect(Math.random() * 512, Math.random() * 512, 6, 2);
-    }
   } else if (type === 'mashrabiya') {
     ctx.fillStyle = '#c8b9a6'; ctx.fillRect(0, 0, 512, 512);
     ctx.fillStyle = '#1e293b';
@@ -54,7 +50,7 @@ function createArchTexture(type) {
     }
   } else if (type === 'asphalt') {
     ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 6000; i++) {
+    for (let i = 0; i < 4000; i++) {
       ctx.fillStyle = i % 2 === 0 ? '#1e293b' : '#475569';
       ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
     }
@@ -70,21 +66,30 @@ function createArchTexture(type) {
   tex.repeat.set(type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 4), type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 4));
   return tex;
 }
-
 function buildLushTree(scale = 1) {
   const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * scale, 0.2 * scale, 1.8 * scale, 8), new THREE.MeshStandardMaterial({ color: '#5c4033', roughness: 0.9 }));
-  trunk.position.y = 0.9 * scale; trunk.castShadow = true;
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12 * scale, 0.2 * scale, 1.8 * scale, 8),
+    new THREE.MeshStandardMaterial({ color: '#5c4033', roughness: 0.9 })
+  );
+  trunk.position.y = 0.9 * scale;
+  trunk.castShadow = true;
   tree.add(trunk);
+
   const leafColors = ['#2d4c2b', '#3a5f37', '#233d21'];
   [[0, 2.3, 0, 1.15], [-0.55, 1.9, 0.4, 0.85], [0.55, 2.0, -0.35, 0.9], [0, 2.8, 0.2, 0.8]].forEach(([x, y, z, r], i) => {
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), new THREE.MeshStandardMaterial({ color: leafColors[i % 3], roughness: 0.85 }));
+    const crown = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(r * scale, 1),
+      new THREE.MeshStandardMaterial({ color: leafColors[i % 3], roughness: 0.85 })
+    );
     crown.position.set(x * scale, y * scale, z * scale);
-    crown.castShadow = true; crown.receiveShadow = true;
+    crown.castShadow = true;
+    crown.receiveShadow = true;
     tree.add(crown);
   });
   return tree;
 }
+
 export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode }) {
   const mountRef = useRef(null);
   const cameraRef = useRef(null);
@@ -116,7 +121,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     if (facadeView) {
       camera.position.set(14, 7.5, 25);
     } else {
-      camera.position.set(16, 18 + activeFloor * 3.4, 22);
+      camera.position.set(17, 19 + activeFloor * 3.4, 24);
     }
     cameraRef.current = camera;
 
@@ -149,13 +154,20 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     sun.shadow.camera.left = -35; sun.shadow.camera.right = 35;
     sun.shadow.camera.top = 35; sun.shadow.camera.bottom = -35;
     scene.add(sun);
-
-    const street = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ map: createArchTexture('asphalt'), roughness: 0.85 }));
-    street.rotation.x = -Math.PI / 2; street.receiveShadow = true;
+    const street = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 140),
+      new THREE.MeshStandardMaterial({ map: createArchTexture('asphalt'), roughness: 0.85 })
+    );
+    street.rotation.x = -Math.PI / 2;
+    street.receiveShadow = true;
     scene.add(street);
 
-    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 36), new THREE.MeshStandardMaterial({ map: createArchTexture('paver'), roughness: 0.7 }));
-    sidewalk.position.set(0, 0.08, -2); sidewalk.receiveShadow = true;
+    const sidewalk = new THREE.Mesh(
+      new THREE.BoxGeometry(36, 0.16, 36),
+      new THREE.MeshStandardMaterial({ map: createArchTexture('paver'), roughness: 0.7 })
+    );
+    sidewalk.position.set(0, 0.08, -2);
+    sidewalk.receiveShadow = true;
     scene.add(sidewalk);
 
     const plasterMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#94a3b8' : '#e5ded5', roughness: 0.65 });
@@ -173,12 +185,15 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
 
     if (!isSkeletonMode) {
       [[-11.8, 9.6], [-10.0, 9.6], [-8.2, 9.6], [-6.4, 9.6]].forEach(([sx, sz]) => {
-        const shrub = buildLushTree(0.55); shrub.position.set(sx, 0.16, sz); scene.add(shrub);
+        const shrub = buildLushTree(0.55);
+        shrub.position.set(sx, 0.16, sz);
+        scene.add(shrub);
       });
       const tLeft = buildLushTree(1.8); tLeft.position.set(-13.5, 0.16, 4.5);
       const tRight = buildLushTree(1.6); tRight.position.set(13.8, 0.16, 3.0);
       scene.add(tLeft, tRight);
     }
+
     if (facadeView) {
       const garageBox = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.4, 6.5), plasterMat);
       garageBox.position.set(-1.5, 1.85, 6.5); garageBox.castShadow = true; garageBox.receiveShadow = true;
@@ -221,7 +236,24 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const roofSuite = new THREE.Mesh(new THREE.BoxGeometry(13.5, 3.2, 10.5), plasterMat);
       roofSuite.position.set(1.8, 9.5, -1.8);
       scene.add(groundBody, firstBody, rightMash, leftStoneCantilever, leftMash, leftWinFrame, leftWinGlass, roofSuite);
+
     } else {
+      const fenceMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : '#f8fafc', roughness: 0.5 });
+      [[0, -16, 32, 2.6, 0.3], [0, 16, 32, 2.6, 0.3], [-16, 0, 0.3, 32, 2.6], [16, 0, 0.3, 32, 2.6]].forEach(([x, z, w, d, h]) => {
+        const fm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceMat);
+        fm.position.set(x, h / 2 + 0.16, z);
+        fm.castShadow = true;
+        scene.add(fm);
+      });
+
+      if (!isSkeletonMode) {
+        const poolB = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.16, 3.8), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 }));
+        poolB.position.set(9.5, 0.24, 13.0);
+        const poolW = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.19, 3.1), new THREE.MeshPhysicalMaterial({ color: '#0284c7', roughness: 0.05 }));
+        poolW.position.set(9.5, 0.26, 13.0);
+        scene.add(poolB, poolW);
+      }
+
       let minX = -8, maxX = 8, minZ = -10, maxZ = 10;
       if (wallSegments.length > 0) {
         minX = Infinity; maxX = -Infinity; minZ = Infinity; maxZ = -Infinity;
@@ -231,7 +263,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         });
       }
       const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
-      const slabW = Math.max(8, (maxX - minX) * 1.02), slabD = Math.max(8, (maxZ - minZ) * 1.02);
+      const slabW = Math.max(8, (maxX - minX)), slabD = Math.max(8, (maxZ - minZ));
       const floorTex = floorType === 'parquet' ? createArchTexture('wood') : createArchTexture('marble');
       const innerFloorMat = new THREE.MeshStandardMaterial({ map: isSkeletonMode ? null : floorTex, color: isSkeletonMode ? '#94a3b8' : '#ffffff', roughness: 0.16 });
       const wallMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : wallColor, roughness: 0.42, transparent: !isSkeletonMode && !walkMode, opacity: (!isSkeletonMode && !walkMode) ? 0.85 : 1.0 });
@@ -239,7 +271,10 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       for (let fl = 0; fl <= activeFloor; fl++) {
         const yBase = fl * 3.4 + 0.16, scaleFloor = fl === 2 ? 0.65 : 1.0;
         const slab = new THREE.Mesh(new THREE.BoxGeometry(slabW * scaleFloor, 0.25, slabD * scaleFloor), innerFloorMat);
-        slab.position.set(cx, yBase + 0.12, cz); slab.receiveShadow = true; scene.add(slab);
+        slab.position.set(cx, yBase + 0.12, cz);
+        slab.receiveShadow = true;
+        scene.add(slab);
+
         wallSegments.forEach(([x1, z1, x2, z2]) => {
           const sx1 = cx + (x1 - cx) * scaleFloor, sz1 = cz + (z1 - cz) * scaleFloor;
           const sx2 = cx + (x2 - cx) * scaleFloor, sz2 = cz + (z2 - cz) * scaleFloor;
@@ -247,36 +282,39 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           if (length < 0.15) return;
           const wall = new THREE.Mesh(new THREE.BoxGeometry(length, 3.2, 0.22), wallMat);
           wall.position.set((sx1 + sx2) / 2, yBase + 1.6, (sz1 + sz2) / 2);
-          wall.rotation.y = -Math.atan2(dz, dx); wall.castShadow = true; scene.add(wall);
+          wall.rotation.y = -Math.atan2(dz, dx);
+          wall.castShadow = true;
+          scene.add(wall);
         });
       }
 
       if (!isSkeletonMode) {
+        const sc = activeFloor === 2 ? 0.65 : 1.0;
         const fy = activeFloor * 3.4 + 0.42;
-        const mx = cx - slabW * 0.18, mz = cz - slabD * 0.22;
-        const rug = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.03, 2.8), new THREE.MeshStandardMaterial({ map: createArchTexture('rug'), roughness: 0.9 }));
-        rug.position.set(mx, fy + 0.02, mz + 0.9);
+        const roomX = cx + slabW * 0.22 * sc, roomZ = cz + slabD * 0.22 * sc;
+
+        const rug = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4 * sc, 0.03, 2.5 * sc),
+          new THREE.MeshStandardMaterial({ map: createArchTexture('rug'), roughness: 0.9 })
+        );
+        rug.position.set(roomX, fy + 0.02, roomZ);
         scene.add(rug);
 
-              loader.load('/models/car.glb', (gltf) => {
+        loader.load('/models/car.glb', (gltf) => {
           if (isDisposed) return;
           const car = gltf.scene;
           car.scale.set(1.15, 1.15, 1.15);
-          car.position.set(-4.5, 0.16, 15.2);
+          car.position.set(-7.5, 0.16, 13.5);
           car.rotation.y = Math.PI / 2;
           car.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           scene.add(car);
         });
 
-        const roomX = cx + slabW * 0.18;
-        const roomZ = cz + slabD * 0.22;
-        rug.position.set(roomX, fy + 0.02, roomZ);
-
         loader.load('/models/sofa.glb', (gltf) => {
           if (isDisposed) return;
           const sofa = gltf.scene;
-          sofa.scale.set(1.35, 1.35, 1.35);
-          sofa.position.set(roomX, fy, roomZ - 0.9);
+          sofa.scale.set(1.3 * sc, 1.3 * sc, 1.3 * sc);
+          sofa.position.set(roomX, fy, roomZ - 0.85 * sc);
           sofa.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           scene.add(sofa);
         });
@@ -284,20 +322,47 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         loader.load('/models/chair.glb', (gltf) => {
           if (isDisposed) return;
           const ch1 = gltf.scene;
-          ch1.scale.set(1.25, 1.25, 1.25);
-          ch1.position.set(roomX - 1.4, fy, roomZ + 0.3);
+          ch1.scale.set(1.2 * sc, 1.2 * sc, 1.2 * sc);
+          ch1.position.set(roomX - 1.35 * sc, fy, roomZ + 0.3 * sc);
           ch1.rotation.y = Math.PI / 2;
           ch1.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           const ch2 = ch1.clone();
-          ch2.position.set(roomX + 1.4, fy, roomZ + 0.3);
+          ch2.position.set(roomX + 1.35 * sc, fy, roomZ + 0.3 * sc);
           ch2.rotation.y = -Math.PI / 2;
           scene.add(ch1, ch2);
         });
 
+        const woodM = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.35 });
+        const beigeM = new THREE.MeshStandardMaterial({ color: '#f5f5f4', roughness: 0.6 });
+        const navyM = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.7 });
+        const goldM = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.85, roughness: 0.2 });
+
+        const dx = cx - slabW * 0.22 * sc, dz = cz + slabD * 0.22 * sc;
+        const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.0 * sc, 0.08, 1.0 * sc), woodM); dTop.position.set(dx, fy + 0.75, dz);
+        const dBase = new THREE.Mesh(new THREE.BoxGeometry(0.9 * sc, 0.72, 0.4 * sc), goldM); dBase.position.set(dx, fy + 0.36, dz);
+        scene.add(dTop, dBase);
+        [[-0.65, -0.68], [0, -0.68], [0.65, -0.68], [-0.65, 0.68], [0, 0.68], [0.65, 0.68]].forEach(([ox, oz]) => {
+          const ch = new THREE.Mesh(new THREE.BoxGeometry(0.38 * sc, 0.45, 0.38 * sc), navyM);
+          ch.position.set(dx + ox * sc, fy + 0.22, dz + oz * sc);
+          scene.add(ch);
+        });
+
+        const kx = cx + slabW * 0.22 * sc, kz = cz - slabD * 0.25 * sc;
+        const kCounter = new THREE.Mesh(new THREE.BoxGeometry(2.4 * sc, 0.88, 0.65 * sc), beigeM);
+        kCounter.position.set(kx, fy + 0.44, kz);
+        scene.add(kCounter);
+
+        const bx = cx - slabW * 0.22 * sc, bz = cz - slabD * 0.24 * sc;
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(1.9 * sc, 0.42, 2.1 * sc), woodM); bed.position.set(bx, fy + 0.21, bz);
+        const matt = new THREE.Mesh(new THREE.BoxGeometry(1.75 * sc, 0.22, 1.95 * sc), beigeM); matt.position.set(bx, fy + 0.52, bz);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2.0 * sc, 1.15, 0.14), navyM); head.position.set(bx, fy + 0.65, bz - 0.98 * sc);
+        scene.add(bed, matt, head);
       }
     }
+
     const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
-    let measurePoints = [], measureGroup = new THREE.Group(); scene.add(measureGroup);
+    let measurePoints = [], measureGroup = new THREE.Group();
+    scene.add(measureGroup);
     const onPointerDown = (event) => {
       if (!measureModeRef.current) return;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -309,7 +374,8 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         const pt = hits[0].point;
         if (measurePoints.length === 2) { measurePoints = []; measureGroup.clear(); }
         measurePoints.push(pt);
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16), new THREE.MeshBasicMaterial({ color: '#ef4444' })); dot.position.copy(pt); measureGroup.add(dot);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.16), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+        dot.position.copy(pt); measureGroup.add(dot);
         if (measurePoints.length === 2) {
           setMeasuredDist(measurePoints[0].distanceTo(measurePoints[1]).toFixed(2));
           measureGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(measurePoints), new THREE.LineBasicMaterial({ color: '#ef4444' })));
@@ -317,6 +383,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       }
     };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
+
 
     const keys = {};
     const onKeyDown = (e) => { keys[e.code] = true; }, onKeyUp = (e) => { keys[e.code] = false; };
@@ -358,7 +425,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         cameraRef.current.position.set(14, 7.5, 25);
         controlsRef.current.target.set(0, 4.2, 0);
       } else {
-        cameraRef.current.position.set(16, 18 + activeFloor * 3.4, 22);
+        cameraRef.current.position.set(17, 19 + activeFloor * 3.4, 24);
         controlsRef.current.target.set(0, activeFloor * 3.4, 0);
       }
     }
