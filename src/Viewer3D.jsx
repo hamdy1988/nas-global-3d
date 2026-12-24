@@ -89,7 +89,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     const sunLight = new THREE.DirectionalLight(nightMode ? 0x93c5fd : 0xfffbeb, nightMode ? 0.25 : 1.25);
     sunLight.position.set(25, 45, 25); sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
-    scene.add(sunLight);
+    scene.add(sunLight); if (!isSkeletonMode) { const dr = new DRACOLoader(); dr.setDecoderPath('https://gstatic.com'); const ld = new GLTFLoader(); ld.setDRACOLoader(dr); ld.load('https://githubusercontent.com', g => { g.scene.scale.set(1.2,1.2,1.2); g.scene.position.set(-7.6,0.08,10.2); g.scene.rotation.y=Math.PI; scene.add(g.scene); }); ld.load('https://githubusercontent.com', g => { g.scene.scale.set(1.4,1.4,1.4); g.scene.position.set(-3,activeFloor*3.4+0.26,-4.5); scene.add(g.scene); }); }
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: nightMode ? '#1e293b' : '#cbd5e1', roughness: 0.9 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
