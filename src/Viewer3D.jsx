@@ -307,13 +307,18 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       gateDoor.position.set(-7.5, 1.41, 16.02);
       scene.add(gateFrame, gateDoor);
 
-      if (!isSkeletonMode) {
-        const poolB = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.16, 3.8), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 }));
-        poolB.position.set(9.5, 0.24, 13.0);
-        const poolW = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.19, 3.1), new THREE.MeshPhysicalMaterial({ color: '#0284c7', roughness: 0.05 }));
-        poolW.position.set(9.5, 0.26, 13.0);
-        scene.add(poolB, poolW);
+          if (!isSkeletonMode) {
+        const poolB = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.24, 3.6), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.2 }));
+        poolB.position.set(8.8, 0.28, 11.8);
+        const poolW = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.26, 2.9), new THREE.MeshPhysicalMaterial({ color: '#0284c7', roughness: 0.05, metalness: 0.1 }));
+        poolW.position.set(8.8, 0.31, 11.8);
+        const lounger1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 1.75), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 }));
+        lounger1.position.set(12.8, 0.3, 11.0);
+        const lounger2 = lounger1.clone();
+        lounger2.position.set(12.8, 0.3, 12.6);
+        scene.add(poolB, poolW, lounger1, lounger2);
       }
+
 
       let minX = -8, maxX = 8, minZ = -10, maxZ = 10;
       if (wallSegments.length > 0) {
