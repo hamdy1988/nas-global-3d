@@ -258,21 +258,25 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         rug.position.set(mx, fy + 0.02, mz + 0.9);
         scene.add(rug);
 
-        loader.load('/models/car.glb', (gltf) => {
+              loader.load('/models/car.glb', (gltf) => {
           if (isDisposed) return;
           const car = gltf.scene;
           car.scale.set(1.15, 1.15, 1.15);
-          car.position.set(-7.5, 0.16, 11.5);
-          car.rotation.y = Math.PI;
+          car.position.set(-4.5, 0.16, 15.2);
+          car.rotation.y = Math.PI / 2;
           car.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           scene.add(car);
         });
 
+        const roomX = cx + slabW * 0.18;
+        const roomZ = cz + slabD * 0.22;
+        rug.position.set(roomX, fy + 0.02, roomZ);
+
         loader.load('/models/sofa.glb', (gltf) => {
           if (isDisposed) return;
           const sofa = gltf.scene;
-          sofa.scale.set(1.5, 1.5, 1.5);
-          sofa.position.set(mx, fy, mz);
+          sofa.scale.set(1.35, 1.35, 1.35);
+          sofa.position.set(roomX, fy, roomZ - 0.9);
           sofa.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           scene.add(sofa);
         });
@@ -280,15 +284,16 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         loader.load('/models/chair.glb', (gltf) => {
           if (isDisposed) return;
           const ch1 = gltf.scene;
-          ch1.scale.set(1.4, 1.4, 1.4);
-          ch1.position.set(mx - 1.6, fy, mz + 1.2);
+          ch1.scale.set(1.25, 1.25, 1.25);
+          ch1.position.set(roomX - 1.4, fy, roomZ + 0.3);
           ch1.rotation.y = Math.PI / 2;
           ch1.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           const ch2 = ch1.clone();
-          ch2.position.set(mx + 1.6, fy, mz + 1.2);
+          ch2.position.set(roomX + 1.4, fy, roomZ + 0.3);
           ch2.rotation.y = -Math.PI / 2;
           scene.add(ch1, ch2);
         });
+
       }
     }
     const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
