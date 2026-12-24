@@ -58,12 +58,16 @@ function createArchTexture(type) {
       ctx.fillStyle = i % 2 === 0 ? '#1e293b' : '#475569';
       ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
     }
+  } else if (type === 'rug') {
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 24; ctx.strokeRect(24, 24, 464, 464);
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 8; ctx.strokeRect(52, 52, 408, 408);
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.repeat.set(type === 'mashrabiya' ? 3 : 4, type === 'mashrabiya' ? 3 : 4);
+  tex.repeat.set(type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 4), type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 4));
   return tex;
 }
 
@@ -91,9 +95,13 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   const [nightMode, setNightMode] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measuredDist, setMeasuredDist] = useState(null);
-  const [facadeView, setFacadeView] = useState(true);
+  const [facadeView, setFacadeView] = useState(false);
   const measureModeRef = useRef(false);
   measureModeRef.current = measureMode;
+
+  useEffect(() => {
+    setFacadeView(false);
+  }, [wallSegments]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -105,7 +113,11 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     scene.fog = new THREE.FogExp2(bgCol, 0.0025);
 
     const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 1000);
-    camera.position.set(14, 7.5, 25);
+    if (facadeView) {
+      camera.position.set(14, 7.5, 25);
+    } else {
+      camera.position.set(16, 18 + activeFloor * 3.4, 22);
+    }
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -125,7 +137,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(0, 4.2, 0);
+    controls.target.set(0, facadeView ? 4.2 : activeFloor * 3.4, 0);
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controlsRef.current = controls;
 
@@ -153,48 +165,11 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     const darkFrame = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.3 });
     const glassMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', metalness: 0.3, roughness: 0.05, transparent: true, opacity: 0.75 });
 
-    // الكراج المفتوح بسيارتين حقيقيتين بالداخل وسيارة حقيقية بالخارج
-    const garageBox = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.4, 6.5), plasterMat);
-    garageBox.position.set(-1.5, 1.85, 6.5); garageBox.castShadow = true; garageBox.receiveShadow = true;
-    const garageVoid = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.7, 6.2), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.9 }));
-    garageVoid.position.set(-1.5, 1.5, 6.7);
-    const garageWoodHeader = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.75, 0.35), woodMat);
-    garageWoodHeader.position.set(-1.5, 2.95, 9.76);
-    scene.add(garageBox, garageVoid, garageWoodHeader);
-
     let isDisposed = false;
-    if (!isSkeletonMode) {
-      const draco = new DRACOLoader();
-      draco.setDecoderPath('/draco/');
-      const loader = new GLTFLoader();
-      loader.setDRACOLoader(draco);
-
-      loader.load('/models/car.glb', (gltf) => {
-        if (isDisposed) return;
-        const car1 = gltf.scene;
-        car1.scale.set(1.15, 1.15, 1.15);
-        car1.position.set(-3.0, 0.16, 7.6);
-        car1.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-
-        const car2 = car1.clone();
-        car2.position.set(0.0, 0.16, 7.6);
-
-        const carStreet = car1.clone();
-        carStreet.position.set(7.2, 0.02, 13.5);
-        carStreet.rotation.y = Math.PI / 2;
-
-        scene.add(car1, car2, carStreet);
-      });
-
-      const garageLight = new THREE.PointLight(0xffedd5, 1.8, 12);
-      garageLight.position.set(-1.5, 2.7, 7.8);
-      scene.add(garageLight);
-    }
-
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.1, 0.45), plasterMat); leftWall.position.set(-9.2, 1.7, 8.8); leftWall.castShadow = true;
-    const rightStoneWall = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.55), stoneMat); rightStoneWall.position.set(6.2, 1.75, 8.8); rightStoneWall.castShadow = true;
-    const rightEntry = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.1, 0.45), plasterMat); rightEntry.position.set(11.2, 1.7, 8.4);
-    scene.add(leftWall, rightStoneWall, rightEntry);
+    const draco = new DRACOLoader();
+    draco.setDecoderPath('/draco/');
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(draco);
 
     if (!isSkeletonMode) {
       [[-11.8, 9.6], [-10.0, 9.6], [-8.2, 9.6], [-6.4, 9.6]].forEach(([sx, sz]) => {
@@ -204,31 +179,48 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const tRight = buildLushTree(1.6); tRight.position.set(13.8, 0.16, 3.0);
       scene.add(tLeft, tRight);
     }
-
     if (facadeView) {
-      const groundBody = new THREE.Mesh(new THREE.BoxGeometry(19, 3.8, 13), plasterMat);
-      groundBody.position.set(0, 2.0, -1.5); groundBody.castShadow = true; groundBody.receiveShadow = true;
-      scene.add(groundBody);
+      const garageBox = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.4, 6.5), plasterMat);
+      garageBox.position.set(-1.5, 1.85, 6.5); garageBox.castShadow = true; garageBox.receiveShadow = true;
+      const garageVoid = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.7, 6.2), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.9 }));
+      garageVoid.position.set(-1.5, 1.5, 6.7);
+      const garageWoodHeader = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.75, 0.35), woodMat);
+      garageWoodHeader.position.set(-1.5, 2.95, 9.76);
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.1, 0.45), plasterMat); leftWall.position.set(-9.2, 1.7, 8.8);
+      const rightStoneWall = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.55), stoneMat); rightStoneWall.position.set(6.2, 1.75, 8.8);
+      const rightEntry = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.1, 0.45), plasterMat); rightEntry.position.set(11.2, 1.7, 8.4);
+      scene.add(garageBox, garageVoid, garageWoodHeader, leftWall, rightStoneWall, rightEntry);
 
+      if (!isSkeletonMode) {
+        loader.load('/models/car.glb', (gltf) => {
+          if (isDisposed) return;
+          const car1 = gltf.scene;
+          car1.scale.set(1.15, 1.15, 1.15);
+          car1.position.set(-3.0, 0.16, 7.6);
+          car1.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+          const car2 = car1.clone(); car2.position.set(0.0, 0.16, 7.6);
+          const carStreet = car1.clone(); carStreet.position.set(7.2, 0.02, 13.5); carStreet.rotation.y = Math.PI / 2;
+          scene.add(car1, car2, carStreet);
+        });
+      }
+
+      const groundBody = new THREE.Mesh(new THREE.BoxGeometry(19, 3.8, 13), plasterMat);
+      groundBody.position.set(0, 2.0, -1.5); groundBody.castShadow = true;
       const firstBody = new THREE.Mesh(new THREE.BoxGeometry(19.6, 4.1, 14.2), plasterMat);
-      firstBody.position.set(0.2, 5.9, -0.6); firstBody.castShadow = true; firstBody.receiveShadow = true;
+      firstBody.position.set(0.2, 5.9, -0.6); firstBody.castShadow = true;
       const rightMash = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 0.35), mashMat);
-      rightMash.position.set(5.6, 5.9, 6.55); rightMash.castShadow = true;
-      const rightStoneSide = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.3, 2.2), stoneMat);
-      rightStoneSide.position.set(8.0, 5.9, 5.7);
+      rightMash.position.set(5.6, 5.9, 6.55);
       const leftStoneCantilever = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.2, 3.4), stoneMat);
-      leftStoneCantilever.position.set(-7.4, 4.8, 5.4); leftStoneCantilever.castShadow = true;
+      leftStoneCantilever.position.set(-7.4, 4.8, 5.4);
       const leftMash = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.35), mashMat);
       leftMash.position.set(-7.6, 7.6, 4.6);
       const leftWinFrame = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 0.3), darkFrame);
       leftWinFrame.position.set(-5.3, 7.6, 4.65);
       const leftWinGlass = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.32), glassMat);
       leftWinGlass.position.set(-5.3, 7.6, 4.65);
-      scene.add(firstBody, rightMash, rightStoneSide, leftStoneCantilever, leftMash, leftWinFrame, leftWinGlass);
-
       const roofSuite = new THREE.Mesh(new THREE.BoxGeometry(13.5, 3.2, 10.5), plasterMat);
-      roofSuite.position.set(1.8, 9.5, -1.8); roofSuite.castShadow = true; roofSuite.receiveShadow = true;
-      scene.add(roofSuite);
+      roofSuite.position.set(1.8, 9.5, -1.8);
+      scene.add(groundBody, firstBody, rightMash, leftStoneCantilever, leftMash, leftWinFrame, leftWinGlass, roofSuite);
     } else {
       let minX = -8, maxX = 8, minZ = -10, maxZ = 10;
       if (wallSegments.length > 0) {
@@ -260,36 +252,45 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       }
 
       if (!isSkeletonMode) {
-        const dracoIn = new DRACOLoader();
-        dracoIn.setDecoderPath('/draco/');
-        const loaderIn = new GLTFLoader();
-        loaderIn.setDRACOLoader(dracoIn);
         const fy = activeFloor * 3.4 + 0.42;
+        const mx = cx - slabW * 0.18, mz = cz - slabD * 0.22;
+        const rug = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.03, 2.8), new THREE.MeshStandardMaterial({ map: createArchTexture('rug'), roughness: 0.9 }));
+        rug.position.set(mx, fy + 0.02, mz + 0.9);
+        scene.add(rug);
 
-        loaderIn.load('/models/sofa.glb', (gltf) => {
+        loader.load('/models/car.glb', (gltf) => {
+          if (isDisposed) return;
+          const car = gltf.scene;
+          car.scale.set(1.15, 1.15, 1.15);
+          car.position.set(-7.5, 0.16, 11.5);
+          car.rotation.y = Math.PI;
+          car.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+          scene.add(car);
+        });
+
+        loader.load('/models/sofa.glb', (gltf) => {
           if (isDisposed) return;
           const sofa = gltf.scene;
           sofa.scale.set(1.5, 1.5, 1.5);
-          sofa.position.set(cx - slabW * 0.18, fy, cz - slabD * 0.22);
+          sofa.position.set(mx, fy, mz);
           sofa.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           scene.add(sofa);
         });
 
-        loaderIn.load('/models/chair.glb', (gltf) => {
+        loader.load('/models/chair.glb', (gltf) => {
           if (isDisposed) return;
           const ch1 = gltf.scene;
           ch1.scale.set(1.4, 1.4, 1.4);
-          ch1.position.set(cx - slabW * 0.18 - 1.6, fy, cz - slabD * 0.22 + 1.2);
+          ch1.position.set(mx - 1.6, fy, mz + 1.2);
           ch1.rotation.y = Math.PI / 2;
           ch1.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
           const ch2 = ch1.clone();
-          ch2.position.set(cx - slabW * 0.18 + 1.6, fy, cz - slabD * 0.22 + 1.2);
+          ch2.position.set(mx + 1.6, fy, mz + 1.2);
           ch2.rotation.y = -Math.PI / 2;
           scene.add(ch1, ch2);
         });
       }
     }
-
     const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
     let measurePoints = [], measureGroup = new THREE.Group(); scene.add(measureGroup);
     const onPointerDown = (event) => {
