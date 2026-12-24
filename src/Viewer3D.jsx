@@ -26,19 +26,63 @@ function createArchTexture(type) {
         ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
       }
     }
-  } else if (type === 'wood') {
+  } else if (type === 'wood' || type === 'parquet') {
     ctx.fillStyle = '#854d27'; ctx.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 512; y += 28) {
-      ctx.fillStyle = y % 56 === 0 ? '#783f1d' : '#965a32';
-      ctx.fillRect(0, y, 512, 25);
+    for (let y = 0; y < 512; y += 32) {
+      ctx.fillStyle = y % 64 === 0 ? '#783f1d' : '#965a32';
+      ctx.fillRect(0, y, 512, 29);
+      ctx.strokeStyle = 'rgba(40,20,10,0.25)';
+      ctx.strokeRect(0, y, 512, 32);
+    }
+  } else if (type === 'walnut') {
+    ctx.fillStyle = '#451a03'; ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 32) {
+      ctx.fillStyle = y % 64 === 0 ? '#3b1502' : '#572306';
+      ctx.fillRect(0, y, 512, 29);
     }
   } else if (type === 'marble') {
     ctx.fillStyle = '#fafaf9'; ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 25; i++) {
+    ctx.strokeStyle = 'rgba(148,163,184,0.38)'; ctx.lineWidth = 2.5;
+    for (let i = 0; i < 28; i++) {
       ctx.beginPath(); ctx.moveTo(Math.random() * 512, 0);
       ctx.bezierCurveTo(Math.random() * 512, 170, Math.random() * 512, 340, Math.random() * 512, 512);
       ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(203,213,225,0.45)'; ctx.lineWidth = 1.5;
+    for (let g = 0; g <= 512; g += 128) {
+      ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
+    }
+  } else if (type === 'porcelain') {
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    for (let y = 0; y < 512; y += 128) {
+      for (let x = 0; x < 512; x += 128) {
+        ctx.fillStyle = (x + y) % 256 === 0 ? '#cbd5e1' : '#d5dee8';
+        ctx.fillRect(x, y, 128, 128);
+        ctx.strokeRect(x, y, 128, 128);
+      }
+    }
+  } else if (type === 'ceramic') {
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 64) {
+      for (let x = 0; x < 512; x += 64) {
+        ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(x + 3, y + 3, 58, 58);
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.15)';
+        ctx.beginPath(); ctx.arc(x + 32, y + 32, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 18, y + 18, 28, 28);
+      }
+    }
+  } else if (type === 'terrazzo') {
+    ctx.fillStyle = '#f5f5f4'; ctx.fillRect(0, 0, 512, 512);
+    const chips = ['#0f172a', '#d97706', '#0284c7', '#64748b', '#9a3412'];
+    for (let i = 0; i < 450; i++) {
+      ctx.fillStyle = chips[i % chips.length];
+      ctx.beginPath();
+      ctx.arc(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 5, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else if (type === 'paver') {
     ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, 512, 512);
@@ -63,7 +107,7 @@ function createArchTexture(type) {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.repeat.set(type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 4), type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 4));
+  tex.repeat.set(type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 5), type === 'rug' ? 1 : (type === 'mashrabiya' ? 3 : 5));
   return tex;
 }
 function buildLushTree(scale = 1) {
@@ -101,12 +145,15 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   const [measureMode, setMeasureMode] = useState(false);
   const [measuredDist, setMeasuredDist] = useState(null);
   const [facadeView, setFacadeView] = useState(false);
+  const [localFloor, setLocalFloor] = useState(floorType || 'marble');
+  const [localPaint, setLocalPaint] = useState(wallColor || '#f8fafc');
+  const [doorStyle, setDoorStyle] = useState('wood');
   const measureModeRef = useRef(false);
   measureModeRef.current = measureMode;
 
-  useEffect(() => {
-    setFacadeView(false);
-  }, [wallSegments]);
+  useEffect(() => { setLocalFloor(floorType); }, [floorType]);
+  useEffect(() => { setLocalPaint(wallColor); }, [wallColor]);
+  useEffect(() => { setFacadeView(false); }, [wallSegments]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -176,6 +223,15 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     const woodMat = new THREE.MeshStandardMaterial({ map: isSkeletonMode ? null : createArchTexture('wood'), color: isSkeletonMode ? '#475569' : '#ffffff', roughness: 0.45 });
     const darkFrame = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.3 });
     const glassMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', metalness: 0.3, roughness: 0.05, transparent: true, opacity: 0.75 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.85, roughness: 0.2 });
+
+    const doorMaterials = {
+      wood: woodMat,
+      white: new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 }),
+      black: new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.4, roughness: 0.3 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: '#38bdf8', transparent: true, opacity: 0.55, roughness: 0.05 })
+    };
+    const activeDoorMat = doorMaterials[doorStyle] || woodMat;
 
     let isDisposed = false;
     const draco = new DRACOLoader();
@@ -204,7 +260,8 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const leftWall = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.1, 0.45), plasterMat); leftWall.position.set(-9.2, 1.7, 8.8);
       const rightStoneWall = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.55), stoneMat); rightStoneWall.position.set(6.2, 1.75, 8.8);
       const rightEntry = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.1, 0.45), plasterMat); rightEntry.position.set(11.2, 1.7, 8.4);
-      scene.add(garageBox, garageVoid, garageWoodHeader, leftWall, rightStoneWall, rightEntry);
+      const mainDoor = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 0.32), activeDoorMat); mainDoor.position.set(11.2, 1.45, 8.65);
+      scene.add(garageBox, garageVoid, garageWoodHeader, leftWall, rightStoneWall, rightEntry, mainDoor);
 
       if (!isSkeletonMode) {
         loader.load('/models/car.glb', (gltf) => {
@@ -236,7 +293,6 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const roofSuite = new THREE.Mesh(new THREE.BoxGeometry(13.5, 3.2, 10.5), plasterMat);
       roofSuite.position.set(1.8, 9.5, -1.8);
       scene.add(groundBody, firstBody, rightMash, leftStoneCantilever, leftMash, leftWinFrame, leftWinGlass, roofSuite);
-
     } else {
       const fenceMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : '#f8fafc', roughness: 0.5 });
       [[0, -16, 32, 2.6, 0.3], [0, 16, 32, 2.6, 0.3], [-16, 0, 0.3, 32, 2.6], [16, 0, 0.3, 32, 2.6]].forEach(([x, z, w, d, h]) => {
@@ -245,6 +301,11 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         fm.castShadow = true;
         scene.add(fm);
       });
+      const gateFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.65, 0.34), darkFrame);
+      gateFrame.position.set(-7.5, 1.48, 16.02);
+      const gateDoor = new THREE.Mesh(new THREE.BoxGeometry(5.3, 2.5, 0.36), activeDoorMat);
+      gateDoor.position.set(-7.5, 1.41, 16.02);
+      scene.add(gateFrame, gateDoor);
 
       if (!isSkeletonMode) {
         const poolB = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.16, 3.8), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 }));
@@ -264,9 +325,20 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       }
       const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
       const slabW = Math.max(8, (maxX - minX)), slabD = Math.max(8, (maxZ - minZ));
-      const floorTex = floorType === 'parquet' ? createArchTexture('wood') : createArchTexture('marble');
-      const innerFloorMat = new THREE.MeshStandardMaterial({ map: isSkeletonMode ? null : floorTex, color: isSkeletonMode ? '#94a3b8' : '#ffffff', roughness: 0.16 });
-      const wallMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#64748b' : wallColor, roughness: 0.42, transparent: !isSkeletonMode && !walkMode, opacity: (!isSkeletonMode && !walkMode) ? 0.85 : 1.0 });
+
+      const validTex = ['marble', 'porcelain', 'ceramic', 'terrazzo', 'parquet', 'walnut'].includes(localFloor) ? localFloor : 'marble';
+      const floorTex = createArchTexture(validTex);
+      const innerFloorMat = new THREE.MeshStandardMaterial({
+        map: isSkeletonMode ? null : floorTex,
+        color: isSkeletonMode ? '#94a3b8' : '#ffffff',
+        roughness: validTex === 'marble' || validTex === 'porcelain' ? 0.14 : 0.45
+      });
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: isSkeletonMode ? '#64748b' : localPaint,
+        roughness: 0.42,
+        transparent: !isSkeletonMode && !walkMode,
+        opacity: (!isSkeletonMode && !walkMode) ? 0.88 : 1.0
+      });
 
       for (let fl = 0; fl <= activeFloor; fl++) {
         const yBase = fl * 3.4 + 0.16, scaleFloor = fl === 2 ? 0.65 : 1.0;
@@ -275,16 +347,35 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         slab.receiveShadow = true;
         scene.add(slab);
 
-        wallSegments.forEach(([x1, z1, x2, z2]) => {
+        wallSegments.forEach(([x1, z1, x2, z2], idx) => {
           const sx1 = cx + (x1 - cx) * scaleFloor, sz1 = cz + (z1 - cz) * scaleFloor;
           const sx2 = cx + (x2 - cx) * scaleFloor, sz2 = cz + (z2 - cz) * scaleFloor;
           const dx = sx2 - sx1, dz = sz2 - sz1, length = Math.sqrt(dx * dx + dz * dz);
           if (length < 0.15) return;
+          const midX = (sx1 + sx2) / 2, midZ = (sz1 + sz2) / 2, angle = -Math.atan2(dz, dx);
           const wall = new THREE.Mesh(new THREE.BoxGeometry(length, 3.2, 0.22), wallMat);
-          wall.position.set((sx1 + sx2) / 2, yBase + 1.6, (sz1 + sz2) / 2);
-          wall.rotation.y = -Math.atan2(dz, dx);
+          wall.position.set(midX, yBase + 1.6, midZ);
+          wall.rotation.y = angle;
           wall.castShadow = true;
           scene.add(wall);
+
+          if (!isSkeletonMode && length >= 3.0) {
+            if (idx % 2 === 0) {
+              const wf = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, 0.27), darkFrame);
+              wf.position.set(midX, yBase + 1.75, midZ); wf.rotation.y = angle;
+              const wg = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.15, 0.29), glassMat);
+              wg.position.set(midX, yBase + 1.75, midZ); wg.rotation.y = angle;
+              scene.add(wf, wg);
+            } else {
+              const dFrame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.26, 0.26), darkFrame);
+              dFrame.position.set(midX, yBase + 1.13, midZ); dFrame.rotation.y = angle;
+              const dLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.04, 2.18, 0.28), activeDoorMat);
+              dLeaf.position.set(midX, yBase + 1.09, midZ); dLeaf.rotation.y = angle;
+              const handle = new THREE.Mesh(new THREE.SphereGeometry(0.05), goldMat);
+              handle.position.set(midX + Math.cos(angle) * 0.38, yBase + 1.05, midZ - Math.sin(angle) * 0.38 + 0.15);
+              scene.add(dFrame, dLeaf, handle);
+            }
+          }
         });
       }
 
@@ -335,11 +426,10 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         const woodM = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.35 });
         const beigeM = new THREE.MeshStandardMaterial({ color: '#f5f5f4', roughness: 0.6 });
         const navyM = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.7 });
-        const goldM = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.85, roughness: 0.2 });
 
         const dx = cx - slabW * 0.22 * sc, dz = cz + slabD * 0.22 * sc;
         const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.0 * sc, 0.08, 1.0 * sc), woodM); dTop.position.set(dx, fy + 0.75, dz);
-        const dBase = new THREE.Mesh(new THREE.BoxGeometry(0.9 * sc, 0.72, 0.4 * sc), goldM); dBase.position.set(dx, fy + 0.36, dz);
+        const dBase = new THREE.Mesh(new THREE.BoxGeometry(0.9 * sc, 0.72, 0.4 * sc), goldMat); dBase.position.set(dx, fy + 0.36, dz);
         scene.add(dTop, dBase);
         [[-0.65, -0.68], [0, -0.68], [0.65, -0.68], [-0.65, 0.68], [0, 0.68], [0.65, 0.68]].forEach(([ox, oz]) => {
           const ch = new THREE.Mesh(new THREE.BoxGeometry(0.38 * sc, 0.45, 0.38 * sc), navyM);
@@ -384,7 +474,6 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
-
     const keys = {};
     const onKeyDown = (e) => { keys[e.code] = true; }, onKeyUp = (e) => { keys[e.code] = false; };
     window.addEventListener('keydown', onKeyDown); window.addEventListener('keyup', onKeyUp);
@@ -415,7 +504,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', handleResize); pmrem.dispose(); renderer.dispose();
     };
-  }, [wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, walkMode, nightMode, facadeView]);
+  }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, nightMode, facadeView]);
 
   const setView = (isFacade) => {
     setFacadeView(isFacade);
@@ -438,30 +527,70 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   };
 
   return (
-    <div className={isFull ? "fixed inset-0 z-[100] w-screen h-screen bg-slate-900" : "relative w-full h-[640px] rounded-2xl overflow-hidden border-2 border-slate-200 shadow-xl bg-slate-900"}>
+    <div className={isFull ? "fixed inset-0 z-[100] w-screen h-screen bg-slate-900" : "relative w-full h-[680px] rounded-2xl overflow-hidden border-2 border-slate-200 shadow-xl bg-slate-900"}>
       <div ref={mountRef} className={`w-full h-full ${measureMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`} />
-      <div className="absolute top-4 right-4 left-4 flex flex-wrap justify-between items-center gap-2 pointer-events-none">
+      <div className="absolute top-3 right-3 left-3 flex flex-wrap justify-between items-center gap-2 pointer-events-none">
         <div className="flex flex-wrap gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
-          <button onClick={() => setView(true)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${facadeView ? 'bg-blue-900 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>🏛️ الواجهة الخارجية Render</button>
-          <button onClick={() => setView(false)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${!facadeView ? 'bg-emerald-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>📐 المسقط الداخلي 3D</button>
+          <button onClick={() => setView(true)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${facadeView ? 'bg-blue-900 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>🏛️ الواجهة الخارجية</button>
+          <button onClick={() => setView(false)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${!facadeView ? 'bg-emerald-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>📐 المسقط الداخلي</button>
           <button onClick={() => { setMeasureMode(!measureMode); setMeasuredDist(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${measureMode ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>📏 {measureMode ? 'إيقاف القياس' : 'القياس بالليزر'}</button>
         </div>
         <div className="flex gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
-          <button onClick={() => { setIsFull(!isFull); setTimeout(() => window.dispatchEvent(new Event("resize")), 80); }} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-900 text-white hover:bg-blue-800 transition">{isFull ? "✕ تصغير الشاشة" : "⛶ ملء الشاشة"}</button>
-          <button onClick={takeSnapshot} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-100 text-sky-900 hover:bg-sky-200 transition">📸 حفظ لقطة HD</button>
+          <button onClick={() => { setIsFull(!isFull); setTimeout(() => window.dispatchEvent(new Event("resize")), 80); }} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-900 text-white hover:bg-blue-800 transition">{isFull ? "✕ تصغير" : "⛶ ملء الشاشة"}</button>
+          <button onClick={takeSnapshot} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-100 text-sky-900 hover:bg-sky-200 transition">📸 لقطة HD</button>
           <button onClick={() => setNightMode(!nightMode)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${nightMode ? 'bg-indigo-900 text-amber-300' : 'bg-amber-100 text-amber-900'}`}>
-            {nightMode ? '☀️ إضاءة النهار' : '🌙 وضع الليل'}
+            {nightMode ? '☀️ نهار' : '🌙 ليل'}
           </button>
-          <button onClick={() => onToggleMode(true)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${isSkeletonMode ? 'bg-slate-800 text-white' : 'text-slate-600'}`}>مرحلة العظم</button>
-          <button onClick={() => onToggleMode(false)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${!isSkeletonMode ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>التشطيب النهائي</button>
+          <button onClick={() => onToggleMode(true)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${isSkeletonMode ? 'bg-slate-800 text-white' : 'text-slate-600'}`}>عظم</button>
+          <button onClick={() => onToggleMode(false)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${!isSkeletonMode ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>تشطيب</button>
         </div>
       </div>
-      {measureMode && (
-        <div className="absolute top-16 right-4 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-lg">
-          {measuredDist ? `المسافة المقاسة: ${measuredDist} متر (انقر نقطتين جديدتين لإعادة القياس)` : 'انقر بالماوس على نقطتين داخل المجسم لقياس المسافة بالمتر'}
+
+      {!facadeView && !isSkeletonMode && (
+        <div className="absolute bottom-12 right-3 left-3 flex flex-wrap gap-2 justify-between items-center bg-white/95 backdrop-blur p-2 rounded-xl shadow-lg text-[11px]">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="font-extrabold text-blue-950 ml-1">الأرضيات:</span>
+            {[
+              { id: 'marble', label: 'رخام كلكتا' },
+              { id: 'porcelain', label: 'بورسلان رمادي' },
+              { id: 'ceramic', label: 'سيراميك أندلسي' },
+              { id: 'terrazzo', label: 'تيرازو إيطالي' },
+              { id: 'parquet', label: 'باركيه بلوط' },
+              { id: 'walnut', label: 'باركيه جوز' }
+            ].map((f) => (
+              <button key={f.id} onClick={() => setLocalFloor(f.id)} className={`px-2 py-1 rounded-lg font-bold transition ${localFloor === f.id ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="font-extrabold text-blue-950 ml-1">الأبواب:</span>
+            {[
+              { id: 'wood', label: 'خشب سنديان' },
+              { id: 'white', label: 'أبيض مودرن' },
+              { id: 'black', label: 'حديد أسود' },
+              { id: 'glass', label: 'زجاج سيكوريت' }
+            ].map((d) => (
+              <button key={d.id} onClick={() => setDoorStyle(d.id)} className={`px-2 py-1 rounded-lg font-bold transition ${doorStyle === d.id ? 'bg-blue-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+                {d.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="font-extrabold text-blue-950 ml-1">الدهانات:</span>
+            {['#f8fafc', '#f5f5dc', '#e2e8f0', '#fef3c7', '#dbeafe', '#fce7f3'].map((hex) => (
+              <button key={hex} onClick={() => setLocalPaint(hex)} className={`w-5 h-5 rounded-full border ${localPaint === hex ? 'ring-2 ring-blue-900 scale-110' : 'border-slate-300'}`} style={{ backgroundColor: hex }} />
+            ))}
+          </div>
         </div>
       )}
-      <div className="absolute bottom-3 right-4 bg-blue-950/85 text-white text-xs px-3 py-1.5 rounded-lg backdrop-blur">
+
+      {measureMode && (
+        <div className="absolute top-16 right-4 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-lg">
+          {measuredDist ? `المسافة المقاسة: ${measuredDist} متر` : 'انقر بالماوس على نقطتين داخل المجسم لقياس المسافة'}
+        </div>
+      )}
+      <div className="absolute bottom-2.5 right-3 bg-blue-950/85 text-white text-[11px] px-3 py-1 rounded-lg backdrop-blur">
         استخدم الماوس للتدوير 360° • وأسهم لوحة المفاتيح (WASD) للتجول
       </div>
     </div>
