@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import DxfParser from 'dxf-parser';
+
+import React, { useEffect, useRef, useState } from 'react';  
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -117,6 +119,7 @@ function buildLushTree(scale = 1) {
   });
   return tree;
 }
+
 export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode }) {
   const mountRef = useRef(null);
   const cameraRef = useRef(null);
@@ -128,6 +131,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   const [measureMode, setMeasureMode] = useState(false);
   const [measuredDist, setMeasuredDist] = useState(null);
   const [facadeView, setFacadeView] = useState(true);
+
   const measureModeRef = useRef(false);
   measureModeRef.current = measureMode;
 
@@ -157,7 +161,8 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = nightMode ? 0.35 : 0.95;
+    scene.environmentIntensity = nightMode ? 0.2 : 0.35;
+    
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -165,9 +170,11 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controlsRef.current = controls;
 
-    scene.add(new THREE.HemisphereLight(nightMode ? 0x38bdf8 : 0xffffff, 0x57534e, nightMode ? 0.45 : 0.95));
-    const sun = new THREE.DirectionalLight(nightMode ? 0x93c5fd : 0xfff7ed, nightMode ? 0.35 : 1.65);
-    sun.position.set(24, 42, 32);
+       scene.add(new THREE.HemisphereLight(nightMode ? 0x38bdf8 : 0xfffbeb, 0x44403c, nightMode ? 0.3 : 0.45));
+    const sun = new THREE.DirectionalLight(nightMode ? 0x93c5fd : 0xffedd5, nightMode ? 0.3 : 1.15);
+    sun.position.set(22, 36, 28);
+
+
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -35; sun.shadow.camera.right = 35;
