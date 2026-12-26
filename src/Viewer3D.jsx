@@ -157,7 +157,7 @@ function createProceduralCar(color = '#1e293b') {
   });
   return car;
 }
-  export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode, planTrigger }) {
+  export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode, planTrigger, customRooms }) {
 
   const [aiStyle, setAiStyle] = useState('modern_saudi');
   const [renderError, setRenderError] = useState('');
@@ -452,20 +452,7 @@ function createProceduralCar(color = '#1e293b') {
     if (showRoomLabels && !facadeView) {
       const dFl = Math.max(0, activeFloor);
       const lY = dFl * 3.4 + 2.85;
-      const rms = dFl === 0 ? [
-        { n: 'مجلس الرجال', d: '5.5 × 6.5 م', x: -3.2, z: -6.2 },
-        { n: 'صالة الطعام', d: '4.5 × 5.0 م', x: -3.5, z: 5.5 },
-        { n: 'الصالة العائلية', d: '6.0 × 6.5 م', x: 3.8, z: -2.0 },
-        { n: 'المطبخ الرئيسي', d: '4.0 × 4.5 م', x: 4.5, z: 5.8 }
-      ] : dFl === 1 ? [
-        { n: 'جناح النوم الرئيسي', d: '5.5 × 6.0 م', x: 4.2, z: 5.2 },
-        { n: 'غرفة نوم 2', d: '4.5 × 4.5 م', x: -4.2, z: -5.5 },
-        { n: 'غرفة نوم 3', d: '4.5 × 4.5 م', x: -4.2, z: 5.2 },
-        { n: 'صالة المعيشة', d: '5.0 × 5.5 م', x: 3.8, z: -3.5 }
-      ] : [
-        { n: 'صالة الملحق العلوي', d: '5.0 × 6.0 م', x: -2.5, z: -3.0 },
-        { n: 'جلسة السطح المفتوحة', d: '6.0 × 7.0 م', x: 3.0, z: 4.0 }
-      ];
+      const rms = (customRooms && customRooms.length > 0) ? customRooms.filter(r => activeFloor === -1 || r.floor === dFl).map(r => ({ n: r.name, d: r.dim, x: r.x, z: r.z })) : [];
 
       rms.forEach((rm) => {
         const c = document.createElement('canvas');
@@ -544,7 +531,7 @@ function createProceduralCar(color = '#1e293b') {
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('resize', handleResize);
       renderer.dispose();
     };
-  }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, autoTour, nightMode, facadeView, showRoomLabels]);
+  }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, autoTour, nightMode, facadeView, showRoomLabels, customRooms]);
     
 
 

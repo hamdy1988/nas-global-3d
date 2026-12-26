@@ -77,6 +77,19 @@ export default function App() {
   const [fileName, setFileName] = useState('نموذج فيلا جاهز');
   const [previewImg, setPreviewImg] = useState(null);
   const [planTrigger, setPlanTrigger] = useState(0);
+  const [calibMode, setCalibMode] = useState(false);
+  const [calibPoints, setCalibPoints] = useState([]);
+  const [calibRealMeters, setCalibRealMeters] = useState(6);
+  const [scaleFactor, setScaleFactor] = useState(1.0);
+  const [placeRoomMode, setPlaceRoomMode] = useState(false);
+  const [selectedRoomTag, setSelectedRoomTag] = useState('مجلس الرجال');
+  const [customRooms, setCustomRooms] = useState([
+    { name: 'مجلس الرجال', dim: '5.5 × 6.5 م', x: -3.2, z: -6.2, floor: 0 },
+    { name: 'صالة الطعام', dim: '4.5 × 5.0 م', x: -3.5, z: 5.5, floor: 0 },
+    { name: 'الصالة العائلية', dim: '6.0 × 6.5 م', x: 3.8, z: -2.0, floor: 0 },
+    { name: 'المطبخ الرئيسي', dim: '4.0 × 4.5 م', x: 4.5, z: 5.8, floor: 0 }
+  ]);
+
   const [activeTemplate, setActiveTemplate] = useState('modern');
   const [wallSegments, setWallSegments] = useState(TEMPLATES.modern.walls);
   const [isSkeletonMode, setIsSkeletonMode] = useState(false);
@@ -112,7 +125,7 @@ export default function App() {
 
   const rawWallSum = wallSegments.reduce((sum, [x1, z1, x2, z2]) => sum + Math.hypot(x2 - x1, z2 - z1), 0);
   const floorCountNum = floors === '1' ? 1 : floors === '2' ? 2 : 2.6;
-  const actualWallLengthM = Math.max(Math.round((landWidth + landDepth) * 2.8), Math.round(rawWallSum * 1.15 * floorCountNum));
+  const actualWallLengthM = Math.max(Math.round((landWidth + landDepth) * 2.8), Math.round(rawWallSum * 1.15 * scaleFactor * floorCountNum));
 
   const concreteVolume = Math.round(totalBuiltArea * 0.42);
   const steelTons = (totalBuiltArea * 0.055).toFixed(1);
@@ -513,22 +526,110 @@ export default function App() {
               <span className="text-xs text-slate-500 mt-0.5">{t.uploadHint}</span>
               <span className="mt-2 text-[11px] bg-white px-3 py-1 rounded-full border border-slate-200 font-bold text-emerald-700">الملف الحالي: {fileName}</span>
 
-              <div className="mt-3 w-full flex flex-wrap justify-center items-center gap-3">
-                <div className="bg-white border border-blue-200 rounded-xl p-2 flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-blue-900 mb-1">المخطط الهندسي المستخرج (2D)</span>
-                  <svg viewBox="-13 -13 26 26" className="w-36 h-24 bg-slate-900 rounded-lg p-1.5">
-                    {wallSegments.map(([x1, z1, x2, z2], i) => (
-                      <line key={i} x1={x1} y1={z1} x2={x2} y2={z2} stroke="#38bdf8" strokeWidth="0.35" strokeLinecap="round" />
-                    ))}
-                  </svg>
+              <div className="mt-3 w-full bg-slate-900 border border-blue-400/40 rounded-2xl p-3 space-y-2" onClick={(e) => e.preventDefault()}>
+                <div className="flex flex-wrap justify-between items-center gap-1.5 text-[11px]">
+                  <span className="font-bold text-sky-300">معايرة المقياس وتوزيع الغرف (2D CAD)</span>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => { setCalibMode(!calibMode); setPlaceRoomMode(false); setCalibPoints([]); }}
+                      className={`px-2.5 py-1 rounded-lg font-bold transition ${calibMode ? 'bg-rose-600 text-white' : 'bg-white/15 text-white hover:bg-white/25'}`}
+                    >
+                      📏 {calibMode ? 'إلغاء المعايرة' : 'معايرة الطول'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setPlaceRoomMode(!placeRoomMode); setCalibMode(false); }}
+                      className={`px-2.5 py-1 rounded-lg font-bold transition ${placeRoomMode ? 'bg-emerald-600 text-white' : 'bg-white/15 text-white hover:bg-white/25'}`}
+                    >
+                      🏷️ {placeRoomMode ? 'إنهاء التوزيع' : 'حدد غرفة'}
+                    </button>
+                  </div>
                 </div>
-                {previewImg && (
-                  <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-col items-center">
-                    <span className="text-[10px] font-bold text-slate-600 mb-1">الصورة الأصلية</span>
-                    <img src={previewImg} alt="Uploaded Plan" className="w-32 h-24 rounded-lg object-contain bg-slate-50" />
+
+                {calibMode && (
+                  <div className="bg-rose-950/80 border border-rose-500/40 rounded-xl p-2 text-[11px] text-rose-100 space-y-1.5">
+                    <div>{calibPoints.length === 0 ? '1. انقر على بداية الجدار المعلوم في المخطط أدناه:' : calibPoints.length === 1 ? '2. انقر على نهاية الجدار:' : '3. أدخل الطول الحقيقي بالمتر واضغط تطبيق:'}</div>
+                    {calibPoints.length === 2 && (
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={calibRealMeters}
+                          onChange={(e) => setCalibRealMeters(Number(e.target.value) || 1)}
+                          className="w-20 px-2 py-1 rounded bg-white text-slate-900 font-black text-center"
+                        />
+                        <span>متر</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const pxDist = Math.hypot(calibPoints[1].x - calibPoints[0].x, calibPoints[1].y - calibPoints[0].y);
+                            if (pxDist > 0.2) {
+                              const newFactor = Number((calibRealMeters / pxDist).toFixed(3));
+                              setScaleFactor(newFactor);
+                              applyDimensions(Math.round(22 * newFactor * 0.85), Math.round(22 * newFactor), streetWidth);
+                              setCalibMode(false);
+                              setCalibPoints([]);
+                            }
+                          }}
+                          className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-3 py-1 rounded-lg"
+                        >
+                          تطبيق المقياس
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
+
+                {placeRoomMode && (
+                  <div className="bg-emerald-950/80 border border-emerald-500/40 rounded-xl p-2 text-[11px] text-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                    <select value={selectedRoomTag} onChange={(e) => setSelectedRoomTag(e.target.value)} className="bg-white text-slate-900 font-bold px-2 py-1 rounded-lg">
+                      <option value="مجلس الرجال">مجلس الرجال</option>
+                      <option value="صالة الطعام">صالة الطعام</option>
+                      <option value="الصالة العائلية">الصالة العائلية</option>
+                      <option value="المطبخ الرئيسي">المطبخ الرئيسي</option>
+                      <option value="جناح النوم الرئيسي">جناح النوم الرئيسي</option>
+                      <option value="غرفة نوم">غرفة نوم</option>
+                      <option value="دورة مياه">دورة مياه</option>
+                    </select>
+                    <span>انقر على مكان الغرفة في المخطط لإسقاطها في الـ 3D</span>
+                    <button type="button" onClick={() => setCustomRooms([])} className="text-rose-300 underline">مسح الكل</button>
+                  </div>
+                )}
+
+                <svg
+                  viewBox="-13 -13 26 26"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const svgX = ((e.clientX - rect.left) / rect.width) * 26 - 13;
+                    const svgY = ((e.clientY - rect.top) / rect.height) * 26 - 13;
+                    if (calibMode) {
+                      setCalibPoints((prev) => (prev.length >= 2 ? [{ x: svgX, y: svgY }] : [...prev, { x: svgX, y: svgY }]));
+                    } else if (placeRoomMode) {
+                      const fl = activeFloor === -1 ? 0 : activeFloor;
+                      setCustomRooms((prev) => [...prev, { name: selectedRoomTag, dim: `${(4.5 * scaleFactor).toFixed(1)} × ${(5.5 * scaleFactor).toFixed(1)} م`, x: Number(svgX.toFixed(2)), z: Number(svgY.toFixed(2)), floor: fl }]);
+                    }
+                  }}
+                  className={`w-full h-44 bg-slate-950 rounded-xl border border-slate-800 ${calibMode || placeRoomMode ? 'cursor-crosshair' : ''}`}
+                >
+                  {wallSegments.map(([x1, z1, x2, z2], i) => (
+                    <line key={i} x1={x1} y1={z1} x2={x2} y2={z2} stroke="#38bdf8" strokeWidth="0.32" strokeLinecap="round" />
+                  ))}
+                  {customRooms.map((rm, idx) => (
+                    <g key={idx}>
+                      <circle cx={rm.x} cy={rm.z} r="0.55" fill="#10b981" />
+                      <text x={rm.x} y={rm.z - 0.8} fill="#34d399" fontSize="1.1" fontWeight="bold" textAnchor="middle">{rm.name}</text>
+                    </g>
+                  ))}
+                  {calibPoints.map((pt, idx) => (
+                    <circle key={idx} cx={pt.x} cy={pt.y} r="0.55" fill="#f43f5e" />
+                  ))}
+                  {calibPoints.length === 2 && (
+                    <line x1={calibPoints[0].x} y1={calibPoints[0].y} x2={calibPoints[1].x} y2={calibPoints[1].y} stroke="#f43f5e" strokeWidth="0.4" strokeDasharray="0.6,0.4" />
+                  )}
+                </svg>
               </div>
+
 
               <input type="file" accept=".dxf,.pdf,.png,.jpg,.jpeg,.webp" onChange={handleFileUpload} className="hidden" />
             </label>
@@ -620,6 +721,8 @@ export default function App() {
             activeFloor={activeFloor}
             onToggleMode={setIsSkeletonMode}
             planTrigger={planTrigger}
+            customRooms={customRooms}
+
           />
           <p className="text-center text-xs text-slate-500">{t.legalNote}</p>
         </section>
