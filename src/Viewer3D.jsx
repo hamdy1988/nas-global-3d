@@ -326,15 +326,56 @@ function createProceduralCar(color = '#1e293b') {
 
       for (let fl = 0; fl <= maxRenderFloor; fl++) {
         const yBase = fl * 3.4 + 0.16, scaleFloor = fl === 2 ? 0.65 : 1.0;
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(slabW * scaleFloor, 0.25, slabD * scaleFloor), innerFloorMat);
-        slab.position.set(cx, yBase + 0.12, cz); slab.receiveShadow = true; scene.add(slab); walkableMeshes.push(slab);
+        const cols = 18, rows = 18;
+        const cellW = (slabW * scaleFloor) / cols, cellD = (slabD * scaleFloor) / rows;
+        const startX = cx - (slabW * scaleFloor) / 2, startZ = cz - (slabD * scaleFloor) / 2;
+        const scaledSegs = wallSegments.map(([x1, z1, x2, z2]) => [
+          cx + (x1 - cx) * scaleFloor, cz + (z1 - cz) * scaleFloor,
+          cx + (x2 - cx) * scaleFloor, cz + (z2 - cz) * scaleFloor
+        ]);
+        const ceilMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 });
+        const colMat = new THREE.MeshStandardMaterial({ color: isSkeletonMode ? '#94a3b8' : '#e2e8f0', roughness: 0.5 });
 
-        if (!isSkeletonMode && (walkMode || autoTour || fl < maxRenderFloor)) {
-          const ceil = new THREE.Mesh(new THREE.BoxGeometry(slabW * scaleFloor * 0.98, 0.12, slabD * scaleFloor * 0.98), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 }));
-          ceil.position.set(cx, yBase + 3.22, cz); scene.add(ceil);
-          const rl = new THREE.PointLight(0xfffbeb, nightMode ? 3.2 : 1.8, 22);
-          rl.position.set(cx, yBase + 2.85, cz); scene.add(rl);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const px = startX + (c + 0.5) * cellW, pz = startZ + (r + 0.5) * cellD;
+            let hitL = false, hitR = false, hitT = false, hitB = false;
+            for (let k = 0; k < scaledSegs.length; k++) {
+              const [x1, z1, x2, z2] = scaledSegs[k];
+              if ((z1 <= pz && z2 >= pz) || (z2 <= pz && z1 >= pz)) {
+                const ix = x1 + ((pz - z1) / ((z2 - z1) || 0.0001)) * (x2 - x1);
+                if (ix <= px + cellW * 0.6) hitL = true;
+                if (ix >= px - cellW * 0.6) hitR = true;
+              }
+              if ((x1 <= px && x2 >= px) || (x2 <= px && x1 >= px)) {
+                const iz = z1 + ((px - x1) / ((x2 - x1) || 0.0001)) * (z2 - z1);
+                if (iz <= pz + cellD * 0.6) hitT = true;
+                if (iz >= pz - cellD * 0.6) hitB = true;
+              }
+            }
+            if ((hitL && hitR) || (hitT && hitB)) {
+              const tile = new THREE.Mesh(new THREE.BoxGeometry(cellW * 1.02, 0.25, cellD * 1.02), innerFloorMat);
+              tile.position.set(px, yBase + 0.12, pz); tile.receiveShadow = true; scene.add(tile); walkableMeshes.push(tile);
+              if (!isSkeletonMode && (walkMode || autoTour || fl < maxRenderFloor)) {
+                const cTile = new THREE.Mesh(new THREE.BoxGeometry(cellW * 1.01, 0.12, cellD * 1.01), ceilMat);
+                cTile.position.set(px, yBase + 3.22, pz); scene.add(cTile);
+              }
+            }
+          }
         }
+        const rl = new THREE.PointLight(0xfffbeb, nightMode ? 3.2 : 1.8, 24);
+        rl.position.set(cx, yBase + 2.85, cz); scene.add(rl);
+        const joints = new Set();
+        scaledSegs.forEach(([x1, z1, x2, z2]) => {
+          [[x1, z1], [x2, z2]].forEach(([jx, jz]) => {
+            const key = Math.round(jx) + ',' + Math.round(jz);
+            if (!joints.has(key) && joints.size < 36) {
+              joints.add(key);
+              const colMesh = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.25, 0.35), colMat);
+              colMesh.position.set(jx, yBase + 1.62, jz); colMesh.castShadow = true; scene.add(colMesh);
+            }
+          });
+        });
         if (!isSkeletonMode && fl === 0) {
           const st = buildInteriorStaircase(yBase + 0.24, 3.4, woodMat, glassMat, goldMat, walkableMeshes);
           st.position.set(cx, 0, cz + 1.5); scene.add(st);

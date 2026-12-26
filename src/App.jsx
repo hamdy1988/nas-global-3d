@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import DxfParser from 'dxf-parser';
@@ -122,6 +122,28 @@ export default function App() {
   const [blockRate, setBlockRate] = useState(4.8);
   const [showSbcCert, setShowSbcCert] = useState(false);
 
+  
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('w') && p.get('d')) applyDimensions(Number(p.get('w')), Number(p.get('d')), Number(p.get('st')) || 20);
+    if (p.get('city')) setCity(p.get('city'));
+    if (p.get('lvl')) setFinishLevel(p.get('lvl'));
+    if (p.get('off')) setOfficeName(p.get('off'));
+    if (p.get('lic')) setOfficeLicense(p.get('lic'));
+    if (p.get('cli')) setClientName(p.get('cli'));
+  }, []);
+
+  const copyClientShareLink = () => {
+    const q = new URLSearchParams({
+      w: String(landWidth), d: String(landDepth), st: String(streetWidth),
+      city, lvl: finishLevel, off: officeName, lic: officeLicense, cli: clientName
+    });
+    const shareUrl = window.location.origin + window.location.pathname + '?' + q.toString();
+    navigator.clipboard?.writeText(shareUrl);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 3000);
+  };
+
   const cityFactors = { 'الخبر والدمام': 1.0, 'الرياض': 1.02, 'جدة': 1.05, 'مكة والمدينة': 1.04 };
   const cf = cityFactors[city] || 1.0;
 
@@ -183,6 +205,14 @@ export default function App() {
     qty: customOverrides[idx]?.qty !== undefined ? customOverrides[idx].qty : b.qty,
     rate: customOverrides[idx]?.rate !== undefined ? customOverrides[idx].rate : b.rate
   }));
+
+  
+  const estSkeletonTotal = Math.round((structureCost + Math.round(landArea * 1.15 * 68)) * 1.15);
+  const estDeluxeTotal = Math.round((structureCost + Math.round(totalBuiltArea * 780) + siteCost) * 1.15);
+  const estVipTotal = Math.round((structureCost + Math.round(totalBuiltArea * 1190) + siteCost) * 1.15);
+  const requiredParking = totalBuiltArea > 500 ? 2 : 1;
+  const courtyardArea = Math.max(0, landArea - actualGroundFootprint);
+  const courtyardPct = Math.round((courtyardArea / (landArea || 1)) * 100);
 
   const subTotal = finalBoqItems.reduce((acc, b) => acc + Math.round(b.qty * b.rate), 0);
   const vatAmount = Math.round(subTotal * 0.15);
@@ -512,6 +542,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button onClick={copyClientShareLink} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow transition">{copiedLink ? '? �� ��� ���� ������!' : '?? ���� ��� ������'}</button>
             <button onClick={() => setShowSbcCert(true)} className="bg-blue-950 hover:bg-blue-900 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition">
               <Award className="w-4 h-4 text-amber-400" /> شهادة الكود السعودي SBC
             </button>
@@ -972,6 +1003,31 @@ export default function App() {
                 </div>
               </div>
             </div>
+            
+            <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <div className="flex justify-between items-center">
+                <h3 className="text-sm font-black text-blue-950">������ ������������ ������� ������� (���� 15% VAT)</h3>
+                <span className="text-[11px] font-bold text-slate-500">������: {clientName}</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
+                <div onClick={() => setFinishLevel('skeleton')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'skeleton' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
+                  <div className="text-xs font-bold opacity-80">1. ��� ������� ������</div>
+                  <div className="text-lg font-black mt-1">{estSkeletonTotal.toLocaleString()} �.�</div>
+                  <div className="text-[10px] mt-1 text-emerald-500 font-bold">��� �������: 6 ����</div>
+                </div>
+                <div onClick={() => setFinishLevel('deluxe')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'deluxe' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
+                  <div className="text-xs font-bold opacity-80">2. ����� ����� ������</div>
+                  <div className="text-lg font-black mt-1">{estDeluxeTotal.toLocaleString()} �.�</div>
+                  <div className="text-[10px] mt-1 text-emerald-500 font-bold">������ ���� ��������</div>
+                </div>
+                <div onClick={() => setFinishLevel('vip')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'vip' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
+                  <div className="text-xs font-bold opacity-80">3. ����� ���� VIP</div>
+                  <div className="text-lg font-black mt-1">{estVipTotal.toLocaleString()} �.�</div>
+                  <div className="text-[10px] mt-1 text-amber-400 font-bold">������� ���� �����</div>
+                </div>
+              </div>
+            </div>
+
             <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
               <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                 <h3 className="text-base font-extrabold text-blue-950 flex items-center gap-2">
@@ -1134,7 +1190,17 @@ export default function App() {
             </div>
           </div>
 
-          <div className={`p-4 rounded-2xl border flex items-center gap-3 ${isSbcCompliant ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+          
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="text-slate-500 block">����� �������� �������� (����):</span>
+                <strong className="text-blue-950">{requiredParking} ���� ���� ���� �����</strong>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="text-slate-500 block">���� ������ �������� (���� ������ 15%):</span>
+                <strong className="text-emerald-700">{courtyardPct}% ({courtyardArea} � ���� �����)</strong>
+              </div>
+
+            <div className={`p-4 rounded-2xl border flex items-center gap-3 ${isSbcCompliant ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
             <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
             <div className="text-xs leading-relaxed">
               <strong>النتيجة الهندسية:</strong> المخطط المعماري متوافق مبدئياً مع اشتراطات الارتدادات، نسبة البناء، ومتطلبات العزل الحراري بالبلوك البركاني المعزول والزجاج المزدوج حسب كود البناء السعودي السكني (SBC 1101).
