@@ -80,7 +80,7 @@ export default function App() {
   const [activeTemplate, setActiveTemplate] = useState('modern');
   const [wallSegments, setWallSegments] = useState(TEMPLATES.modern.walls);
   const [isSkeletonMode, setIsSkeletonMode] = useState(false);
-  const [activeFloor, setActiveFloor] = useState(0);
+  const [activeFloor, setActiveFloor] = useState(-1);
   const [floorType, setFloorType] = useState('marble');
   const [wallColor, setWallColor] = useState('#f8fafc');
 
@@ -558,6 +558,8 @@ export default function App() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-600">التنقل بين الطوابق:</span>
               {[
+                { id: -1, label: '🏗️ المبنى كامل (جميع الأدوار)' },
+
                 { id: 0, label: t.floorGround },
                 { id: 1, label: t.floorFirst },
                 { id: 2, label: t.floorAnnex }

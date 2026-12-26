@@ -216,18 +216,18 @@ function createProceduralCar(color = '#1e293b') {
     scene.background = new THREE.Color(nightMode ? '#0f172a' : '#dbeafe');
 
     const camera = new THREE.PerspectiveCamera(walkMode || autoTour ? 60 : 42, container.clientWidth / container.clientHeight, 0.1, 1000);
-    if (walkMode) camera.position.set(0, activeFloor * 3.4 + 1.72, 6.2);
+    if (walkMode) camera.position.set(0, Math.max(0, activeFloor) * 3.4 + 1.72, 6.2);
     else if (facadeView) camera.position.set(0, 5.2, 27);
-    else camera.position.set(17, 19 + activeFloor * 3.4, 24);
+    else camera.position.set(17, 19 + Math.max(0, activeFloor) * 3.4, 24);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.dampingFactor = 0.06;
     if (walkMode) {
-      controls.target.set(0, activeFloor * 3.4 + 1.68, 2.0);
+      controls.target.set(0, Math.max(0, activeFloor) * 3.4 + 1.68, 2.0);
       controls.maxPolarAngle = Math.PI * 0.88; controls.minDistance = 0.15; controls.maxDistance = 2.5;
     } else {
-      controls.target.set(0, facadeView ? 4.4 : activeFloor * 3.4, 0);
+      controls.target.set(0, facadeView ? 4.4 : Math.max(0, activeFloor) * 3.4, 0);
       controls.maxPolarAngle = Math.PI / 2 - 0.01;
     }
     controlsRef.current = controls;
@@ -320,7 +320,7 @@ function createProceduralCar(color = '#1e293b') {
       const validTex = ['marble', 'porcelain', 'ceramic', 'terrazzo', 'parquet', 'walnut'].includes(localFloor) ? localFloor : 'marble';
       const innerFloorMat = createPBRMaterial(validTex, { skeleton: isSkeletonMode, repeat: 6 });
       const wallMat = createPBRMaterial('stucco', { skeleton: isSkeletonMode, tint: isSkeletonMode ? '#64748b' : localPaint, roughness: 0.45, transparent: !isSkeletonMode && !walkMode && !autoTour, opacity: (!isSkeletonMode && !walkMode && !autoTour) ? 0.92 : 1.0 });
-      const maxRenderFloor = (walkMode || autoTour) ? Math.max(activeFloor, 1) : activeFloor;
+      const maxRenderFloor = activeFloor === -1 ? 2 : ((walkMode || autoTour) ? Math.max(activeFloor, 1) : activeFloor);
 
       for (let fl = 0; fl <= maxRenderFloor; fl++) {
         const yBase = fl * 3.4 + 0.16, scaleFloor = fl === 2 ? 0.65 : 1.0;
@@ -361,7 +361,7 @@ function createProceduralCar(color = '#1e293b') {
       }
 
       if (!isSkeletonMode) {
-        const sc = activeFloor === 2 ? 0.65 : 1.0, fy = activeFloor * 3.4 + 0.42, roomX = cx + slabW * 0.22 * sc, roomZ = cz + slabD * 0.22 * sc;
+        const sc = activeFloor === 2 ? 0.65 : 1.0, fy = Math.max(0, activeFloor) * 3.4 + 0.42, roomX = cx + slabW * 0.22 * sc, roomZ = cz + slabD * 0.22 * sc;
         const rug = new THREE.Mesh(new THREE.BoxGeometry(3.4 * sc, 0.03, 2.5 * sc), createPBRMaterial('rug', { repeat: 1, roughness: 0.92 }));
         rug.position.set(roomX, fy + 0.02, roomZ); rug.receiveShadow = true; scene.add(rug);
         const woodM = createPBRMaterial('walnut', { roughness: 0.32 }), beigeM = new THREE.MeshStandardMaterial({ color: '#f5f5f4', roughness: 0.55 }), navyM = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.65 });
@@ -514,7 +514,7 @@ function createProceduralCar(color = '#1e293b') {
     setFacadeView(false); setAutoTour(false); setWalkMode(true); targetPosRef.current = null;
     setTimeout(() => {
       if (cameraRef.current && controlsRef.current) {
-        const y = activeFloor * 3.4 + 1.68;
+        const y = Math.max(0, activeFloor) * 3.4 + 1.68;
         cameraRef.current.position.set(rx, y, rz);
         controlsRef.current.target.set(tx, y, tz);
       }
@@ -524,8 +524,8 @@ function createProceduralCar(color = '#1e293b') {
   const resetOrbit = () => {
     setWalkMode(false); setFacadeView(false); setAutoTour(false); targetPosRef.current = null;
     if (cameraRef.current && controlsRef.current) {
-      cameraRef.current.position.set(17, 19 + activeFloor * 3.4, 24);
-      controlsRef.current.target.set(0, activeFloor * 3.4, 0);
+      cameraRef.current.position.set(17, 19 + Math.max(0, activeFloor) * 3.4, 24);
+      controlsRef.current.target.set(0, Math.max(0, activeFloor) * 3.4, 0);
     }
   };
 
