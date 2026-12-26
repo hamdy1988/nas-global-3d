@@ -523,14 +523,9 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     if (!rendererRef.current || !mountRef.current) return;
     setIsRendering(true);
     setRenderError('');
-    const renderer = rendererRef.current, container = mountRef.current;
-    const origW = container.clientWidth, origH = container.clientHeight;
-    const targetW = useAI ? 1280 : Math.min(3840, renderer.capabilities.maxTextureSize || 4096);
-    const targetH = Math.round(targetW * (9 / 16));
-
-    renderer.setSize(targetW, targetH, false);
+       const renderer = rendererRef.current;
     const rawSnapshot = renderer.domElement.toDataURL('image/jpeg', 0.92);
-    renderer.setSize(origW, origH, false);
+
 
     if (!useAI) {
       setStudioImg(rawSnapshot);
