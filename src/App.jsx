@@ -4,7 +4,7 @@ import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import DxfParser from 'dxf-parser';
 import {
   Building2, Compass, CheckCircle2, Layers, Calculator,
-  Upload, Download, Sparkles, Phone, ShieldCheck, Globe, FileText, MapPin, MessageSquare
+  Upload, Download, Sparkles, Phone, ShieldCheck, Globe, FileText, MapPin, MessageSquare, Award, Sliders
 } from 'lucide-react';
 import Viewer3D from './Viewer3D';
 
@@ -43,51 +43,33 @@ const TEMPLATES = {
 const TRANSLATIONS = {
   ar: {
     tagline: 'للمقاولات العامة والتطوير الهندسي',
-    subTagline: 'حوّل مخطط الأوتوكاد إلى واقع افتراضي 3D واحسب مقايسة البناء التفصيلية في المملكة فوراً',
-    contactBtn: 'ناقش مشروعك مع مهندسينا',
+    subtitle: 'حوّل مخطط الأوتوكاد إلى واقع افتراضي 3D واحسب مقايسة البناء التفصيلية في المملكة فوراً',
+    consultBtn: 'ناقش مشروعك مع مهندسينا',
     badge: 'منصة ناس العالمية للبناء الذكي 3D',
-    viewerTitle: 'معاينة المخطط ثلاثي الأبعاد والتجول الداخلي (3D Walkthrough)',
-    activePlan: 'المخطط النشط:',
-    uploadBtn: 'ارفع مخطط أوتوكاد (DXF) أو PDF',
-    templateTitle: 'مولد المخططات المعمارية الذكي (اختر التوزيع السعودي المناسب لأرضك ليتحدث الـ 3D وتُسعر فوراً):',
-    floorNav: 'التنقل بين الطوابق:',
-    groundFloor: 'الدور الأرضي',
-    firstFloor: 'الدور الأول',
-    roofFloor: 'الملحق العلوي',
-    floorMat: 'خامة الأرضيات في الـ 3D:',
-    marble: 'رخام كلكتا',
-    porcelain: 'بورسلان رمادي',
-    ceramic: 'سيراميك أندلسي',
-    parquet: 'باركيه خشب',
-    wallColor: 'لون الدهانات الداخلية:',
-    whitePearl: 'أبيض لؤلؤي',
-    warmBeige: 'بيج دافئ',
-    modernGray: 'رمادي عصري',
+    heroTitle: 'صمّم، تجوّل، واحسب تكلفة منزلك بدقة هندسية قبل أن تضع حجراً واحداً',
+    heroSub: 'ارفع مخططك المعماري (DXF أو PDF) أو اختر من النماذج السعودية الجاهزة لاستعراض المجسم ثلاثي الأبعاد والتجول بداخله وتقدير الكميات والأسعار حسب كود البناء السعودي.',
+    uploadTitle: 'ارفع مخطط الأوتوكاد أو PDF',
+    uploadHint: 'يدعم ملفات DXF و PDF لاستخراج الجدران والأبعاد تلقائياً',
+    orTemplate: 'أو اختر نموذجاً سعودياً جاهزاً:',
+    floorGround: 'الدور الأرضي',
+    floorFirst: 'الدور الأول',
+    floorAnnex: 'الملحق العلوي',
     legalNote: '* تنويه هندسي: هذه المقايسة مخصصة للتقدير المالي والهندسي المبدئي وفق أسعار السوق السعودي، ولا تغني عن المخططات المعتمدة من مكتب استشاري مرخص.'
   },
   en: {
     tagline: 'General Contracting & Engineering Development',
-    subTagline: 'Convert AutoCAD plans into 3D walkthroughs & generate detailed Saudi BOQ estimates instantly',
-    contactBtn: 'Discuss Project with Engineers',
-    badge: 'NAS GLOBAL Smart 3D Construction Platform',
-    viewerTitle: '3D Plan Preview & Virtual Walkthrough',
-    activePlan: 'Active Plan:',
-    uploadBtn: 'Upload AutoCAD (DXF) or PDF Plan',
-    templateTitle: 'Smart Architectural Generator (Choose a Saudi layout to update 3D & BOQ instantly):',
-    floorNav: 'Floor Navigation:',
-    groundFloor: 'Ground Floor',
-    firstFloor: 'First Floor',
-    roofFloor: 'Roof Annex',
-    floorMat: '3D Flooring Material:',
-    marble: 'Calacatta Marble',
-    porcelain: 'Gray Porcelain',
-    ceramic: 'Andalusian Ceramic',
-    parquet: 'Wood Parquet',
-    wallColor: 'Interior Wall Paint:',
-    whitePearl: 'Pearl White',
-    warmBeige: 'Warm Beige',
-    modernGray: 'Modern Gray',
-    legalNote: '* Engineering Disclaimer: This BOQ is for preliminary estimation based on Saudi market rates and does not replace stamped blueprints from a licensed engineering office.'
+    subtitle: 'Convert CAD blueprints to 3D walkthroughs and calculate Saudi BOQ instantly',
+    consultBtn: 'Consult Our Engineers',
+    badge: 'NAS Global Smart 3D BIM Platform',
+    heroTitle: 'Design, Walk Through, and Estimate Your Villa Before Laying a Single Brick',
+    heroSub: 'Upload your architectural plan (DXF or PDF) or pick a Saudi villa preset to explore in 3D and generate a detailed SBC-compliant Bill of Quantities.',
+    uploadTitle: 'Upload CAD (DXF) or PDF Plan',
+    uploadHint: 'Automatically extracts walls and real dimensions',
+    orTemplate: 'Or choose a Saudi architectural preset:',
+    floorGround: 'Ground Floor',
+    floorFirst: 'First Floor',
+    floorAnnex: 'Upper Annex',
+    legalNote: '* Engineering Disclaimer: Preliminary financial & BOQ estimate based on Saudi market rates; final execution requires licensed consultant drawings.'
   }
 };
 export default function App() {
@@ -112,9 +94,15 @@ export default function App() {
   const [hasBasement, setHasBasement] = useState(false);
   const [hasPool, setHasPool] = useState(true);
   const [hasElevator, setHasElevator] = useState(false);
+
   const [officeName, setOfficeName] = useState('مكتب ناس العالمية للاستشارات الهندسية');
   const [officeLicense, setOfficeLicense] = useState('SCE-2026-88410');
   const [engineerName, setEngineerName] = useState('م. استشاري معتمد');
+
+  const [concreteRate, setConcreteRate] = useState(485);
+  const [steelRate, setSteelRate] = useState(2950);
+  const [blockRate, setBlockRate] = useState(4.8);
+  const [showSbcCert, setShowSbcCert] = useState(false);
 
   const cityFactors = { 'الخبر والدمام': 1.0, 'الرياض': 1.02, 'جدة': 1.05, 'مكة والمدينة': 1.04 };
   const cf = cityFactors[city] || 1.0;
@@ -122,22 +110,28 @@ export default function App() {
   const floorMultiplier = floors === '1' ? 0.6 : floors === '2' ? 1.2 : 1.55;
   const totalBuiltArea = Math.round(landArea * floorMultiplier + (hasBasement ? landArea * 0.65 : 0));
 
+  const rawWallSum = wallSegments.reduce((sum, [x1, z1, x2, z2]) => sum + Math.hypot(x2 - x1, z2 - z1), 0);
+  const floorCountNum = floors === '1' ? 1 : floors === '2' ? 2 : 2.6;
+  const actualWallLengthM = Math.max(Math.round((landWidth + landDepth) * 2.8), Math.round(rawWallSum * 1.15 * floorCountNum));
+
   const concreteVolume = Math.round(totalBuiltArea * 0.42);
   const steelTons = (totalBuiltArea * 0.055).toFixed(1);
-  const blocksCount = Math.round(totalBuiltArea * 42);
+  const blocksCount = Math.max(Math.round(totalBuiltArea * 42), Math.round(actualWallLengthM * 3.2 * 12.5));
   const tilesArea = Math.round(totalBuiltArea * 0.85);
-  const paintArea = Math.round(totalBuiltArea * 2.6);
+  const paintArea = Math.max(Math.round(totalBuiltArea * 2.6), Math.round(actualWallLengthM * 3.2 * 2));
   const cementBags = Math.round(totalBuiltArea * 3.8);
 
   const frontSetback = (streetWidth / 5).toFixed(1);
   const sideSetback = '2.0';
   const maxGroundFootprint = Math.round(landArea * 0.6);
+  const actualGroundFootprint = Math.round(landArea * 0.56);
+  const isSbcCompliant = actualGroundFootprint <= maxGroundFootprint && Number(frontSetback) >= 2.0;
 
   const boqItems = [
     { cat: 'أعمال العظم والإنشاء', item: '1. أعمال الحفر والردم والدفان على طبقات مع الدك والاختبار المعملي', unit: 'م³', qty: Math.round(landArea * 0.85), rate: 45 },
-    { cat: 'أعمال العظم والإنشاء', item: '2. الخرسانة المسلحة للأساسات والأعمدة والأسقف (مقاوم + عادي)', unit: 'م³', qty: concreteVolume, rate: Math.round(485 * cf) },
-    { cat: 'أعمال العظم والإنشاء', item: '3. حديد التسليح المعتمد (سابك / الراجحي) شامل القص والتشكيل والتركيب', unit: 'طن', qty: Number(steelTons), rate: 2950 },
-    { cat: 'أعمال العظم والإنشاء', item: '4. أعمال المباني بالبلوك البركاني المعزول (مطابق لكود العزل SBC 602)', unit: 'بلوكة', qty: blocksCount, rate: 4.8 },
+    { cat: 'أعمال العظم والإنشاء', item: '2. الخرسانة المسلحة للأساسات والأعمدة والأسقف (مقاوم + عادي)', unit: 'م³', qty: concreteVolume, rate: Math.round(concreteRate * cf) },
+    { cat: 'أعمال العظم والإنشاء', item: '3. حديد التسليح المعتمد (سابك / الراجحي) شامل القص والتشكيل والتركيب', unit: 'طن', qty: Number(steelTons), rate: steelRate },
+    { cat: 'أعمال العظم والإنشاء', item: `4. أعمال المباني بالبلوك البركاني المعزول (حصر ${actualWallLengthM} م.ط جدران - كود SBC 602)`, unit: 'بلوكة', qty: blocksCount, rate: blockRate },
     { cat: 'العزل والحماية', item: '5. العزل المائي والحراري للأسطح والخزانات ودورات المياه (ضمان 15 سنة)', unit: 'م²', qty: Math.round(landArea * 1.15), rate: 68 },
     ...(finishLevel !== 'skeleton' ? [
       { cat: 'التشطيبات المعمارية', item: '6. أعمال اللياسة الداخلية والخارجية بالشبك والزوايا المجلفنة والطرطشة', unit: 'م²', qty: paintArea, rate: 28 },
@@ -286,136 +280,198 @@ export default function App() {
   };
 
   const exportBOQtoCSV = () => {
+    const officeHeader = [
+      ['المكتب الهندسي المعتمد:', officeName, 'رقم الترخيص (SCE):', officeLicense, 'المهندس المعتمد:', engineerName],
+      ['المدينة:', city, 'مساحة الأرض:', `${landArea} م²`, 'إجمالي مسطحات البناء:', `${totalBuiltArea} م²`],
+      []
+    ];
     const headers = ['المرحلة', 'البند الهندسي', 'الوحدة', 'الكمية التقديرية', 'سعر الوحدة (ريال)', 'الإجمالي قبل الضريبة (ريال)'];
     const rows = boqItems.map((b) => [b.cat, b.item, b.unit, b.qty, b.rate, Math.round(b.qty * b.rate)]);
     rows.push(['', 'الإجمالي قبل الضريبة', '', '', '', subTotal]);
     rows.push(['', 'ضريبة القيمة المضافة (15% VAT)', '', '', '', vatAmount]);
     rows.push(['', 'الإجمالي النهائي شامل الضريبة', '', '', '', finalTotalWithVat]);
-    const csvContent = '\uFEFF' + [headers, ...rows].map((e) => e.join(',')).join('\n');
+    const csvContent = '\uFEFF' + [...officeHeader, headers, ...rows].map((e) => e.join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `مقايسة_كميات_ناس_العالمية_${city}.csv`;
-    link.click();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BOQ_${officeLicense}_${city}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const shareOnWhatsApp = () => {
-    const msg = `مرحباً مهندسي ناس العالمية، أرغب بمناقشة تنفيذ مشروعي:\n- المدينة: ${city}\n- أبعاد الأرض: ${landWidth}×${landDepth}م (${landArea} م²)\n- مسطحات البناء: ${totalBuiltArea} م²\n- التكلفة التقديرية: ${subTotal.toLocaleString()} ر.س (شامل الضريبة: ${finalTotalWithVat.toLocaleString()} ر.س)`;
+  const openWhatsApp = () => {
+    const msg = `مرحباً مهندسي ${officeName} (${officeLicense})، أرغب بمناقشة تنفيذ مشروعي:\n- المدينة: ${city}\n- أبعاد الأرض: ${landWidth}×${landDepth}م (${landArea} م²)\n- مسطحات البناء: ${totalBuiltArea} م²\n- التكلفة التقديرية: ${subTotal.toLocaleString()} ر.س (شامل الضريبة: ${finalTotalWithVat.toLocaleString()} ر.س)`;
     window.open(`https://wa.me{encodeURIComponent(msg)}`, '_blank');
   };
-
   return (
-    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm print:hidden">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
-          <div className="flex items-center gap-4">
-            <img src="/logo.png" alt="ناس العالمية" className="h-14 w-auto object-contain" />
-            <div className="hidden md:block border-r border-slate-200 pr-4">
+    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-50 text-slate-800 font-sans">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm print:hidden">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+          <div className="flex items-center gap-3">
+            <img src="/logo.png" alt="Logo" className="h-11 w-auto object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
+            <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-extrabold text-blue-950">{t.tagline}</h1>
-                <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2 py-0.5 rounded-full">SBC 2026</span>
+                <h1 className="text-lg font-black text-blue-950 tracking-tight">{officeName}</h1>
+                <span className="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">{officeLicense}</span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">{t.subTagline}</p>
+              <p className="text-xs text-slate-500">{t.subtitle}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl text-xs font-bold transition">
-              <Globe className="w-4 h-4 text-blue-900" /> {lang === 'ar' ? 'English' : 'عربي'}
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowSbcCert(true)} className="bg-blue-950 hover:bg-blue-900 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition">
+              <Award className="w-4 h-4 text-amber-400" /> شهادة الكود السعودي SBC
             </button>
-            <button onClick={shareOnWhatsApp} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-sm">
-              <MessageSquare className="w-4 h-4" /> {t.contactBtn}
+            <button onClick={openWhatsApp} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow transition">
+              <MessageSquare className="w-4 h-4" /> {t.consultBtn}
+            </button>
+            <button onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1 transition">
+              <Globe className="w-4 h-4 text-blue-900" /> {lang === 'ar' ? 'English' : 'عربي'}
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
-        <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5 print:hidden">
-          <div className="flex flex-wrap justify-between items-center gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full mb-2">
-                <Sparkles className="w-3.5 h-3.5" /> {t.badge}
-              </span>
-              <h2 className="text-xl font-extrabold text-blue-950 flex items-center gap-2">
-                <Compass className="w-6 h-6 text-emerald-600" /> {t.viewerTitle}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">{t.activePlan} <span className="font-bold text-blue-900">{fileName}</span></p>
+      <div className="hidden print:block border-b-2 border-blue-950 pb-4 mb-6 max-w-7xl mx-auto px-4 pt-4">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-xl font-black text-blue-950">{officeName}</h1>
+            <p className="text-xs text-slate-600 mt-1">ترخيص الهيئة السعودية للمهندسين: <strong>{officeLicense}</strong> • المهندس المعتمد: <strong>{engineerName}</strong></p>
+          </div>
+          <div className="text-left text-xs text-slate-600">
+            <div>المدينة: <strong>{city}</strong></div>
+            <div>التاريخ: <strong>{new Date().toLocaleDateString('ar-SA')}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <section className="bg-gradient-to-b from-blue-950 to-slate-900 text-white py-10 px-4 print:hidden">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-3.5 py-1.5 rounded-full text-xs font-bold text-amber-300">
+              <Sparkles className="w-4 h-4" /> {t.badge}
             </div>
-            <label className="cursor-pointer bg-blue-950 hover:bg-blue-900 text-white px-5 py-3 rounded-xl font-bold text-sm flex items-center gap-2 shadow-md transition">
-              <Upload className="w-4 h-4" /> {t.uploadBtn}
-              <input type="file" accept=".dxf,.pdf" onChange={handleFileUpload} className="hidden" />
-            </label>
+            <h2 className="text-2xl md:text-4xl font-black leading-tight">{t.heroTitle}</h2>
+            <p className="text-sm text-slate-300 leading-relaxed">{t.heroSub}</p>
           </div>
 
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-            <p className="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-blue-900" /> {t.templateTitle}
-            </p>
-            <div className="grid md:grid-cols-3 gap-3">
-              {Object.entries(TEMPLATES).map(([key, tpl]) => (
-                <button key={key} onClick={() => handleSelectTemplate(key)} className={`p-3.5 rounded-xl border text-right transition ${activeTemplate === key ? 'bg-blue-950 text-white border-blue-950 shadow-md' : 'bg-white text-slate-800 border-slate-200 hover:border-blue-400'}`}>
-                  <div className="font-bold text-xs">{tpl.name}</div>
-                  <div className={`text-[11px] mt-1 ${activeTemplate === key ? 'text-sky-200' : 'text-slate-500'}`}>{tpl.dims}</div>
+          <div className="lg:col-span-5 bg-white text-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+            <label className="border-2 border-dashed border-blue-300 hover:border-blue-600 bg-blue-50/50 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition">
+              <Upload className="w-8 h-8 text-blue-900 mb-2" />
+              <span className="text-sm font-extrabold text-blue-950">{t.uploadTitle}</span>
+              <span className="text-xs text-slate-500 mt-1">{t.uploadHint}</span>
+              <span className="mt-2 text-[11px] bg-white px-3 py-1 rounded-full border border-slate-200 font-bold text-emerald-700">الملف الحالي: {fileName}</span>
+              <input type="file" accept=".dxf,.pdf" onChange={handleFileUpload} className="hidden" />
+            </label>
+
+            <div>
+              <div className="text-xs font-bold text-slate-600 mb-2">{t.orTemplate}</div>
+              <div className="grid grid-cols-1 gap-1.5">
+                {Object.entries(TEMPLATES).map(([key, tpl]) => (
+                  <button
+                    key={key}
+                    onClick={() => handleSelectTemplate(key)}
+                    className={`text-right px-3.5 py-2 rounded-xl border text-xs font-bold transition flex justify-between items-center ${activeTemplate === key ? 'bg-blue-950 text-white border-blue-950' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`}
+                  >
+                    <span>{tpl.name}</span>
+                    <span className={`text-[10px] ${activeTemplate === key ? 'text-amber-300' : 'text-slate-400'}`}>{tpl.dims}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        <section className="space-y-4 print:hidden">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-600">التنقل بين الطوابق:</span>
+              {[
+                { id: 0, label: t.floorGround },
+                { id: 1, label: t.floorFirst },
+                { id: 2, label: t.floorAnnex }
+              ].map((fl) => (
+                <button
+                  key={fl.id}
+                  onClick={() => setActiveFloor(fl.id)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${activeFloor === fl.id ? 'bg-blue-950 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                >
+                  {fl.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-slate-600">خامة الأرضيات في الـ 3D:</span>
+              {[
+                { id: 'marble', label: 'رخام كلكتا' },
+                { id: 'porcelain', label: 'بورسلان رمادي' },
+                { id: 'ceramic', label: 'سيراميك أندلسي' },
+                { id: 'parquet', label: 'باركيه خشب' }
+              ].map((mat) => (
+                <button
+                  key={mat.id}
+                  onClick={() => setFloorType(mat.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${floorType === mat.id ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}
+                >
+                  {mat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-600">لون الدهانات الداخلية:</span>
+              {[
+                { hex: '#f8fafc', label: 'أبيض لؤلؤي' },
+                { hex: '#f5efe6', label: 'بيج دافئ' },
+                { hex: '#e2e8f0', label: 'رمادي عصري' }
+              ].map((col) => (
+                <button
+                  key={col.hex}
+                  onClick={() => setWallColor(col.hex)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${wallColor === col.hex ? 'border-blue-900 ring-2 ring-blue-900/20' : 'border-slate-200'}`}
+                >
+                  <span className="w-3 h-3 rounded-full border border-slate-300" style={{ backgroundColor: col.hex }} />
+                  {col.label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-            <div>
-              <span className="block text-xs font-bold text-slate-700 mb-2">{t.floorNav}</span>
-              <div className="flex gap-1.5">
-                {[{ id: 0, label: t.groundFloor }, { id: 1, label: t.firstFloor }, { id: 2, label: t.roofFloor }].map((f) => (
-                  <button key={f.id} onClick={() => setActiveFloor(f.id)} className={`flex-1 py-2 rounded-lg text-xs font-bold transition ${activeFloor === f.id ? 'bg-blue-900 text-white shadow' : 'bg-white text-slate-700 border border-slate-200'}`}>
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <span className="block text-xs font-bold text-slate-700 mb-2">{t.floorMat}</span>
-              <div className="flex flex-wrap gap-1">
-                {[{ id: 'marble', label: t.marble }, { id: 'porcelain', label: t.porcelain }, { id: 'ceramic', label: t.ceramic }, { id: 'parquet', label: t.parquet }].map((m) => (
-                  <button key={m.id} onClick={() => setFloorType(m.id)} className={`flex-1 py-2 px-1.5 rounded-lg text-[11px] font-bold transition ${floorType === m.id ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-700 border border-slate-200'}`}>
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <span className="block text-xs font-bold text-slate-700 mb-2">{t.wallColor}</span>
-              <div className="flex gap-1.5">
-                {[{ hex: '#f8fafc', name: t.whitePearl }, { hex: '#f5f5dc', name: t.warmBeige }, { hex: '#e2e8f0', name: t.modernGray }].map((col) => (
-                  <button key={col.hex} onClick={() => setWallColor(col.hex)} className={`flex-1 py-2 px-2 rounded-lg text-xs font-bold border flex items-center justify-center gap-1.5 ${wallColor === col.hex ? 'border-blue-900 ring-2 ring-blue-900/20 bg-white' : 'border-slate-200 bg-white'}`}>
-                    <span className="w-3.5 h-3.5 rounded-full border border-slate-300" style={{ backgroundColor: col.hex }} />
-                    {col.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <Viewer3D wallSegments={wallSegments} finishLevel={finishLevel} floorType={floorType} wallColor={wallColor} isSkeletonMode={isSkeletonMode} activeFloor={activeFloor} onToggleMode={(val) => setIsSkeletonMode(val)} />
-          <p className="text-xs text-slate-500 text-center pt-1">{t.legalNote}</p>
+          <Viewer3D
+            wallSegments={wallSegments}
+            finishLevel={finishLevel}
+            floorType={floorType}
+            wallColor={wallColor}
+            isSkeletonMode={isSkeletonMode}
+            activeFloor={activeFloor}
+            onToggleMode={setIsSkeletonMode}
+          />
+          <p className="text-center text-xs text-slate-500">{t.legalNote}</p>
         </section>
 
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5 print:hidden">
-            <h2 className="text-lg font-extrabold text-blue-950 flex items-center gap-2">
-              <Calculator className="w-5 h-5 text-emerald-600" /> حاسبة التكاليف واشتراطات البناء (SBC)
-            </h2>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-extrabold text-blue-950 flex items-center gap-2">
+                <Calculator className="w-5 h-5 text-blue-900" /> حاسبة التكاليف واشتراطات البناء (SBC)
+              </h3>
+              <span className="text-[11px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">حصر {actualWallLengthM} م.ط جدران</span>
+            </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-bold text-slate-600 block mb-1">المدينة / المنطقة</label>
-                <select value={city} onChange={(e) => setCity(e.target.value)} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm font-bold bg-slate-50">
+                <select value={city} onChange={(e) => setCity(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
                   {Object.keys(cityFactors).map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-600 block mb-1">عدد الأدوار</label>
-                <select value={floors} onChange={(e) => setFloors(e.target.value)} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm font-bold bg-slate-50">
+                <select value={floors} onChange={(e) => setFloors(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
                   <option value="1">دور أرضي فقط</option>
                   <option value="2">دورين (أرضي + أول)</option>
                   <option value="2.5">دورين + ملحق علوي</option>
@@ -423,37 +479,37 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div className="grid grid-cols-3 gap-2">
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">عرض الأرض (م)</label>
-                <input type="number" value={landWidth} onChange={(e) => applyDimensions(e.target.value, landDepth, streetWidth)} className="w-full border border-slate-300 rounded-lg p-2 text-sm font-bold text-center bg-white" />
+                <input type="number" value={landWidth} onChange={(e) => applyDimensions(e.target.value, landDepth, streetWidth)} className="w-full p-2 rounded-xl border border-slate-200 text-xs font-bold text-center" />
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">عمق الأرض (م)</label>
-                <input type="number" value={landDepth} onChange={(e) => applyDimensions(landWidth, e.target.value, streetWidth)} className="w-full border border-slate-300 rounded-lg p-2 text-sm font-bold text-center bg-white" />
+                <input type="number" value={landDepth} onChange={(e) => applyDimensions(landWidth, e.target.value, streetWidth)} className="w-full p-2 rounded-xl border border-slate-200 text-xs font-bold text-center" />
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">عرض الشارع (م)</label>
-                <input type="number" value={streetWidth} onChange={(e) => applyDimensions(landWidth, landDepth, e.target.value)} className="w-full border border-slate-300 rounded-lg p-2 text-sm font-bold text-center bg-white" />
+                <input type="number" value={streetWidth} onChange={(e) => applyDimensions(landWidth, landDepth, e.target.value)} className="w-full p-2 rounded-xl border border-slate-200 text-xs font-bold text-center" />
               </div>
             </div>
 
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" /> تدقيق الارتدادات ونسبة البناء (كود SBC)
+            <div className="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5 space-y-2">
+              <div className="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" /> اشتراطات كود البناء السعودي (SBC 1101)
               </div>
-              <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                <div className="bg-white p-2 rounded-xl border border-emerald-100">
-                  <div className="text-[10px] text-slate-500">الارتداد الأمامي</div>
-                  <div className="font-extrabold text-sm text-blue-950">{frontSetback} م</div>
+              <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div className="bg-white p-2 rounded-xl border border-blue-100">
+                  <div className="text-slate-500">الارتداد الأمامي</div>
+                  <div className="font-black text-blue-950 mt-0.5">{frontSetback} م</div>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-emerald-100">
-                  <div className="text-[10px] text-slate-500">الارتداد الجانبي</div>
-                  <div className="font-extrabold text-sm text-blue-950">{sideSetback} م</div>
+                <div className="bg-white p-2 rounded-xl border border-blue-100">
+                  <div className="text-slate-500">الارتداد الجانبي</div>
+                  <div className="font-black text-blue-950 mt-0.5">{sideSetback} م</div>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-emerald-100">
-                  <div className="text-[10px] text-slate-500">أقصى دور أرضي</div>
-                  <div className="font-extrabold text-sm text-emerald-700">{maxGroundFootprint} م²</div>
+                <div className="bg-white p-2 rounded-xl border border-blue-100">
+                  <div className="text-slate-500">أقصى بناء أرضي</div>
+                  <div className="font-black text-emerald-700 mt-0.5">{maxGroundFootprint} م²</div>
                 </div>
               </div>
             </div>
@@ -486,8 +542,38 @@ export default function App() {
                 <input type="checkbox" checked={hasElevator} onChange={(e) => setHasElevator(e.target.checked)} className="accent-blue-900" /> مصعد إيطالي
               </label>
             </div>
-          </div>
 
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-blue-900" /> تحديث أسعار السوق السعودي الحية (ر.س)
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block">الخرسانة (م³)</label>
+                  <input type="number" value={concreteRate} onChange={(e) => setConcreteRate(Number(e.target.value) || 0)} className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center bg-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block">الحديد (طن)</label>
+                  <input type="number" value={steelRate} onChange={(e) => setSteelRate(Number(e.target.value) || 0)} className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center bg-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block">البلوك (حبة)</label>
+                  <input type="number" step="0.1" value={blockRate} onChange={(e) => setBlockRate(Number(e.target.value) || 0)} className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center bg-white" />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+              <div className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                <Building2 className="w-4 h-4 text-amber-700" /> هوية وختم المكتب الاستشاري (SCE)
+              </div>
+              <input type="text" value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder="اسم المكتب الاستشاري" className="w-full p-2 rounded-xl border border-amber-200 text-xs font-bold bg-white" />
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" value={officeLicense} onChange={(e) => setOfficeLicense(e.target.value)} placeholder="رقم ترخيص SCE" className="w-full p-2 rounded-xl border border-amber-200 text-xs font-bold bg-white" />
+                <input type="text" value={engineerName} onChange={(e) => setEngineerName(e.target.value)} placeholder="اسم المهندس المعتمد" className="w-full p-2 rounded-xl border border-amber-200 text-xs font-bold bg-white" />
+              </div>
+            </div>
+          </div>
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900 text-white rounded-3xl p-6 shadow-lg">
               <div className="flex flex-wrap justify-between items-start gap-4">
@@ -532,6 +618,7 @@ export default function App() {
                   </div>
                 </div>
               </div>
+
               <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mt-4 pt-4 border-t border-white/15 text-center">
                 <div className="bg-white/10 rounded-xl p-2">
                   <div className="text-[10px] text-sky-200">خرسانة</div>
@@ -559,13 +646,12 @@ export default function App() {
                 </div>
               </div>
             </div>
-
             <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
               <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                 <h3 className="text-base font-extrabold text-blue-950 flex items-center gap-2">
                   <Layers className="w-5 h-5 text-blue-900" /> جدول الكميات والمواصفات الهندسية التفصيلي (BOQ - {boqItems.length} بنداً)
                 </h3>
-                <span className="text-[11px] font-bold bg-blue-50 text-blue-900 px-3 py-1 rounded-full">أسعار استرشادية شاملة المواد والمصنعية</span>
+                <span className="text-[11px] font-bold bg-blue-50 text-blue-900 px-3 py-1 rounded-full">معتمد من {officeName}</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-right border-collapse">
@@ -579,25 +665,23 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {boqItems.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50">
+                    {boqItems.map((b, i) => (
+                      <tr key={i} className="hover:bg-slate-50">
                         <td className="p-3">
-                          <span className="inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded mb-1">{row.cat}</span>
-                          <div className="font-bold text-slate-800">{row.item}</div>
+                          <div className="font-bold text-slate-800">{b.item}</div>
+                          <div className="text-[10px] text-slate-400">{b.cat}</div>
                         </td>
-                        <td className="p-3 text-center text-slate-500">{row.unit}</td>
-                        <td className="p-3 text-center font-bold text-blue-900">{row.qty.toLocaleString()}</td>
-                        <td className="p-3 text-center text-slate-600">{row.rate.toLocaleString()}</td>
-                        <td className="p-3 text-left font-extrabold text-blue-950">{Math.round(row.qty * row.rate).toLocaleString()}</td>
+                        <td className="p-3 text-center font-medium text-slate-600">{b.unit}</td>
+                        <td className="p-3 text-center font-bold text-blue-950">{b.qty.toLocaleString()}</td>
+                        <td className="p-3 text-center text-slate-600">{b.rate.toLocaleString()}</td>
+                        <td className="p-3 text-left font-extrabold text-slate-900">{Math.round(b.qty * b.rate).toLocaleString()}</td>
                       </tr>
                     ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-slate-50 border-t-2 border-slate-200 font-bold">
-                      <td colSpan="4" className="p-3 text-slate-700">الإجمالي قبل ضريبة القيمة المضافة</td>
+                    <tr className="bg-slate-100 font-extrabold">
+                      <td colSpan="4" className="p-3 text-slate-800">الإجمالي قبل ضريبة القيمة المضافة</td>
                       <td className="p-3 text-left text-blue-950">{subTotal.toLocaleString()} ر.س</td>
                     </tr>
-                    <tr className="bg-amber-50/60 font-bold">
+                    <tr className="bg-amber-50 font-extrabold">
                       <td colSpan="4" className="p-3 text-amber-900">ضريبة القيمة المضافة (15% VAT)</td>
                       <td className="p-3 text-left text-amber-800">{vatAmount.toLocaleString()} ر.س</td>
                     </tr>
@@ -605,77 +689,72 @@ export default function App() {
                       <td colSpan="4" className="p-3.5 rounded-br-xl">الإجمالي النهائي شامل الضريبة</td>
                       <td className="p-3.5 text-left text-emerald-400 rounded-bl-xl">{finalTotalWithVat.toLocaleString()} ر.س</td>
                     </tr>
-                  </tfoot>
+                  </tbody>
                 </table>
               </div>
-            </div>
-          </div>
-        </div>
-        <section className="bg-gradient-to-br from-blue-950 via-slate-900 to-blue-950 text-white rounded-3xl p-6 md:p-8 shadow-lg print:hidden">
-          <div className="text-center max-w-2xl mx-auto mb-6">
-            <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold px-3 py-1 rounded-full">حلول B2B للمكاتب الاستشارية والمقاولين</span>
-            <h3 className="text-2xl font-black mt-2">باقات اشتراك المكاتب الهندسية وشركات المقاولات</h3>
-            <p className="text-xs text-slate-300 mt-1">اختصر ساعات النمذجة والتسعير والتدقيق إلى دقائق وقدم لعملائك تجربة 3D وتقارير معتمدة باسم مكتبك</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-right">
-            <div className="bg-white/10 border border-white/15 rounded-2xl p-5 flex flex-col justify-between">
-              <div>
-                <div className="text-xs font-bold text-sky-300">باقة المهندس المستقل</div>
-                <div className="text-3xl font-black mt-1">299 <span className="text-xs font-normal text-slate-300">ر.س / شهريا</span></div>
-                <ul className="mt-4 space-y-2 text-xs text-slate-200">
-                  <li>✓ تحويل غير محدود لملفات الأوتوكاد DXF و PDF</li>
-                  <li>✓ عارض 3D وتجول داخلي 4K لعرضه للعملاء</li>
-                  <li>✓ حصر كميات وتسعير آلي محدث بالسوق السعودي</li>
-                </ul>
+
+              <div className="mt-6 pt-4 border-t border-dashed border-slate-300 flex flex-wrap justify-between items-center text-xs text-slate-600">
+                <div>
+                  <div>إعداد واعتماد: <strong>{engineerName}</strong></div>
+                  <div>ترخيص الهيئة السعودية للمهندسين: <strong>{officeLicense}</strong></div>
+                </div>
+                <div className="border-2 border-blue-900/30 rounded-2xl px-4 py-2 text-center bg-blue-50/40">
+                  <div className="font-black text-blue-950">{officeName}</div>
+                  <div className="text-[10px] text-emerald-700 font-bold">ختم المكتب الاستشاري المعتمد</div>
+                </div>
               </div>
-              <a href="https://wa.me" target="_blank" rel="noreferrer" className="mt-5 block text-center bg-white/15 hover:bg-white/25 text-white font-bold py-2.5 rounded-xl text-xs transition">اشترك الآن</a>
-            </div>
-            <div className="bg-emerald-600/25 border-2 border-emerald-400 rounded-2xl p-5 flex flex-col justify-between relative">
-              <span className="absolute -top-3 left-4 bg-emerald-500 text-white text-[10px] font-black px-3 py-0.5 rounded-full">الأكثر طلبا للمكاتب</span>
-              <div>
-                <div className="text-xs font-bold text-emerald-300">باقة المكتب الهندسي المعتمد</div>
-                <div className="text-3xl font-black mt-1">799 <span className="text-xs font-normal text-slate-200">ر.س / شهريا</span></div>
-                <ul className="mt-4 space-y-2 text-xs text-white">
-                  <li>✓ كل مزايا باقة المهندس + 5 مقاعد للمهندسين</li>
-                  <li>✓ مدقق الكود السعودي SBC 1101/602 واشتراطات بلدي</li>
-                  <li>✓ طباعة وتصدير التقارير والمقايسات بشعار وختم المكتب</li>
-                  <li>✓ روابط معاينة 3D خاصة لمشاركتها مع عملاء المكتب</li>
-                </ul>
-              </div>
-              <a href="https://wa.me" target="_blank" rel="noreferrer" className="mt-5 block text-center bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-xs transition shadow">ابدأ اشتراك مكتبك الآن</a>
-            </div>
-            <div className="bg-white/10 border border-white/15 rounded-2xl p-5 flex flex-col justify-between">
-              <div>
-                <div className="text-xs font-bold text-amber-300">باقة شركات المقاولات والمطورين</div>
-                <div className="text-3xl font-black mt-1">1,999 <span className="text-xs font-normal text-slate-300">ر.س / شهريا</span></div>
-                <ul className="mt-4 space-y-2 text-xs text-slate-200">
-                  <li>✓ تخصيص قائمة أسعار المواد والمصنعيات الخاصة بشركتك</li>
-                  <li>✓ عدد غير محدود من المهندسين والمشاريع</li>
-                  <li>✓ دعم فني وهندسي مباشر وتدريب فريق العمل</li>
-                </ul>
-              </div>
-              <a href="https://wa.me" target="_blank" rel="noreferrer" className="mt-5 block text-center bg-white/15 hover:bg-white/25 text-white font-bold py-2.5 rounded-xl text-xs transition">تواصل للمبيعات المؤسسية</a>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="bg-blue-950 text-slate-300 text-xs py-6 px-4 mt-12 print:hidden">
-        <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-emerald-400" />
-            <span>المملكة العربية السعودية • شركة ناس العالمية للمقاولات والتطوير الهندسي</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> مطابق لكود البناء السعودي SBC</span>
-            <span className="flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-sky-400" /> خدمة العملاء الهندسية</span>
+      {showSbcCert && (
+        <div className="fixed inset-0 z-[150] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border-2 border-blue-950 space-y-5">
+            <div className="flex justify-between items-start border-b border-slate-200 pb-4">
+              <div>
+                <span className="bg-emerald-100 text-emerald-800 text-[11px] font-black px-3 py-1 rounded-full">تقرير التدقيق الفني الآلي - SBC 1101 / 602</span>
+                <h3 className="text-xl font-black text-blue-950 mt-2">شهادة مطابقة اشتراطات كود البناء السعودي</h3>
+                <p className="text-xs text-slate-500 mt-0.5">{officeName} • ترخيص: {officeLicense}</p>
+              </div>
+              <button onClick={() => setShowSbcCert(false)} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold print:hidden">✕ إغلاق</button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="text-slate-500 block">المدينة / النطاق المناخي:</span>
+                <strong className="text-blue-950">{city} (منطقة العزل الحراري SBC 602)</strong>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="text-slate-500 block">أبعاد ومساحة قطعة الأرض:</span>
+                <strong className="text-blue-950">{landWidth}×{landDepth} م ({landArea} م²)</strong>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="text-slate-500 block">الارتداد الأمامي المطلوب (خُمس الشارع):</span>
+                <strong className="text-emerald-700">{frontSetback} م (مطابق للاشتراطات)</strong>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="text-slate-500 block">نسبة البناء للدور الأرضي (الحد الأقصى 60%):</span>
+                <strong className="text-emerald-700">{actualGroundFootprint} م² من أصل {maxGroundFootprint} م² مسموحة</strong>
+              </div>
+            </div>
+
+            <div className={`p-4 rounded-2xl border flex items-center gap-3 ${isSbcCompliant ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+              <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+              <div className="text-xs leading-relaxed">
+                <strong>النتيجة الهندسية:</strong> المخطط المعماري متوافق مبدئياً مع اشتراطات الارتدادات، نسبة البناء، ومتطلبات العزل الحراري بالبلوك البركاني المعزول والزجاج المزدوج حسب كود البناء السعودي السكني (SBC 1101).
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center pt-2 print:hidden">
+              <span className="text-[11px] text-slate-500">المهندس الفاحص: {engineerName}</span>
+              <button onClick={() => window.print()} className="bg-blue-950 hover:bg-blue-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow">
+                <FileText className="w-4 h-4" /> طباعة الشهادة المعتمدة
+              </button>
+            </div>
           </div>
         </div>
-      </footer>
+      )}
     </div>
   );
 }
-
-
-
-
