@@ -157,7 +157,8 @@ function createProceduralCar(color = '#1e293b') {
   });
   return car;
 }
-export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode }) {
+  export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode, planTrigger }) {
+
   const [aiStyle, setAiStyle] = useState('modern_saudi');
   const [renderError, setRenderError] = useState('');
   const mountRef = useRef(null), cameraRef = useRef(null), controlsRef = useRef(null), rendererRef = useRef(null);
@@ -181,6 +182,14 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
 
   useEffect(() => { setLocalFloor(floorType); }, [floorType]);
   useEffect(() => { setLocalPaint(wallColor); }, [wallColor]);
+    useEffect(() => {
+      if (planTrigger > 0) {
+        setFacadeView(false);
+        setWalkMode(false);
+        setAutoTour(false);
+      }
+    }, [planTrigger]);
+
 
   useEffect(() => {
     const container = mountRef.current; if (!container) return;

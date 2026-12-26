@@ -76,6 +76,7 @@ export default function App() {
 
   const [fileName, setFileName] = useState('نموذج فيلا جاهز');
   const [previewImg, setPreviewImg] = useState(null);
+  const [planTrigger, setPlanTrigger] = useState(0);
   const [activeTemplate, setActiveTemplate] = useState('modern');
   const [wallSegments, setWallSegments] = useState(TEMPLATES.modern.walls);
   const [isSkeletonMode, setIsSkeletonMode] = useState(false);
@@ -172,6 +173,7 @@ export default function App() {
     setPreviewImg(null);
     setWallSegments(tpl.walls);
     applyDimensions(tpl.w, tpl.d, streetWidth);
+    setPlanTrigger((p) => p + 1);
   };
 
   const handleFileUpload = async (e) => {
@@ -194,28 +196,48 @@ export default function App() {
       detectedD = Math.round(a / detectedW);
     }
 
+    const finalizePlan = (segs, w, d) => {
+      if (segs && segs.length > 0) setWallSegments(segs);
+      applyDimensions(w, d, streetWidth);
+      setPlanTrigger((p) => p + 1);
+    };
+
     if (lower.endsWith('.dxf')) {
       const reader = new FileReader();
       reader.onload = (event) => {
         try {
           const parser = new DxfParser();
           const dxf = parser.parseSync(event.target.result);
-          const rawLines = [];
+          const wallLayerLines = [];
+          const generalLines = [];
           const dxfTexts = [];
 
-          const collect = (ents, ox = 0, oy = 0, sx = 1, sy = 1) => {
+          const ignoreLayer = /dim|text|hatch|grid|axis|furn|door|win|sanit|elec|annot|border|frame|title/i;
+          const preferWallLayer = /wall|mur|struct|arch|col|جدار|حائط|معماري/i;
+
+          const collect = (ents, ox = 0, oy = 0, sx = 1, sy = 1, parentLayer = '') => {
             (ents || []).forEach((ent) => {
+              const layer = String(ent.layer || parentLayer || '');
               if ((ent.type === 'TEXT' || ent.type === 'MTEXT') && ent.text) {
                 dxfTexts.push(ent.text);
-              } else if (ent.type === 'LINE' && ent.vertices?.length >= 2) {
-                rawLines.push([ent.vertices[0].x * sx + ox, ent.vertices[0].y * sy + oy, ent.vertices[1].x * sx + ox, ent.vertices[1].y * sy + oy]);
+                return;
+              }
+              if (ignoreLayer.test(layer)) return;
+
+              const targetArr = preferWallLayer.test(layer) ? wallLayerLines : generalLines;
+              if (ent.type === 'LINE' && ent.vertices?.length >= 2) {
+                targetArr.push([ent.vertices[0].x * sx + ox, ent.vertices[0].y * sy + oy, ent.vertices[1].x * sx + ox, ent.vertices[1].y * sy + oy]);
               } else if ((ent.type === 'LWPOLYLINE' || ent.type === 'POLYLINE') && ent.vertices?.length >= 2) {
                 for (let i = 0; i < ent.vertices.length - 1; i++) {
-                  rawLines.push([ent.vertices[i].x * sx + ox, ent.vertices[i].y * sy + oy, ent.vertices[i + 1].x * sx + ox, ent.vertices[i + 1].y * sy + oy]);
+                  targetArr.push([ent.vertices[i].x * sx + ox, ent.vertices[i].y * sy + oy, ent.vertices[i + 1].x * sx + ox, ent.vertices[i + 1].y * sy + oy]);
+                }
+                if (ent.shape && ent.vertices.length > 2) {
+                  const last = ent.vertices[ent.vertices.length - 1];
+                  targetArr.push([last.x * sx + ox, last.y * sy + oy, ent.vertices[0].x * sx + ox, ent.vertices[0].y * sy + oy]);
                 }
               } else if (ent.type === 'INSERT' && ent.name && dxf.blocks?.[ent.name]?.entities) {
                 const p = ent.position || { x: 0, y: 0 };
-                collect(dxf.blocks[ent.name].entities, p.x + ox, p.y + oy, ent.xScale || 1, ent.yScale || 1);
+                collect(dxf.blocks[ent.name].entities, p.x + ox, p.y + oy, ent.xScale || 1, ent.yScale || 1, layer);
               }
             });
           };
@@ -234,13 +256,14 @@ export default function App() {
             detectedD = Math.round(a / detectedW);
           }
 
+          const rawLines = wallLayerLines.length >= 8 ? wallLayerLines : generalLines;
           if (rawLines.length > 0) {
             const xs = rawLines.flatMap(([x1, , x2]) => [x1, x2]).sort((a, b) => a - b);
             const ys = rawLines.flatMap(([, y1, , y2]) => [y1, y2]).sort((a, b) => a - b);
-            const p05 = Math.floor(xs.length * 0.05);
-            const p95 = Math.floor(xs.length * 0.95);
-            const coreMinX = xs[p05], coreMaxX = xs[p95];
-            const coreMinY = ys[p05], coreMaxY = ys[p95];
+            const p04 = Math.floor(xs.length * 0.04);
+            const p96 = Math.floor(xs.length * 0.96);
+            const coreMinX = xs[p04], coreMaxX = xs[p96];
+            const coreMinY = ys[p04], coreMaxY = ys[p96];
             const rawW = Math.max(1, coreMaxX - coreMinX);
             const rawD = Math.max(1, coreMaxY - coreMinY);
 
@@ -250,16 +273,25 @@ export default function App() {
 
             const scale = 22 / (Math.max(rawW, rawD) || 1);
             const cx = (coreMinX + coreMaxX) / 2, cy = (coreMinY + coreMaxY) / 2;
-            const normalized = rawLines
-              .filter(([x1, y1, x2, y2]) => x1 >= coreMinX && x1 <= coreMaxX && y1 >= coreMinY && y1 <= coreMaxY && x2 >= coreMinX && x2 <= coreMaxX && y2 >= coreMinY && y2 <= coreMaxY)
-              .map(([x1, y1, x2, y2]) => [(x1 - cx) * scale, (y1 - cy) * scale, (x2 - cx) * scale, (y2 - cy) * scale])
-              .filter(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) > 0.2)
-              .slice(0, 800);
+            const seen = new Set();
+            const normalized = [];
 
-            if (normalized.length > 0) setWallSegments(normalized);
-            applyDimensions(detectedW || calcW, detectedD || calcD, streetWidth);
-          } else if (detectedW && detectedD) {
-            applyDimensions(detectedW, detectedD, streetWidth);
+            rawLines.forEach(([x1, y1, x2, y2]) => {
+              if (x1 < coreMinX || x1 > coreMaxX || y1 < coreMinY || y1 > coreMaxY) return;
+              if (x2 < coreMinX || x2 > coreMaxX || y2 < coreMinY || y2 > coreMaxY) return;
+              const nx1 = (x1 - cx) * scale, nz1 = -(y1 - cy) * scale;
+              const nx2 = (x2 - cx) * scale, nz2 = -(y2 - cy) * scale;
+              if (Math.hypot(nx2 - nx1, nz2 - nz1) < 0.65) return;
+              const key = `${Math.round(nx1 * 2)},${Math.round(nz1 * 2)}-${Math.round(nx2 * 2)},${Math.round(nz2 * 2)}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                normalized.push([nx1, nz1, nx2, nz2]);
+              }
+            });
+
+            finalizePlan(normalized.slice(0, 320), detectedW || calcW, detectedD || calcD);
+          } else {
+            finalizePlan(null, detectedW || 18, detectedD || 25);
           }
         } catch (err) {
           alert('خطأ في قراءة ملف DXF: ' + err.message);
@@ -293,22 +325,25 @@ export default function App() {
           lines.forEach(([x1, y1, x2, y2]) => { minX = Math.min(minX, x1, x2); minY = Math.min(minY, y1, y2); maxX = Math.max(maxX, x1, x2); maxY = Math.max(maxY, y1, y2); });
           const sc = 22 / (Math.max(maxX - minX, maxY - minY) || 1);
           const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
-          setWallSegments(lines.map(([x1, y1, x2, y2]) => [(x1 - midX) * sc, -(y1 - midY) * sc, (x2 - midX) * sc, -(y2 - midY) * sc]).slice(0, 700));
+          const cleanPdf = lines
+            .map(([x1, y1, x2, y2]) => [(x1 - midX) * sc, -(y1 - midY) * sc, (x2 - midX) * sc, -(y2 - midY) * sc])
+            .filter(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) >= 0.65)
+            .slice(0, 320);
+          finalizePlan(cleanPdf, w, d);
         } else {
           const hw = Math.min(11, w / 2), hd = Math.min(13, d / 2);
-          setWallSegments([
+          finalizePlan([
             [-hw, -hd, hw, -hd], [hw, -hd, hw, hd], [hw, hd, -hw, hd], [-hw, hd, -hw, -hd],
             [-hw, 0, hw * 0.3, 0], [0, -hd, 0, 0], [hw * 0.2, 0, hw * 0.2, hd]
-          ]);
+          ], w, d);
         }
       } catch (err) {
         const hw = Math.min(11, w / 2), hd = Math.min(13, d / 2);
-        setWallSegments([
+        finalizePlan([
           [-hw, -hd, hw, -hd], [hw, -hd, hw, hd], [hw, hd, -hw, hd], [-hw, hd, -hw, -hd],
           [-hw, 0, hw * 0.3, 0], [0, -hd, 0, 0], [hw * 0.2, 0, hw * 0.2, hd]
-        ]);
+        ], w, d);
       }
-      applyDimensions(w, d, streetWidth);
     } else if (lower.match(/\.(png|jpg|jpeg|webp)$/)) {
       const imgUrl = URL.createObjectURL(file);
       setPreviewImg(imgUrl);
@@ -335,13 +370,13 @@ export default function App() {
         const extracted = [];
         let minX = cw, maxX = 0, minY = ch, maxY = 0;
 
-        for (let y = 2; y < ch - 2; y += 3) {
+        for (let y = 2; y < ch - 2; y += 4) {
           let startX = null;
           for (let x = 2; x < cw - 2; x++) {
             if (isWall(x, y)) {
               if (startX === null) startX = x;
             } else if (startX !== null) {
-              if (x - startX >= 10) {
+              if (x - startX >= 12) {
                 extracted.push([startX, y, x, y]);
                 minX = Math.min(minX, startX); maxX = Math.max(maxX, x);
                 minY = Math.min(minY, y); maxY = Math.max(maxY, y);
@@ -351,13 +386,13 @@ export default function App() {
           }
         }
 
-        for (let x = 2; x < cw - 2; x += 3) {
+        for (let x = 2; x < cw - 2; x += 4) {
           let startY = null;
           for (let y = 2; y < ch - 2; y++) {
             if (isWall(x, y)) {
               if (startY === null) startY = y;
             } else if (startY !== null) {
-              if (y - startY >= 10) {
+              if (y - startY >= 12) {
                 extracted.push([x, startY, x, y]);
                 minX = Math.min(minX, x); maxX = Math.max(maxX, x);
                 minY = Math.min(minY, startY); maxY = Math.max(maxY, y);
@@ -374,23 +409,20 @@ export default function App() {
           const midX = (minX + maxX) / 2;
           const midY = (minY + maxY) / 2;
 
-          setWallSegments(
-            extracted
-              .map(([x1, y1, x2, y2]) => [(x1 - midX) * sc, (y1 - midY) * sc, (x2 - midX) * sc, (y2 - midY) * sc])
-              .slice(0, 650)
-          );
+          const cleanImgSegs = extracted
+            .map(([x1, y1, x2, y2]) => [(x1 - midX) * sc, (y1 - midY) * sc, (x2 - midX) * sc, (y2 - midY) * sc])
+            .slice(0, 300);
 
           const calcW = detectedW || Math.max(12, Math.min(45, Math.round(18 * (spanX / Math.max(spanY, 1)))));
           const calcD = detectedD || Math.max(15, Math.min(55, Math.round(25 * (spanY / Math.max(spanX, 1)))));
-          applyDimensions(calcW, calcD, streetWidth);
+          finalizePlan(cleanImgSegs, calcW, calcD);
         } else {
           const w = detectedW || 18, d = detectedD || 25;
           const hw = Math.min(11, w / 2), hd = Math.min(13, d / 2);
-          setWallSegments([
+          finalizePlan([
             [-hw, -hd, hw, -hd], [hw, -hd, hw, hd], [hw, hd, -hw, hd], [-hw, hd, -hw, -hd],
             [-hw, 0, hw * 0.3, 0], [0, -hd, 0, 0], [hw * 0.2, 0, hw * 0.2, hd]
-          ]);
-          applyDimensions(w, d, streetWidth);
+          ], w, d);
         }
       };
       img.src = imgUrl;
@@ -475,14 +507,29 @@ export default function App() {
           </div>
 
           <div className="lg:col-span-5 bg-white text-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
-            <label className="border-2 border-dashed border-blue-300 hover:border-blue-600 bg-blue-50/50 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition">
-              <Upload className="w-8 h-8 text-blue-900 mb-2" />
+            <label className="border-2 border-dashed border-blue-300 hover:border-blue-600 bg-blue-50/50 rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+              <Upload className="w-7 h-7 text-blue-900 mb-1.5" />
               <span className="text-sm font-extrabold text-blue-950">{t.uploadTitle}</span>
-              <span className="text-xs text-slate-500 mt-1">{t.uploadHint}</span>
+              <span className="text-xs text-slate-500 mt-0.5">{t.uploadHint}</span>
               <span className="mt-2 text-[11px] bg-white px-3 py-1 rounded-full border border-slate-200 font-bold text-emerald-700">الملف الحالي: {fileName}</span>
-              {previewImg && (
-                <img src={previewImg} alt="Uploaded Plan" className="mt-3 max-h-28 rounded-xl border border-slate-200 shadow-sm object-contain bg-white p-1" />
-              )}
+
+              <div className="mt-3 w-full flex flex-wrap justify-center items-center gap-3">
+                <div className="bg-white border border-blue-200 rounded-xl p-2 flex flex-col items-center">
+                  <span className="text-[10px] font-bold text-blue-900 mb-1">المخطط الهندسي المستخرج (2D)</span>
+                  <svg viewBox="-13 -13 26 26" className="w-36 h-24 bg-slate-900 rounded-lg p-1.5">
+                    {wallSegments.map(([x1, z1, x2, z2], i) => (
+                      <line key={i} x1={x1} y1={z1} x2={x2} y2={z2} stroke="#38bdf8" strokeWidth="0.35" strokeLinecap="round" />
+                    ))}
+                  </svg>
+                </div>
+                {previewImg && (
+                  <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-col items-center">
+                    <span className="text-[10px] font-bold text-slate-600 mb-1">الصورة الأصلية</span>
+                    <img src={previewImg} alt="Uploaded Plan" className="w-32 h-24 rounded-lg object-contain bg-slate-50" />
+                  </div>
+                )}
+              </div>
+
               <input type="file" accept=".dxf,.pdf,.png,.jpg,.jpeg,.webp" onChange={handleFileUpload} className="hidden" />
             </label>
 
@@ -570,6 +617,7 @@ export default function App() {
             isSkeletonMode={isSkeletonMode}
             activeFloor={activeFloor}
             onToggleMode={setIsSkeletonMode}
+            planTrigger={planTrigger}
           />
           <p className="text-center text-xs text-slate-500">{t.legalNote}</p>
         </section>
@@ -843,31 +891,31 @@ export default function App() {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">المدينة / النطاق المناخي:</span>
-                <strong className="text-blue-950 text-sm">{city} (منطقة العزل الحراري SBC 602)</strong>
+                <strong className="text-blue-950">{city} (منطقة العزل الحراري SBC 602)</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">أبعاد ومساحة قطعة الأرض:</span>
-                <strong className="text-blue-950 text-sm">{landWidth}×{landDepth} م ({landArea} م²)</strong>
+                <strong className="text-blue-950">{landWidth}×{landDepth} م ({landArea} م²)</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">الارتداد الأمامي المطلوب (خُمس الشارع):</span>
-                <strong className="text-emerald-700 text-sm">{frontSetback} م (مطابق للاشتراطات)</strong>
+                <strong className="text-emerald-700">{frontSetback} م (مطابق للاشتراطات)</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">نسبة البناء للدور الأرضي (الحد الأقصى 60%):</span>
-                <strong className="text-emerald-700 text-sm">{actualGroundFootprint} م² من أصل {maxGroundFootprint} م² مسموحة</strong>
+                <strong className="text-emerald-700">{actualGroundFootprint} م² من أصل {maxGroundFootprint} م² مسموحة</strong>
               </div>
             </div>
 
             <div className={`p-4 rounded-2xl border flex items-center gap-3 ${isSbcCompliant ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
-              <CheckCircle2 className="w-7 h-7 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
               <div className="text-xs leading-relaxed">
                 <strong>النتيجة الهندسية:</strong> المخطط المعماري متوافق مبدئياً مع اشتراطات الارتدادات، نسبة البناء، ومتطلبات العزل الحراري بالبلوك البركاني المعزول والزجاج المزدوج حسب كود البناء السعودي السكني (SBC 1101).
               </div>
             </div>
 
-            <div className="flex justify-between items-center pt-2 border-t border-slate-100 print:hidden">
-              <span className="text-xs text-slate-500">المهندس الفاحص: <strong>{engineerName}</strong></span>
+            <div className="flex justify-between items-center pt-2 print:hidden">
+              <span className="text-[11px] text-slate-500">المهندس الفاحص: {engineerName}</span>
               <button onClick={() => window.print()} className="bg-blue-950 hover:bg-blue-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow">
                 <FileText className="w-4 h-4" /> طباعة الشهادة المعتمدة
               </button>
