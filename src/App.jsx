@@ -756,7 +756,6 @@ export default function App() {
                 <input type="text" value={engineerName} onChange={(e) => setEngineerName(e.target.value)} placeholder="اسم المهندس المعتمد" className="w-full p-2 rounded-xl border border-amber-200 text-xs font-bold bg-white" />
               </div>
             </div>
-          </div>
 
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900 text-white rounded-3xl p-6 shadow-lg">
