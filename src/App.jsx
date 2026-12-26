@@ -744,6 +744,146 @@ export default function App() {
           />
           <p className="text-center text-xs text-slate-500">{t.legalNote}</p>
         </section>
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5 print:hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-extrabold text-blue-950 flex items-center gap-2">
+                <Calculator className="w-5 h-5 text-blue-900" />
+                <span>حاسبة التكاليف واشتراطات البناء (SBC)</span>
+              </h3>
+              <span className="text-[11px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">حصر {actualWallLengthM} م.ط جدران</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">المدينة / المنطقة</label>
+                <select value={city} onChange={(e) => setCity(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+                  {Object.keys(cityFactors).map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">عدد الأدوار</label>
+                <select value={floors} onChange={(e) => setFloors(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+                  <option value="1">دور أرضي فقط</option>
+                  <option value="2">دورين (أرضي + أول)</option>
+                  <option value="2.5">دورين + ملحق علوي</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">عرض الأرض (م)</label>
+                <input type="number" value={landWidth} onChange={(e) => applyDimensions(e.target.value, landDepth, streetWidth)} className="w-full p-2 rounded-xl border border-slate-200 text-xs font-bold text-center" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">عمق الأرض (م)</label>
+                <input type="number" value={landDepth} onChange={(e) => applyDimensions(landWidth, e.target.value, streetWidth)} className="w-full p-2 rounded-xl border border-slate-200 text-xs font-bold text-center" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">عرض الشارع (م)</label>
+                <input type="number" value={streetWidth} onChange={(e) => applyDimensions(landWidth, landDepth, e.target.value)} className="w-full p-2 rounded-xl border border-slate-200 text-xs font-bold text-center" />
+              </div>
+            </div>
+
+            <div className="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5 space-y-2">
+              <div className="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>اشتراطات كود البناء السعودي (SBC 1101)</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div className="bg-white p-2 rounded-xl border border-blue-100">
+                  <div className="text-slate-500">الارتداد الأمامي</div>
+                  <div className="font-black text-blue-950 mt-0.5">{frontSetback} م</div>
+                </div>
+                <div className="bg-white p-2 rounded-xl border border-blue-100">
+                  <div className="text-slate-500">الارتداد الجانبي</div>
+                  <div className="font-black text-blue-950 mt-0.5">{sideSetback} م</div>
+                </div>
+                <div className="bg-white p-2 rounded-xl border border-blue-100">
+                  <div className="text-slate-500">أقصى بناء أرضي</div>
+                  <div className="font-black text-emerald-700 mt-0.5">{maxGroundFootprint} م²</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-600 block mb-1.5">مستوى البناء والتشطيب</label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: 'skeleton', label: 'عظم بالمواد والعزل', desc: 'حسب جدول الكميات' },
+                  { id: 'commercial', label: 'تسليم مفتاح اقتصادي', desc: 'تشطيب قياسي معتمد' },
+                  { id: 'deluxe', label: 'تسليم مفتاح ديلوكس', desc: 'الأكثر طلباً في المملكة' },
+                  { id: 'vip', label: 'تشطيب فاخر VIP', desc: 'مواصفات قصور فاخرة' }
+                ].map((lvl) => (
+                  <button key={lvl.id} onClick={() => setFinishLevel(lvl.id)} className={`p-3 rounded-xl border text-right transition ${finishLevel === lvl.id ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'}`}>
+                    <div className="text-xs font-bold">{lvl.label}</div>
+                    <div className={`text-[11px] mt-0.5 ${finishLevel === lvl.id ? 'text-emerald-300' : 'text-slate-500'}`}>{lvl.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <input type="checkbox" checked={hasBasement} onChange={(e) => setHasBasement(e.target.checked)} className="accent-blue-900" /> قبو (سرداب)
+              </label>
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <input type="checkbox" checked={hasPool} onChange={(e) => setHasPool(e.target.checked)} className="accent-blue-900" /> مسبح خارجي
+              </label>
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <input type="checkbox" checked={hasElevator} onChange={(e) => setHasElevator(e.target.checked)} className="accent-blue-900" /> مصعد إيطالي
+              </label>
+            </div>
+
+            <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-indigo-800" />
+                <span>الحصر الإنشائي الدقيق (الجداول الإنشائية)</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block">عدد الأعمدة</label>
+                  <input type="number" value={columnsCount} onChange={(e) => setColumnsCount(Math.max(4, Number(e.target.value) || 12))} className="w-full p-1.5 rounded-lg border border-indigo-200 text-xs font-bold text-center bg-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block">نظام الأساسات</label>
+                  <select value={foundationType} onChange={(e) => setFoundationType(e.target.value)} className="w-full p-1.5 rounded-lg border border-indigo-200 text-[11px] font-bold bg-white">
+                    <option value="isolated">قواعد منفصلة + ميدات</option>
+                    <option value="raft">لبشة مسلحة</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block">نظام الأسقف</label>
+                  <select value={slabType} onChange={(e) => setSlabType(e.target.value)} className="w-full p-1.5 rounded-lg border border-indigo-200 text-[11px] font-bold bg-white">
+                    <option value="hourdi">هوردي معزول</option>
+                    <option value="flat">فلات سلاب</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-blue-900" />
+                <span>تحديث أسعار السوق السعودي الحية (ر.س)</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block">الخرسانة (م³)</label>
+                  <input type="number" value={concreteRate} onChange={(e) => setConcreteRate(Number(e.target.value) || 0)} className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center bg-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block">الحديد (طن)</label>
+                  <input type="number" value={steelRate} onChange={(e) => setSteelRate(Number(e.target.value) || 0)} className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center bg-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block">البلوك (حبة)</label>
+                  <input type="number" step="0.1" value={blockRate} onChange={(e) => setBlockRate(Number(e.target.value) || 0)} className="w-full p-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center bg-white" />
+                </div>
+              </div>
+            </div>
+
 
             <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2">
               <div className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
@@ -956,8 +1096,8 @@ export default function App() {
               </div>
             </div>
           </div>
-        </section>
-      </main>
+        </section >
+      </main >
 
     { showSbcCert && (
       <div className="fixed inset-0 z-[150] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1007,6 +1147,5 @@ export default function App() {
       </div>
     )
 }
-    </div >
   );
 }
