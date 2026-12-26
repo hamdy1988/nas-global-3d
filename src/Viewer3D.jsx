@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
 function createPBRMaterial(type, options = {}) {
   const size = 1024;
@@ -94,7 +95,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.dampingFactor = 0.06;
     if (walkMode) { controls.target.set(0, 1.75, 2.0); controls.maxPolarAngle = Math.PI * 0.85; controls.minDistance = 0.2; controls.maxDistance = 3.5; }
-    else { controls.target.set(0, facadeView ? 4.2 : activeFloor * 3.4, 0); controls.maxPolarAngle = Math.PI / 2 - 0.02; }
+    else { controls.target.set(0, walkMode ? 1.75 : (facadeView ? 4.2 : activeFloor * 3.4), walkMode ? 2.0 : 0); controls.maxPolarAngle = Math.PI / 2 - 0.02; }
     controlsRef.current = controls;
 
     scene.add(new THREE.HemisphereLight(nightMode ? 0x1e3a8a : 0xfffbeb, 0x44403c, nightMode ? 0.35 : 0.55));
@@ -259,6 +260,12 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         const groundHits = downRay.intersectObjects(walkableMeshes, false);
         if (groundHits.length > 0) { const dy = (groundHits[0].point.y + 1.68) - camera.position.y; camera.position.y += dy * 0.28; controls.target.y += dy * 0.28; }
       }
+      const downRay = new THREE.Raycaster();
+      if (walkMode && walkableMeshes.length > 0) {
+        downRay.set(new THREE.Vector3(camera.position.x, camera.position.y + 0.6, camera.position.z), new THREE.Vector3(0, -1, 0));
+        const gHits = downRay.intersectObjects(walkableMeshes, false);
+        if (gHits.length > 0) { const dy = (gHits[0].point.y + 1.68) - camera.position.y; camera.position.y += dy * 0.25; controls.target.y += dy * 0.25; }
+      }
       controls.update(); renderer.render(scene, camera);
     };
     animate();
@@ -267,3 +274,6 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     window.addEventListener('resize', handleResize);
     return () => { isDisposed = true; cancelAnimationFrame(animId); renderer.domElement.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('resize', handleResize); pmrem.dispose(); renderer.dispose(); };
   }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, nightMode, facadeView]);
+
+
+
