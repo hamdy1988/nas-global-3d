@@ -521,19 +521,43 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   };
 
   
-
-    const moveStep = (dir) => {
+  const moveStep = (dir) => {
     if (!cameraRef.current || !controlsRef.current) return;
     setFacadeView(false); setAutoTour(false); setWalkMode(true);
+    const cam = cameraRef.current, ctrl = controlsRef.current;
     const forward = new THREE.Vector3();
-    cameraRef.current.getWorldDirection(forward); forward.y = 0; forward.normalize();
-    const right = new THREE.Vector3().crossVectors(forward, cameraRef.current.up).normalize();
-    const step = 1.2;
-    if (dir === 'fwd') { cameraRef.current.position.addScaledVector(forward, step); controlsRef.current.target.addScaledVector(forward, step); }
-    if (dir === 'back') { cameraRef.current.position.addScaledVector(forward, -step); controlsRef.current.target.addScaledVector(forward, -step); }
-    if (dir === 'right') { cameraRef.current.position.addScaledVector(right, step); controlsRef.current.target.addScaledVector(right, step); }
-    if (dir === 'left') { cameraRef.current.position.addScaledVector(right, -step); controlsRef.current.target.addScaledVector(right, -step); }
+    cam.getWorldDirection(forward); forward.y = 0; forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, cam.up).normalize();
+    const step = 1.1;
+
+    if (dir === 'fwd') { cam.position.addScaledVector(forward, step); ctrl.target.addScaledVector(forward, step); }
+    if (dir === 'back') { cam.position.addScaledVector(forward, -step); ctrl.target.addScaledVector(forward, -step); }
+    if (dir === 'right') { cam.position.addScaledVector(right, step); ctrl.target.addScaledVector(right, step); }
+    if (dir === 'left') { cam.position.addScaledVector(right, -step); ctrl.target.addScaledVector(right, -step); }
+    if (dir === 'turnL' || dir === 'turnR') {
+      const angle = dir === 'turnL' ? 0.35 : -0.35;
+      const offset = new THREE.Vector3().subVectors(ctrl.target, cam.position);
+      offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
+      ctrl.target.copy(cam.position).add(offset);
+    }
+    if (Math.abs(cam.position.x) < 1.2 && cam.position.z <= 2.2 && cam.position.z >= -2.5 && cam.position.y < 5.0) {
+      const progress = Math.max(0, Math.min(1, (2.0 - cam.position.z) / 3.9));
+      const newY = 1.84 + progress * 3.4;
+      const dy = newY - cam.position.y;
+      cam.position.y += dy; ctrl.target.y += dy;
+    }
   };
+
+  const goToStairs = () => {
+    setFacadeView(false); setAutoTour(false); setWalkMode(true);
+    setTimeout(() => {
+      if (cameraRef.current && controlsRef.current) {
+        cameraRef.current.position.set(0, 1.84, 3.2);
+        controlsRef.current.target.set(0, 2.3, -1.5);
+      }
+    }, 60);
+  };
+
 
    
 
@@ -584,6 +608,8 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           <button onClick={() => jumpToRoom(-3, -3.2, -3, -7.8)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">المجلس</button>
           <button onClick={() => jumpToRoom(-1.5, 4.0, -3.5, 6.5)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-800 text-white hover:bg-blue-900">الطعام</button>
           <button onClick={() => jumpToRoom(2.5, 4.0, 4.8, 5.8)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-700">النوم</button>
+                    <button onClick={goToStairs} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-700 text-white hover:bg-purple-800">🪜 السلم</button>
+
           <button onClick={() => { setMeasureMode(!measureMode); setMeasuredDist(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${measureMode ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>📏 {measureMode ? 'إيقاف' : 'ليزر'}</button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
@@ -639,14 +665,13 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       <div className="absolute bottom-3 right-4 bg-blue-950/85 text-white text-xs px-3.5 py-2 rounded-xl backdrop-blur">
         {autoTour ? '🎬 جولة تصوير سينمائية جارية...' : walkMode ? '🚶 وضع التجول الداخلي: استخدم WASD للمشي أو انقر مرتين على أي أرضية' : 'اختر الطراز المعماري واضغط "✨ تصوير سينمائي واقعي 8K" لتحويل المجسم إلى صورة فوتوغرافية حقيقية'}
       </div>
-                    <div className="absolute bottom-3 left-4 flex items-center gap-1 bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-lg pointer-events-auto">
-        <button onClick={() => moveStep('left')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="يسار">◀</button>
+                        <div className="absolute bottom-3 left-4 flex items-center gap-1.5 bg-white/95 backdrop-blur p-2 rounded-2xl shadow-xl pointer-events-auto border border-slate-200">
+        <button onClick={() => moveStep('turnL')} className="w-8 h-8 rounded-lg bg-indigo-100 hover:bg-indigo-700 hover:text-white text-indigo-900 font-bold text-sm transition" title="التفاف يسار">↺</button>
+        <button onClick={() => moveStep('left')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="خطوة يسار">◀</button>
         <div className="flex flex-col gap-1">
-          <button onClick={() => moveStep('fwd')} className="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition" title="تقدم للأمام">▲</button>
+          <button onClick={() => moveStep('fwd')} className="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition" title="تقدم / صعود السلم">▲</button>
           <button onClick={() => moveStep('back')} className="w-8 h-8 rounded-lg bg-slate-200 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="رجوع للخلف">▼</button>
         </div>
-              <button onClick={() => moveStep('right')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="يمين">▶</button>
+        <button onClick={() => moveStep('right')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="خطوة يمين">▶</button>
+        <button onClick={() => moveStep('turnR')} className="w-8 h-8 rounded-lg bg-indigo-100 hover:bg-indigo-700 hover:text-white text-indigo-900 font-bold text-sm transition" title="التفاف يمين">↻</button>
       </div>
-    </div>
-  );
-}
