@@ -1,0 +1,42 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const { style, isExterior } = req.body;
+
+    const prompts = {
+      modern_saudi: isExterior
+        ? 'Ultra-realistic architectural photography of a luxury modern Saudi villa facade in Riyadh, travertine stone cladding, wooden garage shutter partially open with two luxury cars inside, architectural mashrabiya screens, green planter shrubs along white boundary wall, bright daylight, Lumion 12 and V-Ray 8K render, photorealistic, sharp focus'
+        : 'Ultra-realistic interior architectural photography of a luxury modern Saudi majlis and living room, polished white Carrara marble floor, warm hidden LED cove lighting, walnut wood doors with black frames, luxury furniture, natural sunlight rays, Corona and V-Ray 8K render, photorealistic',
+      neoclassic: isExterior
+        ? 'Ultra-realistic architectural photography of a grand neoclassic Riyadh palace villa facade, cream limestone, tall arched windows, manicured palm trees and shrubs, golden hour sunlight, V-Ray 8K architectural render'
+        : 'Ultra-realistic interior architectural photography of a luxury neoclassic Saudi reception hall, bookmatched marble walls, gold trim accents, crystal chandelier, plush velvet seating, 8K V-Ray render',
+      minimalist: isExterior
+        ? 'Ultra-realistic architectural photography of an ultra-minimalist contemporary Saudi villa, off-white stucco, floor-to-ceiling glass, warm wood soffits, modern landscaping, 8K Corona render'
+        : 'Ultra-realistic interior architectural photography of a minimalist luxury villa interior, travertine stone walls, warm indirect lighting, sleek Italian furniture, natural daylight, 8K architectural photography'
+    };
+
+    const chosenPrompt = prompts[style] || prompts.modern_saudi;
+    const encodedPrompt = encodeURIComponent(chosenPrompt);
+    const seed = Math.floor(Math.random() * 999999);
+const freeRenderUrl = 'https://image.' + 'pollinations.ai/prompt/' + encodedPrompt + `?width=1280&height=720&seed=${seed}&nologo=true&enhance=true`;
+
+    const imgRes = await fetch(freeRenderUrl);
+    if (!imgRes.ok) {
+      throw new Error('تعذر الاتصال بمحرك الرندر المجاني حالياً');
+    }
+
+    const arrayBuffer = await imgRes.arrayBuffer();
+    const base64 = Buffer.from(arrayBuffer).toString('base64');
+    const dataUrl = `data:image/jpeg;base64,${base64}`;
+
+    return res.status(200).json({
+      mode: 'free_ai',
+      renderedImage: dataUrl
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+}
