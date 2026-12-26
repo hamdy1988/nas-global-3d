@@ -296,7 +296,7 @@ export default function App() {
             detectedD = Math.round(a / detectedW);
           }
 
-          const rawLines = wallLayerLines.length >= 8 ? wallLayerLines : generalLines;
+          const rawLines = wallLayerLines.length >= 8 ? wallLayerLines : [...wallLayerLines, ...generalLines];
           if (rawLines.length > 0) {
             const xs = rawLines.flatMap(([x1, , x2]) => [x1, x2]).sort((a, b) => a - b);
             const ys = rawLines.flatMap(([, y1, , y2]) => [y1, y2]).sort((a, b) => a - b);
@@ -321,7 +321,7 @@ export default function App() {
               if (x2 < coreMinX || x2 > coreMaxX || y2 < coreMinY || y2 > coreMaxY) return;
               const nx1 = (x1 - cx) * scale, nz1 = -(y1 - cy) * scale;
               const nx2 = (x2 - cx) * scale, nz2 = -(y2 - cy) * scale;
-              if (Math.hypot(nx2 - nx1, nz2 - nz1) < 0.65) return;
+              if (Math.hypot(nx2 - nx1, nz2 - nz1) < 0.15) return;
               const key = `${Math.round(nx1 * 2)},${Math.round(nz1 * 2)}-${Math.round(nx2 * 2)},${Math.round(nz2 * 2)}`;
               if (!seen.has(key)) {
                 seen.add(key);
