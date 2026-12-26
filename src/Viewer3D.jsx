@@ -1,14 +1,7 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 function createPBRMaterial(type, options = {}) {
   const size = 512;
@@ -19,38 +12,41 @@ function createPBRMaterial(type, options = {}) {
   bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, size, size);
 
   if (type === 'stone' || type === 'travertine') {
-    ctx.fillStyle = '#dfd3c3'; ctx.fillRect(0, 0, size, size);
-    for (let y = 0; y < size; y += 64) {
-      ctx.fillStyle = y % 128 === 0 ? 'rgba(195,180,162,0.35)' : 'rgba(235,226,214,0.35)';
-      ctx.fillRect(0, y + 2, size, 60);
-      ctx.strokeStyle = 'rgba(110, 95, 78, 0.45)'; ctx.lineWidth = 2; ctx.strokeRect(0, y, size, 64);
-      bctx.strokeStyle = '#202020'; bctx.lineWidth = 3; bctx.strokeRect(0, y, size, 64);
+    ctx.fillStyle = '#d6c7b2'; ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 32) {
+      for (let x = 0; x < size; x += 96) {
+        const ox = (y / 32) % 2 === 0 ? 0 : 48;
+        ctx.fillStyle = (x + y) % 64 === 0 ? '#cbb9a1' : '#dfd2bf';
+        ctx.fillRect((x + ox) % size + 1, y + 1, 94, 30);
+        bctx.strokeStyle = '#303030'; bctx.lineWidth = 2; bctx.strokeRect((x + ox) % size, y, 96, 32);
+      }
     }
   } else if (type === 'mashrabiya' || type === 'louvers') {
-    ctx.fillStyle = '#7c4a27'; ctx.fillRect(0, 0, size, size);
-    for (let x = 0; x < size; x += 16) {
-      ctx.fillStyle = '#5c3419'; ctx.fillRect(x, 0, 9, size);
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 9, 0, 7, size);
-      bctx.fillStyle = '#ffffff'; bctx.fillRect(x, 0, 9, size);
-      bctx.fillStyle = '#101010'; bctx.fillRect(x + 9, 0, 7, size);
+    ctx.fillStyle = '#e5e0d8'; ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 24) {
+      for (let x = 0; x < size; x += 24) {
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.arc(x + 12, y + 12, 7, 0, Math.PI * 2); ctx.fill();
+        bctx.fillStyle = '#101010';
+        bctx.beginPath(); bctx.arc(x + 12, y + 12, 7, 0, Math.PI * 2); bctx.fill();
+      }
     }
   } else if (type === 'wood' || type === 'parquet') {
-    ctx.fillStyle = '#9a5b2e'; ctx.fillRect(0, 0, size, size);
-    for (let y = 0; y < size; y += 32) {
-      ctx.fillStyle = y % 64 === 0 ? '#874c23' : '#ab693a'; ctx.fillRect(0, y + 1, size, 30);
-      ctx.strokeStyle = 'rgba(40,20,10,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(0, y, size, 32);
-      bctx.strokeStyle = '#303030'; bctx.lineWidth = 2; bctx.strokeRect(0, y, size, 32);
+    ctx.fillStyle = '#7c4324'; ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 24) {
+      ctx.fillStyle = y % 48 === 0 ? '#6b371b' : '#8c4e2c'; ctx.fillRect(0, y + 1, size, 22);
+      ctx.strokeStyle = 'rgba(30,15,5,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(0, y, size, 24);
+      bctx.strokeStyle = '#252525'; bctx.lineWidth = 2; bctx.strokeRect(0, y, size, 24);
     }
   } else if (type === 'walnut') {
     ctx.fillStyle = '#4a210b'; ctx.fillRect(0, 0, size, size);
     for (let y = 0; y < size; y += 32) {
       ctx.fillStyle = y % 64 === 0 ? '#3d1906' : '#59290f'; ctx.fillRect(0, y + 1, size, 30);
-      bctx.strokeStyle = '#303030'; bctx.lineWidth = 2; bctx.strokeRect(0, y, size, 32);
     }
   } else if (type === 'marble') {
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, size, size);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 24; i++) {
       ctx.beginPath(); ctx.moveTo(Math.random() * size, 0);
       ctx.bezierCurveTo(Math.random() * size, size * 0.33, Math.random() * size, size * 0.66, Math.random() * size, size);
       ctx.stroke();
@@ -60,22 +56,20 @@ function createPBRMaterial(type, options = {}) {
     ctx.strokeStyle = 'rgba(100,116,139,0.28)'; ctx.lineWidth = 2;
     for (let g = 0; g < size; g += 128) {
       ctx.strokeRect(g, 0, 128, size); ctx.strokeRect(0, g, size, 128);
-      bctx.strokeStyle = '#404040'; bctx.lineWidth = 2; bctx.strokeRect(g, 0, 128, size);
     }
   } else if (type === 'paver') {
-    ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, size, size);
     for (let y = 0; y < size; y += 32) {
       for (let x = 0; x < size; x += 64) {
         const ox = (y / 32) % 2 === 0 ? 0 : 32;
-        ctx.fillStyle = (x + y) % 64 === 0 ? '#a8b5c4' : '#8896a8';
+        ctx.fillStyle = (x + y) % 64 === 0 ? '#d8e0e8' : '#c2ccd6';
         ctx.fillRect((x + ox) % size + 1, y + 1, 62, 30);
-        bctx.strokeStyle = '#303030'; bctx.lineWidth = 2; bctx.strokeRect((x + ox) % size, y, 64, 32);
       }
     }
   } else if (type === 'asphalt') {
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 4000; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#334155' : '#0f172a';
+      ctx.fillStyle = i % 2 === 0 ? '#64748b' : '#334155';
       ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
     }
   } else if (type === 'rug') {
@@ -83,11 +77,7 @@ function createPBRMaterial(type, options = {}) {
     ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 18; ctx.strokeRect(22, 22, size - 44, size - 44);
     ctx.strokeStyle = '#d97706'; ctx.lineWidth = 6; ctx.strokeRect(46, 46, size - 92, size - 92);
   } else {
-    ctx.fillStyle = options.tint || '#f8fafc'; ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 2500; i++) {
-      ctx.fillStyle = 'rgba(0,0,0,0.02)';
-      ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
-    }
+    ctx.fillStyle = options.tint || '#eae6df'; ctx.fillRect(0, 0, size, size);
   }
 
   const repeat = options.repeat || 3;
@@ -97,10 +87,10 @@ function createPBRMaterial(type, options = {}) {
   return new THREE.MeshStandardMaterial({
     map: options.skeleton ? null : map,
     bumpMap: options.skeleton ? null : bumpMap,
-    bumpScale: 0.018,
+    bumpScale: 0.02,
     color: options.tint || '#ffffff',
-    roughness: options.roughness !== undefined ? options.roughness : (type === 'marble' ? 0.1 : 0.5),
-    metalness: options.metalness || 0.08,
+    roughness: options.roughness !== undefined ? options.roughness : (type === 'marble' ? 0.14 : 0.65),
+    metalness: options.metalness || 0.04,
     transparent: options.transparent || false,
     opacity: options.opacity !== undefined ? options.opacity : 1.0
   });
@@ -108,14 +98,25 @@ function createPBRMaterial(type, options = {}) {
 
 function buildLushTree(scale = 1) {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.24 * scale, 1.5 * scale, 10), new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.85 }));
-  trunk.position.y = 0.75 * scale; trunk.castShadow = true;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * scale, 0.22 * scale, 1.8 * scale, 10), new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.85 }));
+  trunk.position.y = 0.9 * scale; trunk.castShadow = true;
   g.add(trunk);
-  const leafCols = ['#15803d', '#166534', '#22c55e'];
-  [[0, 1.9, 0, 1.05], [0.45, 2.3, 0.3, 0.8], [-0.45, 2.2, -0.25, 0.85], [0, 2.7, 0, 0.75]].forEach(([x, y, z, r], i) => {
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), new THREE.MeshStandardMaterial({ color: leafCols[i % 3], roughness: 0.75 }));
+  const leafCols = ['#2d4c2b', '#3a5f37', '#233d21'];
+  [[0, 2.3, 0, 1.15], [0.55, 2.7, 0.35, 0.9], [-0.55, 2.6, -0.3, 0.95], [0, 3.2, 0, 0.85]].forEach(([x, y, z, r], i) => {
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), new THREE.MeshStandardMaterial({ color: leafCols[i % 3], roughness: 0.8 }));
     crown.position.set(x * scale, y * scale, z * scale); crown.castShadow = true;
     g.add(crown);
+  });
+  return g;
+}
+
+function buildPlanterShrub() {
+  const g = new THREE.Group();
+  const cols = ['#3f6236', '#4d7542', '#324f2b'];
+  [[0, 0.45, 0, 0.35, 0.85], [0.18, 0.75, 0.1, 0.28, 0.75], [-0.15, 0.65, -0.1, 0.28, 0.7]].forEach(([x, y, z, r, h], i) => {
+    const bush = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), new THREE.MeshStandardMaterial({ color: cols[i % 3], roughness: 0.8 }));
+    bush.position.set(x, y, z); bush.castShadow = true;
+    g.add(bush);
   });
   return g;
 }
@@ -139,22 +140,25 @@ function buildInteriorStaircase(yStart, height, woodMat, glassMat, goldMat, walk
   return g;
 }
 
-function createProceduralCar() {
+function createProceduralCar(color = '#1e293b') {
   const car = new THREE.Group();
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', metalness: 0.85, roughness: 0.14, clearcoat: 1.0 });
-  const glassM = new THREE.MeshPhysicalMaterial({ color: '#38bdf8', metalness: 0.2, roughness: 0.05, opacity: 0.65, transparent: true });
+  const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.7, roughness: 0.22 });
+  const glassM = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.8, roughness: 0.1 });
+  const lightM = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 1.5 });
   const wheelMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.8 });
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 4.3), bodyMat); chassis.position.y = 0.52; chassis.castShadow = true;
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.52, 2.2), glassM); cabin.position.set(0, 1.02, -0.15);
-  car.add(chassis, cabin);
-  [[-0.92, 1.3], [0.92, 1.3], [-0.92, -1.3], [0.92, -1.3]].forEach(([wx, wz]) => {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 16), wheelMat);
-    w.rotation.z = Math.PI / 2; w.position.set(wx, 0.36, wz); car.add(w);
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.56, 4.2), bodyMat); chassis.position.y = 0.5; chassis.castShadow = true;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.48, 2.1), glassM); cabin.position.set(0, 0.98, -0.15);
+  const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.08), lightM); hl1.position.set(-0.62, 0.56, 2.11);
+  const hl2 = hl1.clone(); hl2.position.set(0.62, 0.56, 2.11);
+  car.add(chassis, cabin, hl1, hl2);
+  [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]].forEach(([wx, wz]) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 16), wheelMat);
+    w.rotation.z = Math.PI / 2; w.position.set(wx, 0.34, wz); car.add(w);
   });
   return car;
 }
 export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode }) {
-  const mountRef = useRef(null), cameraRef = useRef(null), controlsRef = useRef(null), rendererRef = useRef(null), composerRef = useRef(null);
+  const mountRef = useRef(null), cameraRef = useRef(null), controlsRef = useRef(null), rendererRef = useRef(null);
   const targetPosRef = useRef(null);
   const [walkMode, setWalkMode] = useState(false);
   const [autoTour, setAutoTour] = useState(false);
@@ -162,12 +166,11 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
   const [nightMode, setNightMode] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measuredDist, setMeasuredDist] = useState(null);
-  const [facadeView, setFacadeView] = useState(false);
+  const [facadeView, setFacadeView] = useState(true);
   const [localFloor, setLocalFloor] = useState(floorType || 'marble');
-  const [localPaint, setLocalPaint] = useState(wallColor || '#f8fafc');
+  const [localPaint, setLocalPaint] = useState(wallColor || '#eae6df');
   const [doorStyle, setDoorStyle] = useState('wood');
   const [studioImg, setStudioImg] = useState(null);
-  const [studioRes, setStudioRes] = useState('8K');
   const [isRendering, setIsRendering] = useState(false);
 
   const measureModeRef = useRef(false); measureModeRef.current = measureMode;
@@ -176,7 +179,6 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
 
   useEffect(() => { setLocalFloor(floorType); }, [floorType]);
   useEffect(() => { setLocalPaint(wallColor); }, [wallColor]);
-  useEffect(() => { setFacadeView(false); setAutoTour(false); }, [wallSegments]);
 
   useEffect(() => {
     const container = mountRef.current; if (!container) return;
@@ -186,25 +188,25 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = nightMode ? 1.18 : 1.06;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = nightMode ? 0.9 : 1.15;
     rendererRef.current = renderer; container.innerHTML = ''; container.appendChild(renderer.domElement);
 
     const sky = new Sky(); sky.scale.setScalar(450); scene.add(sky);
     const skyU = sky.material.uniforms;
-    skyU['turbidity'].value = nightMode ? 2 : 5; skyU['rayleigh'].value = nightMode ? 0.2 : 1.6;
-    skyU['mieCoefficient'].value = 0.005; skyU['mieDirectionalG'].value = 0.82;
+    skyU['turbidity'].value = nightMode ? 2 : 4;
+    skyU['rayleigh'].value = nightMode ? 0.15 : 1.4;
+    skyU['mieCoefficient'].value = 0.004;
+    skyU['mieDirectionalG'].value = 0.8;
     const sunVec = new THREE.Vector3();
-    sunVec.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - (nightMode ? -8 : 26)), THREE.MathUtils.degToRad(142));
+    sunVec.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - (nightMode ? -8 : 34)), THREE.MathUtils.degToRad(138));
     skyU['sunPosition'].value.copy(sunVec);
-    scene.fog = new THREE.FogExp2(nightMode ? '#090d16' : '#e2e8f0', 0.0015);
+    scene.background = new THREE.Color(nightMode ? '#0f172a' : '#dbeafe');
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = nightMode ? 0.22 : 0.52;
-
-    const camera = new THREE.PerspectiveCamera(walkMode || autoTour ? 62 : 45, container.clientWidth / container.clientHeight, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(walkMode || autoTour ? 60 : 42, container.clientWidth / container.clientHeight, 0.1, 1000);
     if (walkMode) camera.position.set(0, activeFloor * 3.4 + 1.72, 6.2);
-    else if (facadeView) camera.position.set(15, 8.2, 26);
+    else if (facadeView) camera.position.set(0, 5.2, 27);
     else camera.position.set(17, 19 + activeFloor * 3.4, 24);
     cameraRef.current = camera;
 
@@ -214,104 +216,85 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       controls.target.set(0, activeFloor * 3.4 + 1.68, 2.0);
       controls.maxPolarAngle = Math.PI * 0.88; controls.minDistance = 0.15; controls.maxDistance = 2.5;
     } else {
-      controls.target.set(0, facadeView ? 4.2 : activeFloor * 3.4, 0);
-      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+      controls.target.set(0, facadeView ? 4.4 : activeFloor * 3.4, 0);
+      controls.maxPolarAngle = Math.PI / 2 - 0.01;
     }
     controlsRef.current = controls;
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(container.clientWidth, container.clientHeight), nightMode ? 0.42 : 0.16, 0.65, 0.85);
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
-    composerRef.current = composer;
-    scene.add(new THREE.HemisphereLight(nightMode ? 0x1e3a8a : 0xfffbeb, 0x44403c, nightMode ? 0.45 : 0.65));
-    const sun = new THREE.DirectionalLight(nightMode ? 0x60a5fa : 0xffedd5, nightMode ? 0.3 : 1.55);
-    sun.position.set(24, 38, 28); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
+    scene.add(new THREE.AmbientLight(nightMode ? 0x334155 : 0xffffff, nightMode ? 0.5 : 0.95));
+    scene.add(new THREE.HemisphereLight(nightMode ? 0x1e3a8a : 0xffffff, 0xd6d3d1, nightMode ? 0.45 : 0.85));
+    const sun = new THREE.DirectionalLight(nightMode ? 0x93c5fd : 0xfffbeb, nightMode ? 0.45 : 1.65);
+    sun.position.set(22, 36, 28); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
     sun.shadow.camera.left = -35; sun.shadow.camera.right = 35; sun.shadow.camera.top = 35; sun.shadow.camera.bottom = -35;
     scene.add(sun);
 
-    const street = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), createPBRMaterial('asphalt', { skeleton: isSkeletonMode, repeat: 14, roughness: 0.85 }));
+    const street = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), createPBRMaterial('asphalt', { skeleton: isSkeletonMode, repeat: 16, roughness: 0.85 }));
     street.rotation.x = -Math.PI / 2; street.receiveShadow = true; scene.add(street);
-    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 36), createPBRMaterial('paver', { skeleton: isSkeletonMode, repeat: 10, roughness: 0.65 }));
+    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(42, 0.16, 38), createPBRMaterial('paver', { skeleton: isSkeletonMode, repeat: 12, roughness: 0.7 }));
     sidewalk.position.set(0, 0.08, -2); sidewalk.receiveShadow = true; scene.add(sidewalk); walkableMeshes.push(sidewalk);
 
-    const plasterMat = createPBRMaterial('stucco', { skeleton: isSkeletonMode, tint: isSkeletonMode ? '#94a3b8' : '#efeae1', roughness: 0.58 });
-    const stoneMat = createPBRMaterial('travertine', { skeleton: isSkeletonMode, roughness: 0.62 });
-    const mashMat = createPBRMaterial('louvers', { skeleton: isSkeletonMode, roughness: 0.38 });
-    const woodMat = createPBRMaterial('wood', { skeleton: isSkeletonMode, roughness: 0.35 });
-    const darkFrame = new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.55, roughness: 0.22 });
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', metalness: 0.2, roughness: 0.04, transmission: 0.35, transparent: true, opacity: 0.72 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.9, roughness: 0.16 });
-    const warmLedMat = new THREE.MeshStandardMaterial({ color: '#fef3c7', emissive: '#f59e0b', emissiveIntensity: nightMode ? 4.2 : 1.3 });
-    const doorMaterials = {
-      wood: woodMat,
-      white: createPBRMaterial('stucco', { skeleton: isSkeletonMode, tint: '#ffffff', roughness: 0.28 }),
-      black: new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.5, roughness: 0.25 }),
-      glass: new THREE.MeshPhysicalMaterial({ color: '#38bdf8', transparent: true, opacity: 0.45, roughness: 0.04, metalness: 0.15 })
-    };
-    const activeDoorMat = doorMaterials[doorStyle] || woodMat;
-
-    let isDisposed = false;
-    const draco = new DRACOLoader(); draco.setDecoderPath('https://gstatic.com');
-    const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+    const plasterMat = createPBRMaterial('stucco', { skeleton: isSkeletonMode, tint: isSkeletonMode ? '#94a3b8' : '#e6e2da', roughness: 0.65 });
+    const stoneMat = createPBRMaterial('travertine', { skeleton: isSkeletonMode, roughness: 0.7 });
+    const mashMat = createPBRMaterial('mashrabiya', { skeleton: isSkeletonMode, roughness: 0.5 });
+    const woodMat = createPBRMaterial('wood', { skeleton: isSkeletonMode, roughness: 0.42 });
+    const darkFrame = new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.5, roughness: 0.25 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.7, roughness: 0.1, transparent: true, opacity: 0.75 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.85, roughness: 0.2 });
+    const warmLedMat = new THREE.MeshStandardMaterial({ color: '#fef3c7', emissive: '#f59e0b', emissiveIntensity: nightMode ? 3.5 : 0.8 });
+    const activeDoorMat = woodMat;
 
     if (!isSkeletonMode) {
-      [[-11.8, 9.6], [-10.0, 9.6], [-8.2, 9.6], [-6.4, 9.6], [12.5, -10.5], [-12.5, -10.5]].forEach(([sx, sz]) => {
-        const s = buildLushTree(0.6); s.position.set(sx, 0.16, sz); scene.add(s);
+      [-11.8, -9.8, -7.8, -5.8, 6.2, 8.0, 9.8, 11.6].forEach((sx) => {
+        const s = buildPlanterShrub(); s.position.set(sx, 0.16, 10.6); scene.add(s);
       });
-      const tL = buildLushTree(1.9); tL.position.set(-13.5, 0.16, 4.5);
-      const tR = buildLushTree(1.7); tR.position.set(13.8, 0.16, 3.0);
-      scene.add(tL, tR);
+      const tL1 = buildLushTree(1.9); tL1.position.set(-14.2, 0.16, 6.5);
+      const tL2 = buildLushTree(1.5); tL2.position.set(-15.5, 0.16, 1.5);
+      const tR1 = buildLushTree(1.7); tR1.position.set(14.5, 0.16, 5.5);
+      const tR2 = buildLushTree(1.4); tR2.position.set(15.8, 0.16, 0.5);
+      scene.add(tL1, tL2, tR1, tR2);
     }
 
     if (facadeView && !walkMode && !autoTour) {
-      const gBox = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.4, 6.5), plasterMat); gBox.position.set(-1.5, 1.85, 6.5); gBox.castShadow = true;
-      const gVoid = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.7, 6.2), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.9 })); gVoid.position.set(-1.5, 1.5, 6.7);
-      const gHead = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.75, 0.35), mashMat); gHead.position.set(-1.5, 2.95, 9.76);
-      const lWall = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.1, 0.45), plasterMat); lWall.position.set(-9.2, 1.7, 8.8);
-      const rStone = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.55), stoneMat); rStone.position.set(6.2, 1.75, 8.8);
-      const rEntry = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.1, 0.45), plasterMat); rEntry.position.set(11.2, 1.7, 8.4);
-      const mDoor = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 0.32), activeDoorMat); mDoor.position.set(11.2, 1.45, 8.65);
-      const fLed = new THREE.Mesh(new THREE.BoxGeometry(18.5, 0.08, 0.12), warmLedMat); fLed.position.set(0, 3.9, 5.1);
-      scene.add(gBox, gVoid, gHead, lWall, rStone, rEntry, mDoor, fLed);
-      if (nightMode) { const el = new THREE.PointLight(0xffb74d, 4.5, 18); el.position.set(6.2, 3.2, 9.5); scene.add(el); }
+      const gWallL = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.2, 0.42), plasterMat); gWallL.position.set(-8.6, 1.76, 9.8); gWallL.castShadow = true; gWallL.receiveShadow = true;
+      const sideDoorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.8, 0.44), darkFrame); sideDoorFrame.position.set(-13.2, 1.56, 9.6);
+      const sideDoor = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.7, 0.46), activeDoorMat); sideDoor.position.set(-13.2, 1.5, 9.6);
+      const gTopBeam = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.55, 6.6), plasterMat); gTopBeam.position.set(-0.2, 3.35, 6.7); gTopBeam.castShadow = true;
+      const gColL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 6.4), plasterMat); gColL.position.set(-4.55, 1.76, 6.7);
+      const gColR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 6.4), plasterMat); gColR.position.set(4.15, 1.76, 6.7);
+      const gDarkBack = new THREE.Mesh(new THREE.BoxGeometry(8.3, 3.1, 0.3), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.9 })); gDarkBack.position.set(-0.2, 1.7, 3.7);
+      const gShutter = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.35, 0.16), woodMat); gShutter.position.set(-0.2, 2.42, 9.75); gShutter.castShadow = true;
+      const rStoneWall = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.3, 0.52), stoneMat); rStoneWall.position.set(8.6, 1.8, 9.8); rStoneWall.castShadow = true; rStoneWall.receiveShadow = true;
+      const rWhiteWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, 0.42), plasterMat); rWhiteWall.position.set(13.2, 1.96, 9.4);
+      scene.add(gWallL, sideDoorFrame, sideDoor, gTopBeam, gColL, gColR, gDarkBack, gShutter, rStoneWall, rWhiteWall);
 
       if (!isSkeletonMode) {
-        loader.load('/models/car.glb',
-          (g) => { if (!isDisposed) { const c1 = g.scene; c1.scale.set(1.15, 1.15, 1.15); c1.position.set(-3.0, 0.16, 7.6); const c2 = c1.clone(); c2.position.set(0.0, 0.16, 7.6); scene.add(c1, c2); } },
-          undefined,
-          () => { if (!isDisposed) { const c1 = createProceduralCar(); c1.position.set(-3.0, 0.16, 7.6); const c2 = createProceduralCar(); c2.position.set(0.0, 0.16, 7.6); scene.add(c1, c2); } }
-        );
+        const c1 = createProceduralCar('#0f172a'); c1.position.set(-2.1, 0.16, 7.2);
+        const c2 = createProceduralCar('#cbd5e1'); c2.position.set(1.7, 0.16, 7.2);
+        const c3 = createProceduralCar('#1e293b'); c3.position.set(14.5, 0.16, 13.2); c3.rotation.y = Math.PI / 2;
+        scene.add(c1, c2, c3);
       }
 
-      const gBody = new THREE.Mesh(new THREE.BoxGeometry(19, 3.8, 13), plasterMat); gBody.position.set(0, 2.0, -1.5); gBody.castShadow = true;
-      const fBody = new THREE.Mesh(new THREE.BoxGeometry(19.6, 4.1, 14.2), plasterMat); fBody.position.set(0.2, 5.9, -0.6); fBody.castShadow = true;
-      const rMash = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 0.35), mashMat); rMash.position.set(5.6, 5.9, 6.55);
-      const lCant = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.2, 3.4), stoneMat); lCant.position.set(-7.4, 4.8, 5.4);
-      const lMash = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.35), mashMat); lMash.position.set(-7.6, 7.6, 4.6);
-      const lWf = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 0.3), darkFrame); lWf.position.set(-5.3, 7.6, 4.65);
-      const lWg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.32), glassMat); lWg.position.set(-5.3, 7.6, 4.65);
-      const rSuite = new THREE.Mesh(new THREE.BoxGeometry(13.5, 3.2, 10.5), plasterMat); rSuite.position.set(1.8, 9.5, -1.8);
-      scene.add(gBody, fBody, rMash, lCant, lMash, lWf, lWg, rSuite);
+      const mainMass = new THREE.Mesh(new THREE.BoxGeometry(18.2, 4.3, 12.5), plasterMat); mainMass.position.set(0.4, 6.2, -1.2); mainMass.castShadow = true; mainMass.receiveShadow = true;
+      const topTrim = new THREE.Mesh(new THREE.BoxGeometry(18.3, 0.12, 12.6), darkFrame); topTrim.position.set(0.4, 8.38, -1.2);
+      const rightMash = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.9, 0.12), mashMat); rightMash.position.set(5.4, 6.2, 5.08);
+      const rightStoneSide = new THREE.Mesh(new THREE.BoxGeometry(0.45, 4.1, 4.2), stoneMat); rightStoneSide.position.set(9.6, 6.1, 2.8);
+      const leftStoneBox = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.8, 3.2), stoneMat); leftStoneBox.position.set(-7.2, 4.4, 5.2); leftStoneBox.castShadow = true;
+      const leftUpperMash = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.15), mashMat); leftUpperMash.position.set(-8.1, 7.0, 4.8);
+      const leftWinF = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 0.25), darkFrame); leftWinF.position.set(-5.8, 7.0, 4.85);
+      const leftWinG = new THREE.Mesh(new THREE.BoxGeometry(1.42, 2.02, 0.28), glassMat); leftWinG.position.set(-5.8, 7.0, 4.85);
+      const roofSuite = new THREE.Mesh(new THREE.BoxGeometry(12.8, 2.6, 9.8), plasterMat); roofSuite.position.set(1.2, 9.6, -2.4); roofSuite.castShadow = true;
+      scene.add(mainMass, topTrim, rightMash, rightStoneSide, leftStoneBox, leftUpperMash, leftWinF, leftWinG, roofSuite);
     } else {
       const fenceMat = createPBRMaterial('stucco', { skeleton: isSkeletonMode, tint: isSkeletonMode ? '#64748b' : '#f8fafc', roughness: 0.55 });
       [[0, -16, 32, 2.8, 0.32], [0, 16, 32, 2.8, 0.32], [-16, 0, 0.32, 32, 2.8], [16, 0, 0.32, 32, 2.8]].forEach(([x, z, w, d, h]) => {
         const fm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceMat); fm.position.set(x, h / 2 + 0.16, z); fm.castShadow = true; fm.receiveShadow = true;
         scene.add(fm); wallColliders.push(fm);
       });
-      const wallLed = new THREE.Mesh(new THREE.BoxGeometry(31.4, 0.06, 0.08), warmLedMat); wallLed.position.set(0, 2.65, -15.8); scene.add(wallLed);
-      const gateFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.7, 0.36), darkFrame); gateFrame.position.set(-7.5, 1.5, 16.02);
-      const gateDoor = new THREE.Mesh(new THREE.BoxGeometry(5.3, 2.55, 0.38), activeDoorMat); gateDoor.position.set(-7.5, 1.43, 16.02);
-      scene.add(gateFrame, gateDoor);
 
       if (!isSkeletonMode) {
         const poolB = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.28, 3.8), createPBRMaterial('travertine', { roughness: 0.3 })); poolB.position.set(8.8, 0.28, 11.8);
-        const poolW = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.28, 3.1), new THREE.MeshPhysicalMaterial({ color: '#06b6d4', roughness: 0.04, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05 })); poolW.position.set(8.8, 0.32, 11.8);
-        const poolLed = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.06, 0.08), new THREE.MeshStandardMaterial({ color: '#e0f2fe', emissive: '#38bdf8', emissiveIntensity: nightMode ? 4.5 : 1.2 })); poolLed.position.set(8.8, 0.38, 10.3);
-        const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 1.75), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 })); l1.position.set(12.8, 0.3, 11.0);
-        const l2 = l1.clone(); l2.position.set(12.8, 0.3, 12.6);
-        scene.add(poolB, poolW, poolLed, l1, l2);
+        const poolW = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.28, 3.1), new THREE.MeshStandardMaterial({ color: '#06b6d4', roughness: 0.1, metalness: 0.2 })); poolW.position.set(8.8, 0.32, 11.8);
+        scene.add(poolB, poolW);
       }
 
       let minX = -8, maxX = 8, minZ = -10, maxZ = 10;
@@ -325,7 +308,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, slabW = Math.max(8, (maxX - minX)), slabD = Math.max(8, (maxZ - minZ));
       const validTex = ['marble', 'porcelain', 'ceramic', 'terrazzo', 'parquet', 'walnut'].includes(localFloor) ? localFloor : 'marble';
       const innerFloorMat = createPBRMaterial(validTex, { skeleton: isSkeletonMode, repeat: 6 });
-      const wallMat = createPBRMaterial('stucco', { skeleton: isSkeletonMode, tint: isSkeletonMode ? '#64748b' : localPaint, roughness: 0.42, transparent: !isSkeletonMode && !walkMode && !autoTour, opacity: (!isSkeletonMode && !walkMode && !autoTour) ? 0.92 : 1.0 });
+      const wallMat = createPBRMaterial('stucco', { skeleton: isSkeletonMode, tint: isSkeletonMode ? '#64748b' : localPaint, roughness: 0.45, transparent: !isSkeletonMode && !walkMode && !autoTour, opacity: (!isSkeletonMode && !walkMode && !autoTour) ? 0.92 : 1.0 });
       const maxRenderFloor = (walkMode || autoTour) ? Math.max(activeFloor, 1) : activeFloor;
 
       for (let fl = 0; fl <= maxRenderFloor; fl++) {
@@ -336,9 +319,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         if (!isSkeletonMode && (walkMode || autoTour || fl < maxRenderFloor)) {
           const ceil = new THREE.Mesh(new THREE.BoxGeometry(slabW * scaleFloor * 0.98, 0.12, slabD * scaleFloor * 0.98), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 }));
           ceil.position.set(cx, yBase + 3.22, cz); scene.add(ceil);
-          const cove = new THREE.Mesh(new THREE.BoxGeometry(slabW * scaleFloor * 0.72, 0.05, 0.08), warmLedMat);
-          cove.position.set(cx, yBase + 3.14, cz); scene.add(cove);
-          const rl = new THREE.PointLight(0xfff1d6, nightMode ? 4.5 : 2.4, 18);
+          const rl = new THREE.PointLight(0xfffbeb, nightMode ? 3.2 : 1.8, 22);
           rl.position.set(cx, yBase + 2.85, cz); scene.add(rl);
         }
         if (!isSkeletonMode && fl === 0) {
@@ -362,8 +343,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
             } else {
               const df = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.3, 0.26), darkFrame); df.position.set(midX, yBase + 1.15, midZ); df.rotation.y = angle;
               const dl = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.2, 0.28), activeDoorMat); dl.position.set(midX, yBase + 1.1, midZ); dl.rotation.y = angle;
-              const hd = new THREE.Mesh(new THREE.SphereGeometry(0.05), goldMat); hd.position.set(midX + Math.cos(angle) * 0.38, yBase + 1.05, midZ - Math.sin(angle) * 0.38 + 0.15);
-              scene.add(df, dl, hd);
+              scene.add(df, dl);
             }
           }
         });
@@ -374,12 +354,6 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         const rug = new THREE.Mesh(new THREE.BoxGeometry(3.4 * sc, 0.03, 2.5 * sc), createPBRMaterial('rug', { repeat: 1, roughness: 0.92 }));
         rug.position.set(roomX, fy + 0.02, roomZ); rug.receiveShadow = true; scene.add(rug);
         const woodM = createPBRMaterial('walnut', { roughness: 0.32 }), beigeM = new THREE.MeshStandardMaterial({ color: '#f5f5f4', roughness: 0.55 }), navyM = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.65 });
-
-        loader.load('/models/car.glb',
-          (g) => { if (!isDisposed) { const c = g.scene; c.scale.set(1.15, 1.15, 1.15); c.position.set(-7.5, 0.16, 13.5); c.rotation.y = Math.PI / 2; scene.add(c); } },
-          undefined,
-          () => { if (!isDisposed) { const c = createProceduralCar(); c.position.set(-7.5, 0.16, 13.5); c.rotation.y = Math.PI / 2; scene.add(c); } }
-        );
 
         const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.6 * sc, 0.42, 0.85 * sc), navyM); sofaBase.position.set(roomX, fy + 0.21, roomZ - 0.85 * sc); sofaBase.castShadow = true;
         const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.6 * sc, 0.55, 0.2 * sc), navyM); sofaBack.position.set(roomX, fy + 0.65, roomZ - 1.18 * sc);
@@ -453,9 +427,8 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     };
 
     const tourWaypoints = [
-      { pos: new THREE.Vector3(12, 5.5, 19), tgt: new THREE.Vector3(0, 2.2, 0) },
-      { pos: new THREE.Vector3(8.5, 2.4, 14.5), tgt: new THREE.Vector3(4, 1.5, 6) },
-      { pos: new THREE.Vector3(0, 1.85, 8.5), tgt: new THREE.Vector3(0, 1.7, 0) },
+      { pos: new THREE.Vector3(0, 5.2, 26), tgt: new THREE.Vector3(0, 4.4, 0) },
+      { pos: new THREE.Vector3(-4, 2.4, 15.5), tgt: new THREE.Vector3(0, 2.0, 4) },
       { pos: new THREE.Vector3(-2.5, 1.75, -2.5), tgt: new THREE.Vector3(-3, 1.65, -7.5) },
       { pos: new THREE.Vector3(-1.2, 1.75, 3.8), tgt: new THREE.Vector3(-3.5, 1.5, 6.5) },
       { pos: new THREE.Vector3(2.5, 1.75, 4.0), tgt: new THREE.Vector3(4.8, 1.5, 5.8) }
@@ -468,13 +441,13 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
 
       if (autoTourRef.current) {
         const wp = tourWaypoints[tourIdx];
-        camera.position.lerp(wp.pos, 0.015);
-        controls.target.lerp(wp.tgt, 0.02);
+        camera.position.lerp(wp.pos, 0.018);
+        controls.target.lerp(wp.tgt, 0.022);
         if (camera.position.distanceTo(wp.pos) < 0.65) {
           tourIdx = (tourIdx + 1) % tourWaypoints.length;
         }
       } else {
-        const speed = walkModeRef.current ? 0.11 : 0.24, forward = new THREE.Vector3();
+        const speed = walkModeRef.current ? 0.12 : 0.25, forward = new THREE.Vector3();
         camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
         const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
         let moved = false;
@@ -506,21 +479,21 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       }
 
       controls.update();
-      composer.render();
+      renderer.render(scene, camera);
     };
     animate();
+
     const handleResize = () => {
       if (!container) return;
       camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
-      composer.setSize(container.clientWidth, container.clientHeight);
     };
     window.addEventListener('resize', handleResize);
     return () => {
-      isDisposed = true; cancelAnimationFrame(animId);
+      cancelAnimationFrame(animId);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('resize', handleResize);
-      pmrem.dispose(); composer.dispose(); renderer.dispose();
+      renderer.dispose();
     };
   }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, autoTour, nightMode, facadeView]);
 
@@ -543,23 +516,21 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     }
   };
 
-  const captureStudioRender = (res = '8K') => {
-    if (!rendererRef.current || !composerRef.current || !mountRef.current) return;
-    setIsRendering(true); setStudioRes(res);
-    const renderer = rendererRef.current, composer = composerRef.current, container = mountRef.current;
+  const captureStudioRender = () => {
+    if (!rendererRef.current || !mountRef.current) return;
+    setIsRendering(true);
+    const renderer = rendererRef.current, container = mountRef.current;
     const origW = container.clientWidth, origH = container.clientHeight;
-    const targetW = res === '8K' ? 7680 : 3840;
-    const targetH = res === '8K' ? 4320 : 2160;
+    const maxTex = renderer.capabilities.maxTextureSize || 4096;
+    const targetW = Math.min(3840, maxTex);
+    const targetH = Math.round(targetW * (9 / 16));
     setTimeout(() => {
       renderer.setSize(targetW, targetH, false);
-      composer.setSize(targetW, targetH);
-      composer.render();
       const dataUrl = renderer.domElement.toDataURL('image/png', 1.0);
       setStudioImg(dataUrl);
       renderer.setSize(origW, origH, false);
-      composer.setSize(origW, origH);
       setIsRendering(false);
-    }, 120);
+    }, 100);
   };
 
   return (
@@ -567,8 +538,8 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       <div ref={mountRef} className={`w-full h-full ${measureMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`} />
       <div className="absolute top-4 right-4 left-4 flex flex-wrap justify-between items-center gap-2 pointer-events-none">
         <div className="flex flex-wrap gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
+          <button onClick={() => { setWalkMode(false); setAutoTour(false); setFacadeView(true); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${facadeView ? 'bg-indigo-700 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>🏛️ الواجهة المودرن</button>
           <button onClick={resetOrbit} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${!walkMode && !facadeView && !autoTour ? 'bg-blue-900 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>منظور جوي 3D</button>
-          <button onClick={() => { setWalkMode(false); setAutoTour(false); setFacadeView(true); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${facadeView ? 'bg-indigo-700 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>🏛️ الواجهة</button>
           <button onClick={() => { setFacadeView(false); setWalkMode(false); setAutoTour(!autoTour); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${autoTour ? 'bg-rose-600 text-white animate-pulse' : 'bg-rose-50 text-rose-800 hover:bg-rose-100'}`}>🎬 {autoTour ? 'إيقاف الجولة' : 'جولة سينمائية'}</button>
           <button onClick={() => jumpToRoom(-3, -3.2, -3, -7.8)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">المجلس</button>
           <button onClick={() => jumpToRoom(-1.5, 4.0, -3.5, 6.5)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-800 text-white hover:bg-blue-900">الطعام</button>
@@ -577,8 +548,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         </div>
         <div className="flex flex-wrap gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
           <button onClick={() => { setIsFull(!isFull); setTimeout(() => window.dispatchEvent(new Event('resize')), 80); }} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-950 text-white hover:bg-blue-900 transition">{isFull ? '✕' : '⛶'}</button>
-          <button onClick={() => captureStudioRender('4K')} disabled={isRendering} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition">📸 4K</button>
-          <button onClick={() => captureStudioRender('8K')} disabled={isRendering} className="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow hover:opacity-95 transition">{isRendering ? '⏳ جاري الرندر...' : '✨ تصوير سينمائي 8K'}</button>
+          <button onClick={captureStudioRender} disabled={isRendering} className="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow hover:opacity-95 transition">{isRendering ? '⏳ جاري الرندر...' : '✨ لقطة 4K فائقة الوضوح'}</button>
           <button onClick={() => setNightMode(!nightMode)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${nightMode ? 'bg-indigo-900 text-amber-300' : 'bg-amber-100 text-amber-900'}`}>{nightMode ? '☀️' : '🌙'}</button>
           <button onClick={() => onToggleMode(true)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${isSkeletonMode ? 'bg-slate-800 text-white' : 'text-slate-600'}`}>العظم</button>
           <button onClick={() => onToggleMode(false)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${!isSkeletonMode ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>التشطيب</button>
@@ -590,18 +560,18 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-5xl w-full overflow-hidden shadow-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="bg-amber-500 text-slate-950 text-xs font-black px-2.5 py-0.5 rounded-full">ULTRA HD {studioRes}</span>
-                <h3 className="text-white font-bold text-sm">استوديو الرندر السينمائي - منصة ناس العالمية</h3>
+                <span className="bg-amber-500 text-slate-950 text-xs font-black px-2.5 py-0.5 rounded-full">ULTRA HD 4K</span>
+                <h3 className="text-white font-bold text-sm">استوديو الرندر المعماري - منصة ناس العالمية</h3>
               </div>
               <button onClick={() => setStudioImg(null)} className="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✕ إغلاق</button>
             </div>
             <div className="p-4 bg-black flex justify-center">
-              <img src={studioImg} alt="8K Render" className="max-h-[68vh] w-auto rounded-xl object-contain" />
+              <img src={studioImg} alt="4K Render" className="max-h-[68vh] w-auto rounded-xl object-contain" />
             </div>
             <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex flex-wrap justify-between items-center gap-3">
-              <span className="text-xs text-slate-400">الدقة المخرجة: {studioRes === '8K' ? '7680 × 4320 بكسل (8K Ultra HD)' : '3840 × 2160 بكسل (4K UHD)'}</span>
-              <a href={studioImg} download={`NAS_GLOBAL_${studioRes}_Cinematic.png`} className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs transition shadow-lg">
-                ⬇️ تحميل الصورة بجودة {studioRes} الكاملة
+              <span className="text-xs text-slate-400">لقطة معمارية فائقة الدقة (4K UHD) جاهزة للعرض على العميل</span>
+              <a href={studioImg} download="NAS_GLOBAL_4K_Render.png" className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs transition shadow-lg">
+                ⬇️ تحميل الصورة بجودة 4K الكاملة
               </a>
             </div>
           </div>
@@ -614,7 +584,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         </div>
       )}
       <div className="absolute bottom-3 right-4 bg-blue-950/85 text-white text-xs px-3.5 py-2 rounded-xl backdrop-blur">
-        {autoTour ? '🎬 جولة تصوير سينمائية جارية... (اضغط أي زر للتحكم اليدوي)' : walkMode ? '🚶 وضع التجول الداخلي: استخدم WASD للمشي أو انقر مرتين على أي أرضية' : 'استخدم الماوس للتدوير 360° • أو اختر جولة سينمائية / تصوير 8K'}
+        {autoTour ? '🎬 جولة تصوير سينمائية جارية...' : walkMode ? '🚶 وضع التجول الداخلي: استخدم WASD للمشي أو انقر مرتين على أي أرضية' : 'استخدم الماوس للتدوير 360° • أو اختر الواجهة المودرن / التجول الداخلي'}
       </div>
     </div>
   );
