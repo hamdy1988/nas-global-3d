@@ -218,7 +218,6 @@ export default function App() {
   const finishCost = finalBoqItems.filter((b) => b.cat.includes('التشطيبات') || b.cat.includes('الأبواب')).reduce((a, b) => a + Math.round(b.qty * b.rate), 0);
   const mepCost = finalBoqItems.filter((b) => b.cat.includes('الكهروميكانيكية')).reduce((a, b) => a + Math.round(b.qty * b.rate), 0);
   const siteCost = subTotal - structureCost - finishCost - mepCost;
-
   const estSkeletonTotal = Math.round((structureCost + Math.round(landArea * 1.15 * 68)) * 1.15);
   const estDeluxeTotal = Math.round((structureCost + Math.round(totalBuiltArea * 780) + siteCost) * 1.15);
   const estVipTotal = Math.round((structureCost + Math.round(totalBuiltArea * 1190) + siteCost) * 1.15);
