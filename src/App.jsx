@@ -209,6 +209,7 @@ export default function App() {
     setPreviewImg(null);
     setScaleFactor(1.0);
     setCustomOverrides({});
+    setCustomRooms([]);
     setWallSegments(tpl.walls);
     applyDimensions(tpl.w, tpl.d, streetWidth);
     setPlanTrigger((p) => p + 1);
@@ -221,6 +222,7 @@ export default function App() {
     setPreviewImg(null);
     setScaleFactor(1.0);
     setCustomOverrides({});
+    setCustomRooms([]);
     const lower = file.name.toLowerCase();
 
     let detectedW = null;
@@ -300,8 +302,8 @@ export default function App() {
           if (rawLines.length > 0) {
             const xs = rawLines.flatMap(([x1, , x2]) => [x1, x2]).sort((a, b) => a - b);
             const ys = rawLines.flatMap(([, y1, , y2]) => [y1, y2]).sort((a, b) => a - b);
-            const p04 = Math.floor(xs.length * 0.04);
-            const p96 = Math.floor(xs.length * 0.96);
+            const p04 = xs.length > 50 ? Math.floor(xs.length * 0.03) : 0;
+            const p96 = xs.length > 50 ? Math.floor(xs.length * 0.97) : xs.length - 1;
             const coreMinX = xs[p04], coreMaxX = xs[p96];
             const coreMinY = ys[p04], coreMaxY = ys[p96];
             const rawW = Math.max(1, coreMaxX - coreMinX);
@@ -644,7 +646,7 @@ export default function App() {
                     <line key={i} x1={x1} y1={z1} x2={x2} y2={z2} stroke="#38bdf8" strokeWidth="0.32" strokeLinecap="round" />
                   ))}
                   {customRooms.map((rm, idx) => (
-                    <text key={idx} x={rm.x} y={rm.z} fill="#34d399" fontSize="1.15" fontWeight="bold" textAnchor="middle">• {rm.name}</text>
+                    <text key={idx} x={rm.x} y={rm.z} fill="#34d399" fontSize="0.65" fontWeight="bold" textAnchor="middle">• {rm.name}</text>
                   ))}
                   {calibPoints.map((pt, idx) => (
                     <circle key={idx} cx={pt.x} cy={pt.y} r="0.55" fill="#f43f5e" />
