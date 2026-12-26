@@ -71,7 +71,7 @@ const TRANSLATIONS = {
   }
 };
 export default function App() {
-  const [clientName, setClientName] = useState('���� VIP');
+  const [clientName, setClientName] = useState('عميل VIP');
   const [copiedLink, setCopiedLink] = useState(false);
   const [lang, setLang] = useState('ar');
   const t = TRANSLATIONS[lang];
@@ -1008,29 +1008,30 @@ export default function App() {
               </div>
             </div>
             
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3">
-              <div className="flex justify-between items-center">
-                <h3 className="text-sm font-black text-blue-950">������ ������������ ������� ������� (���� 15% VAT)</h3>
-                <span className="text-[11px] font-bold text-slate-500">������: {clientName}</span>
+              <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-sm font-black text-blue-950">مقارنة السيناريوهات المالية السريعة (شامل 15% VAT)</h3>
+                  <span className="text-[11px] font-bold text-slate-500">المالك: {clientName}</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
+                  <div onClick={() => setFinishLevel('skeleton')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'skeleton' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
+                    <div className="text-xs font-bold opacity-80">1. عظم بالمواد والعزل</div>
+                    <div className="text-lg font-black mt-1">{estSkeletonTotal.toLocaleString()} ر.س</div>
+                    <div className="text-[10px] mt-1 text-emerald-500 font-bold">مدة التنفيذ: 6 أشهر</div>
+                  </div>
+                  <div onClick={() => setFinishLevel('deluxe')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'deluxe' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
+                    <div className="text-xs font-bold opacity-80">2. تسليم مفتاح ديلوكس</div>
+                    <div className="text-lg font-black mt-1">{estDeluxeTotal.toLocaleString()} ر.س</div>
+                    <div className="text-[10px] mt-1 text-emerald-500 font-bold">الأكثر طلباً بالمملكة</div>
+                  </div>
+                  <div onClick={() => setFinishLevel('vip')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'vip' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
+                    <div className="text-xs font-bold opacity-80">3. تشطيب فاخر VIP</div>
+                    <div className="text-lg font-black mt-1">{estVipTotal.toLocaleString()} ر.س</div>
+                    <div className="text-[10px] mt-1 text-amber-400 font-bold">مواصفات قصور فاخرة</div>
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
-                <div onClick={() => setFinishLevel('skeleton')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'skeleton' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
-                  <div className="text-xs font-bold opacity-80">1. ��� ������� ������</div>
-                  <div className="text-lg font-black mt-1">{estSkeletonTotal.toLocaleString()} �.�</div>
-                  <div className="text-[10px] mt-1 text-emerald-500 font-bold">��� �������: 6 ����</div>
-                </div>
-                <div onClick={() => setFinishLevel('deluxe')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'deluxe' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
-                  <div className="text-xs font-bold opacity-80">2. ����� ����� ������</div>
-                  <div className="text-lg font-black mt-1">{estDeluxeTotal.toLocaleString()} �.�</div>
-                  <div className="text-[10px] mt-1 text-emerald-500 font-bold">������ ���� ��������</div>
-                </div>
-                <div onClick={() => setFinishLevel('vip')} className={`p-3.5 rounded-2xl border cursor-pointer transition ${finishLevel === 'vip' ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
-                  <div className="text-xs font-bold opacity-80">3. ����� ���� VIP</div>
-                  <div className="text-lg font-black mt-1">{estVipTotal.toLocaleString()} �.�</div>
-                  <div className="text-[10px] mt-1 text-amber-400 font-bold">������� ���� �����</div>
-                </div>
-              </div>
-            </div>
+
 
             <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
               <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
@@ -1195,15 +1196,16 @@ export default function App() {
           </div>
 
           
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-500 block">����� �������� �������� (����):</span>
-                <strong className="text-blue-950">{requiredParking} ���� ���� ���� �����</strong>
-              </div>
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-500 block">���� ������ �������� (���� ������ 15%):</span>
-                <strong className="text-emerald-700">{courtyardPct}% ({courtyardArea} � ���� �����)</strong>
-              </div>
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <span className="text-slate-500 block">مواقف السيارات المطلوبة (بلدي):</span>
+              <strong className="text-blue-950">{requiredParking} موقف داخل حدود الأرض</strong>
             </div>
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <span className="text-slate-500 block">نسبة الفناء والتهوية (الحد الأدنى 15%):</span>
+              <strong className="text-emerald-700">{courtyardPct}% ({courtyardArea} م² فناء مفتوح)</strong>
+            </div>
+          </div>
+
 
             <div className={`p-4 rounded-2xl border flex items-center gap-3 ${isSbcCompliant ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
             <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
