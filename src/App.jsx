@@ -207,12 +207,7 @@ export default function App() {
   }));
 
   
-  const estSkeletonTotal = Math.round((structureCost + Math.round(landArea * 1.15 * 68)) * 1.15);
-  const estDeluxeTotal = Math.round((structureCost + Math.round(totalBuiltArea * 780) + siteCost) * 1.15);
-  const estVipTotal = Math.round((structureCost + Math.round(totalBuiltArea * 1190) + siteCost) * 1.15);
-  const requiredParking = totalBuiltArea > 500 ? 2 : 1;
-  const courtyardArea = Math.max(0, landArea - actualGroundFootprint);
-  const courtyardPct = Math.round((courtyardArea / (landArea || 1)) * 100);
+
 
   const subTotal = finalBoqItems.reduce((acc, b) => acc + Math.round(b.qty * b.rate), 0);
   const vatAmount = Math.round(subTotal * 0.15);
@@ -223,6 +218,13 @@ export default function App() {
   const finishCost = finalBoqItems.filter((b) => b.cat.includes('التشطيبات') || b.cat.includes('الأبواب')).reduce((a, b) => a + Math.round(b.qty * b.rate), 0);
   const mepCost = finalBoqItems.filter((b) => b.cat.includes('الكهروميكانيكية')).reduce((a, b) => a + Math.round(b.qty * b.rate), 0);
   const siteCost = subTotal - structureCost - finishCost - mepCost;
+
+  const estSkeletonTotal = Math.round((structureCost + Math.round(landArea * 1.15 * 68)) * 1.15);
+  const estDeluxeTotal = Math.round((structureCost + Math.round(totalBuiltArea * 780) + siteCost) * 1.15);
+  const estVipTotal = Math.round((structureCost + Math.round(totalBuiltArea * 1190) + siteCost) * 1.15);
+  const requiredParking = totalBuiltArea > 500 ? 2 : 1;
+  const courtyardArea = Math.max(0, landArea - actualGroundFootprint);
+  const courtyardPct = Math.round((courtyardArea / (landArea || 1)) * 100);
   const applyDimensions = (w, d, st) => {
     const validW = Math.max(10, Number(w) || 18);
     const validD = Math.max(12, Number(d) || 25);
