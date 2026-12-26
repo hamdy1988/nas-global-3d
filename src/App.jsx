@@ -3,8 +3,8 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import DxfParser from 'dxf-parser';
 import {
-  Building2, Compass, CheckCircle2, Layers, Calculator,
-  Upload, Download, Sparkles, Phone, ShieldCheck, Globe, FileText, MapPin, MessageSquare, Award, Sliders
+  Building2, CheckCircle2, Layers, Calculator,
+  Upload, Download, Sparkles, ShieldCheck, Globe, FileText, MessageSquare, Award, Sliders
 } from 'lucide-react';
 import Viewer3D from './Viewer3D';
 
@@ -42,14 +42,13 @@ const TEMPLATES = {
 
 const TRANSLATIONS = {
   ar: {
-    tagline: 'للمقاولات العامة والتطوير الهندسي',
-    subtitle: 'حوّل مخطط الأوتوكاد إلى واقع افتراضي 3D واحسب مقايسة البناء التفصيلية في المملكة فوراً',
+    subtitle: 'حوّل مخطط الأوتوكاد أو الصورة إلى واقع افتراضي 3D واحسب مقايسة البناء التفصيلية في المملكة فوراً',
     consultBtn: 'ناقش مشروعك مع مهندسينا',
     badge: 'منصة ناس العالمية للبناء الذكي 3D',
     heroTitle: 'صمّم، تجوّل، واحسب تكلفة منزلك بدقة هندسية قبل أن تضع حجراً واحداً',
-    heroSub: 'ارفع مخططك المعماري (DXF أو PDF) أو اختر من النماذج السعودية الجاهزة لاستعراض المجسم ثلاثي الأبعاد والتجول بداخله وتقدير الكميات والأسعار حسب كود البناء السعودي.',
-    uploadTitle: 'ارفع مخطط الأوتوكاد أو PDF',
-    uploadHint: 'يدعم ملفات DXF و PDF لاستخراج الجدران والأبعاد تلقائياً',
+    heroSub: 'ارفع مخططك المعماري (DXF أو PDF أو صورة PNG/JPG) أو اختر من النماذج السعودية الجاهزة لاستعراض المجسم ثلاثي الأبعاد والتجول بداخله وتقدير الكميات والأسعار حسب كود البناء السعودي.',
+    uploadTitle: 'ارفع مخطط الأوتوكاد أو PDF أو صورة (PNG/JPG)',
+    uploadHint: 'يدعم DXF و PDF وصور المخططات لاستخراج الجدران والأبعاد تلقائياً',
     orTemplate: 'أو اختر نموذجاً سعودياً جاهزاً:',
     floorGround: 'الدور الأرضي',
     floorFirst: 'الدور الأول',
@@ -57,14 +56,13 @@ const TRANSLATIONS = {
     legalNote: '* تنويه هندسي: هذه المقايسة مخصصة للتقدير المالي والهندسي المبدئي وفق أسعار السوق السعودي، ولا تغني عن المخططات المعتمدة من مكتب استشاري مرخص.'
   },
   en: {
-    tagline: 'General Contracting & Engineering Development',
-    subtitle: 'Convert CAD blueprints to 3D walkthroughs and calculate Saudi BOQ instantly',
+    subtitle: 'Convert CAD blueprints or floorplan images to 3D walkthroughs and calculate Saudi BOQ instantly',
     consultBtn: 'Consult Our Engineers',
     badge: 'NAS Global Smart 3D BIM Platform',
     heroTitle: 'Design, Walk Through, and Estimate Your Villa Before Laying a Single Brick',
-    heroSub: 'Upload your architectural plan (DXF or PDF) or pick a Saudi villa preset to explore in 3D and generate a detailed SBC-compliant Bill of Quantities.',
-    uploadTitle: 'Upload CAD (DXF) or PDF Plan',
-    uploadHint: 'Automatically extracts walls and real dimensions',
+    heroSub: 'Upload your architectural plan (DXF, PDF, or PNG/JPG image) or pick a Saudi villa preset to explore in 3D and generate a detailed SBC-compliant Bill of Quantities.',
+    uploadTitle: 'Upload CAD (DXF), PDF, or Floorplan Image',
+    uploadHint: 'Supports DXF, PDF, and PNG/JPG images to extract walls and dimensions',
     orTemplate: 'Or choose a Saudi architectural preset:',
     floorGround: 'Ground Floor',
     floorFirst: 'First Floor',
@@ -77,6 +75,7 @@ export default function App() {
   const t = TRANSLATIONS[lang];
 
   const [fileName, setFileName] = useState('نموذج فيلا جاهز');
+  const [previewImg, setPreviewImg] = useState(null);
   const [activeTemplate, setActiveTemplate] = useState('modern');
   const [wallSegments, setWallSegments] = useState(TEMPLATES.modern.walls);
   const [isSkeletonMode, setIsSkeletonMode] = useState(false);
@@ -170,14 +169,16 @@ export default function App() {
     const tpl = TEMPLATES[key];
     setActiveTemplate(key);
     setFileName(tpl.name);
+    setPreviewImg(null);
     setWallSegments(tpl.walls);
     applyDimensions(tpl.w, tpl.d, streetWidth);
   };
 
-   const handleFileUpload = async (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
+    setPreviewImg(null);
     const lower = file.name.toLowerCase();
 
     let detectedW = null;
@@ -265,7 +266,8 @@ export default function App() {
         }
       };
       reader.readAsText(file);
-    } else if (lower.endsWith('.pdf')) {
+    }
+    else if (lower.endsWith('.pdf')) {
       let w = detectedW || 18, d = detectedD || 25;
       try {
         const buf = await file.arrayBuffer();
@@ -307,9 +309,93 @@ export default function App() {
         ]);
       }
       applyDimensions(w, d, streetWidth);
+    } else if (lower.match(/\.(png|jpg|jpeg|webp)$/)) {
+      const imgUrl = URL.createObjectURL(file);
+      setPreviewImg(imgUrl);
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 220;
+        const ratio = img.width / (img.height || 1);
+        const cw = ratio >= 1 ? maxDim : Math.round(maxDim * ratio);
+        const ch = ratio >= 1 ? Math.round(maxDim / ratio) : maxDim;
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const data = ctx.getImageData(0, 0, cw, ch).data;
+
+        const isWall = (x, y) => {
+          if (x < 0 || y < 0 || x >= cw || y >= ch) return false;
+          const idx = (y * cw + x) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          return data[idx + 3] > 128 && lum < 115;
+        };
+
+        const extracted = [];
+        let minX = cw, maxX = 0, minY = ch, maxY = 0;
+
+        for (let y = 2; y < ch - 2; y += 3) {
+          let startX = null;
+          for (let x = 2; x < cw - 2; x++) {
+            if (isWall(x, y)) {
+              if (startX === null) startX = x;
+            } else if (startX !== null) {
+              if (x - startX >= 10) {
+                extracted.push([startX, y, x, y]);
+                minX = Math.min(minX, startX); maxX = Math.max(maxX, x);
+                minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+              }
+              startX = null;
+            }
+          }
+        }
+
+        for (let x = 2; x < cw - 2; x += 3) {
+          let startY = null;
+          for (let y = 2; y < ch - 2; y++) {
+            if (isWall(x, y)) {
+              if (startY === null) startY = y;
+            } else if (startY !== null) {
+              if (y - startY >= 10) {
+                extracted.push([x, startY, x, y]);
+                minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+                minY = Math.min(minY, startY); maxY = Math.max(maxY, y);
+              }
+              startY = null;
+            }
+          }
+        }
+
+        if (extracted.length >= 6 && maxX > minX && maxY > minY) {
+          const spanX = maxX - minX;
+          const spanY = maxY - minY;
+          const sc = 22 / Math.max(spanX, spanY);
+          const midX = (minX + maxX) / 2;
+          const midY = (minY + maxY) / 2;
+
+          setWallSegments(
+            extracted
+              .map(([x1, y1, x2, y2]) => [(x1 - midX) * sc, (y1 - midY) * sc, (x2 - midX) * sc, (y2 - midY) * sc])
+              .slice(0, 650)
+          );
+
+          const calcW = detectedW || Math.max(12, Math.min(45, Math.round(18 * (spanX / Math.max(spanY, 1)))));
+          const calcD = detectedD || Math.max(15, Math.min(55, Math.round(25 * (spanY / Math.max(spanX, 1)))));
+          applyDimensions(calcW, calcD, streetWidth);
+        } else {
+          const w = detectedW || 18, d = detectedD || 25;
+          const hw = Math.min(11, w / 2), hd = Math.min(13, d / 2);
+          setWallSegments([
+            [-hw, -hd, hw, -hd], [hw, -hd, hw, hd], [hw, hd, -hw, hd], [-hw, hd, -hw, -hd],
+            [-hw, 0, hw * 0.3, 0], [0, -hd, 0, 0], [hw * 0.2, 0, hw * 0.2, hd]
+          ]);
+          applyDimensions(w, d, streetWidth);
+        }
+      };
+      img.src = imgUrl;
     }
   };
-
 
   const exportBOQtoCSV = () => {
     const officeHeader = [
@@ -394,7 +480,10 @@ export default function App() {
               <span className="text-sm font-extrabold text-blue-950">{t.uploadTitle}</span>
               <span className="text-xs text-slate-500 mt-1">{t.uploadHint}</span>
               <span className="mt-2 text-[11px] bg-white px-3 py-1 rounded-full border border-slate-200 font-bold text-emerald-700">الملف الحالي: {fileName}</span>
-              <input type="file" accept=".dxf,.pdf" onChange={handleFileUpload} className="hidden" />
+              {previewImg && (
+                <img src={previewImg} alt="Uploaded Plan" className="mt-3 max-h-28 rounded-xl border border-slate-200 shadow-sm object-contain bg-white p-1" />
+              )}
+              <input type="file" accept=".dxf,.pdf,.png,.jpg,.jpeg,.webp" onChange={handleFileUpload} className="hidden" />
             </label>
 
             <div>
@@ -484,7 +573,6 @@ export default function App() {
           />
           <p className="text-center text-xs text-slate-500">{t.legalNote}</p>
         </section>
-
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5 print:hidden">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -755,31 +843,31 @@ export default function App() {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">المدينة / النطاق المناخي:</span>
-                <strong className="text-blue-950">{city} (منطقة العزل الحراري SBC 602)</strong>
+                <strong className="text-blue-950 text-sm">{city} (منطقة العزل الحراري SBC 602)</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">أبعاد ومساحة قطعة الأرض:</span>
-                <strong className="text-blue-950">{landWidth}×{landDepth} م ({landArea} م²)</strong>
+                <strong className="text-blue-950 text-sm">{landWidth}×{landDepth} م ({landArea} م²)</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">الارتداد الأمامي المطلوب (خُمس الشارع):</span>
-                <strong className="text-emerald-700">{frontSetback} م (مطابق للاشتراطات)</strong>
+                <strong className="text-emerald-700 text-sm">{frontSetback} م (مطابق للاشتراطات)</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block">نسبة البناء للدور الأرضي (الحد الأقصى 60%):</span>
-                <strong className="text-emerald-700">{actualGroundFootprint} م² من أصل {maxGroundFootprint} م² مسموحة</strong>
+                <strong className="text-emerald-700 text-sm">{actualGroundFootprint} م² من أصل {maxGroundFootprint} م² مسموحة</strong>
               </div>
             </div>
 
             <div className={`p-4 rounded-2xl border flex items-center gap-3 ${isSbcCompliant ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
-              <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-7 h-7 text-emerald-600 shrink-0" />
               <div className="text-xs leading-relaxed">
                 <strong>النتيجة الهندسية:</strong> المخطط المعماري متوافق مبدئياً مع اشتراطات الارتدادات، نسبة البناء، ومتطلبات العزل الحراري بالبلوك البركاني المعزول والزجاج المزدوج حسب كود البناء السعودي السكني (SBC 1101).
               </div>
             </div>
 
-            <div className="flex justify-between items-center pt-2 print:hidden">
-              <span className="text-[11px] text-slate-500">المهندس الفاحص: {engineerName}</span>
+            <div className="flex justify-between items-center pt-2 border-t border-slate-100 print:hidden">
+              <span className="text-xs text-slate-500">المهندس الفاحص: <strong>{engineerName}</strong></span>
               <button onClick={() => window.print()} className="bg-blue-950 hover:bg-blue-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow">
                 <FileText className="w-4 h-4" /> طباعة الشهادة المعتمدة
               </button>
