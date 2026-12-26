@@ -158,6 +158,8 @@ function createProceduralCar(color = '#1e293b') {
   return car;
 }
 export default function Viewer3D({ wallSegments, finishLevel, floorType, wallColor, isSkeletonMode, activeFloor, onToggleMode }) {
+  const [aiStyle, setAiStyle] = useState('modern_saudi');
+  const [renderError, setRenderError] = useState('');
   const mountRef = useRef(null), cameraRef = useRef(null), controlsRef = useRef(null), rendererRef = useRef(null);
   const targetPosRef = useRef(null);
   const [walkMode, setWalkMode] = useState(false);
