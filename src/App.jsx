@@ -71,6 +71,8 @@ const TRANSLATIONS = {
   }
 };
 export default function App() {
+  const [clientName, setClientName] = useState('���� VIP');
+  const [copiedLink, setCopiedLink] = useState(false);
   const [lang, setLang] = useState('ar');
   const t = TRANSLATIONS[lang];
 
