@@ -518,8 +518,8 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     }
   };
 
-   const [aiStyle, setAiStyle] = useState('modern_saudi');
-  const [renderError, setRenderError] = useState('');
+  
+
     const moveStep = (dir) => {
     if (!cameraRef.current || !controlsRef.current) return;
     setFacadeView(false); setAutoTour(false); setWalkMode(true);
