@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { style, isExterior } = req.body;
+    const { image, style, isExterior } = req.body;
 
     const prompts = {
       modern_saudi: isExterior
@@ -21,32 +21,38 @@ export default async function handler(req, res) {
     const chosenPrompt = prompts[style] || prompts.modern_saudi;
     const encodedPrompt = encodeURIComponent(chosenPrompt);
     const seed = Math.floor(Math.random() * 999999);
-    const directUrl = 'https://image.' + 'pollinations.ai/prompt/' + encodedPrompt + `?width=1280&height=720&seed=${seed}&nologo=true&model=flux`;
+    const urlsToTry = [
+      'https://image.' + 'pollinations.ai/prompt/' + encodedPrompt + `?width=1280&height=720&seed=${seed}&nologo=true&model=turbo`,
+      'https://image.' + 'pollinations.ai/prompt/' + encodedPrompt + `?width=1024&height=576&seed=${seed + 1}&nologo=true`
+    ];
 
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const imgRes = await fetch(directUrl, {
-        signal: controller.signal,
-        headers: { 'User-Agent': 'Mozilla/5.0' }
-      });
-      clearTimeout(timeout);
-
-      if (imgRes.ok) {
-        const arrayBuffer = await imgRes.arrayBuffer();
-        const base64 = Buffer.from(arrayBuffer).toString('base64');
-        return res.status(200).json({
-          mode: 'free_ai',
-          renderedImage: `data:image/jpeg;base64,${base64}`
+    for (const url of urlsToTry) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 9000);
+        const imgRes = await fetch(url, {
+          signal: controller.signal,
+          headers: { 'User-Agent': 'Mozilla/5.0' }
         });
-      }
-    } catch (_) {
-      // Fallback to direct client-side URL if server fetch times out
+        clearTimeout(timeout);
+
+        if (imgRes.ok) {
+          const arrayBuffer = await imgRes.arrayBuffer();
+          if (arrayBuffer.byteLength > 45000) {
+            const base64 = Buffer.from(arrayBuffer).toString('base64');
+            return res.status(200).json({
+              mode: 'free_ai',
+              renderedImage: `data:image/jpeg;base64,${base64}`
+            });
+          }
+        }
+      } catch (_) {}
     }
 
     return res.status(200).json({
-      mode: 'direct_ai',
-      renderedImage: directUrl
+      mode: 'cad_hd',
+      message: 'سيرفر التوليد المجاني مزدحم حالياً، تم تصدير لقطة المجسم الهندسي فائقة الوضوح مباشرة',
+      renderedImage: image
     });
   } catch (err) {
     return res.status(500).json({ error: err.message });
