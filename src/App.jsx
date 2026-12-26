@@ -552,7 +552,7 @@ export default function App() {
               <span className="text-xs text-slate-500 mt-0.5">{t.uploadHint}</span>
               <span className="mt-2 text-[11px] bg-white px-3 py-1 rounded-full border border-slate-200 font-bold text-emerald-700">الملف الحالي: {fileName}</span>
 
-              <div className="mt-3 w-full bg-slate-900 border border-blue-400/40 rounded-2xl p-3 space-y-2" onClick={(e) => e.preventDefault()}>
+              <div className="w-full bg-slate-900 border border-blue-400/40 rounded-2xl p-3 space-y-2" >
                 <div className="flex flex-wrap justify-between items-center gap-1.5 text-[11px]">
                   <span className="font-bold text-sky-300">معايرة المقياس وتوزيع الغرف (2D CAD)</span>
                   <div className="flex gap-1.5">
