@@ -186,7 +186,7 @@ export default function App() {
     let detectedW = null;
     let detectedD = null;
     const nameDim = lower.match(/(\d{2}(?:\.\d+)?)\s*[xX×*]\s*(\d{2}(?:\.\d+)?)/);
-    const nameArea = lower.match(/(\d{3,4})\s*(?:sqm|m2|م)/);
+    const nameArea = lower.match(/(\d{3,4})\s*(?:sqm|m2|m|م)/);
     if (nameDim) {
       detectedW = Math.round(Number(nameDim[1]));
       detectedD = Math.round(Number(nameDim[2]));
@@ -871,6 +871,59 @@ export default function App() {
                   <div className="text-[10px] text-emerald-700 font-bold">ختم المكتب الاستشاري المعتمد</div>
                 </div>
               </div>
+              <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
+                <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+                  <h3 className="text-base font-extrabold text-blue-950 flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600" /> الجدول الزمني للتنفيذ والدفعات التعاقدية ({finishLevel === 'skeleton' ? '6 أشهر' : '12 شهراً'})
+                  </h3>
+                  <span className="text-[11px] font-bold bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full">وفق نظام المقاولات السعودي</span>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="text-xs font-extrabold text-slate-700">مراحل التنفيذ الزمنية (Gantt Schedule):</div>
+                  {[
+                    { phase: '1. الحفر والأساسات والرقاب والميدات', duration: 'الشهر 1 – 2', width: 'w-1/4', offset: 'mr-0', color: 'bg-blue-900' },
+                    { phase: '2. الهيكل الإنشائي والأعمدة والأسقف (العظم)', duration: 'الشهر 3 – 5', width: 'w-1/3', offset: 'mr-[18%]', color: 'bg-blue-700' },
+                    { phase: '3. المباني بالبلوك المعزول والتأسيسات (كهرباء/سباكة)', duration: 'الشهر 6 – 7', width: 'w-1/4', offset: 'mr-[42%]', color: 'bg-amber-600' },
+                    ...(finishLevel !== 'skeleton' ? [
+                      { phase: '4. اللياسة والعزل المائي والحراري والجبس والبلاط', duration: 'الشهر 8 – 10', width: 'w-1/3', offset: 'mr-[55%]', color: 'bg-emerald-600' },
+                      { phase: '5. الدهانات والأبواب والنوافذ واختبار الأنظمة والتسليم', duration: 'الشهر 11 – 12', width: 'w-1/4', offset: 'mr-[75%]', color: 'bg-emerald-800' }
+                    ] : [])
+                  ].map((g, idx) => (
+                    <div key={idx} className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-1.5">
+                      <div className="flex justify-between text-[11px] font-bold">
+                        <span className="text-slate-800">{g.phase}</span>
+                        <span className="text-blue-900">{g.duration}</span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden flex">
+                        <div className={`h-full rounded-full ${g.color} ${g.width} ${g.offset}`} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2 pt-2">
+                  <div className="text-xs font-extrabold text-slate-700">جدول الدفعات المالية المرتبط بالإنجاز (شامل الضريبة):</div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                    {[
+                      { title: 'الدفعة الأولى (توقيع العقد والحفر)', pct: 0.20, label: '20%' },
+                      { title: 'الدفعة الثانية (صب سقف الدور الأرضي)', pct: 0.25, label: '25%' },
+                      { title: 'الدفعة الثالثة (إنهاء العظم والبلوك المعزول)', pct: 0.25, label: '25%' },
+                      { title: 'الدفعة الرابعة (إنهاء اللياسة والبلاط والتأسيسات)', pct: 0.20, label: '20%' },
+                      { title: 'الدفعة الخامسة (التشطيب النهائي والتسليم)', pct: 0.10, label: '10%' }
+                    ].map((pay, idx) => (
+                      <div key={idx} className="flex justify-between items-center bg-blue-50/60 border border-blue-100 px-3 py-2 rounded-xl">
+                        <div>
+                          <span className="font-bold text-slate-800 block">{pay.title}</span>
+                          <span className="text-[10px] text-blue-800 font-bold">النسبة: {pay.label}</span>
+                        </div>
+                        <span className="font-black text-blue-950">{Math.round(finalTotalWithVat * pay.pct).toLocaleString()} ر.س</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
         </section>
