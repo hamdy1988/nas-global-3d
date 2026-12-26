@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import DxfParser from 'dxf-parser';
@@ -112,6 +112,9 @@ export default function App() {
   const [hasBasement, setHasBasement] = useState(false);
   const [hasPool, setHasPool] = useState(true);
   const [hasElevator, setHasElevator] = useState(false);
+  const [officeName, setOfficeName] = useState('مكتب ناس العالمية للاستشارات الهندسية');
+  const [officeLicense, setOfficeLicense] = useState('SCE-2026-88410');
+  const [engineerName, setEngineerName] = useState('م. استشاري معتمد');
 
   const cityFactors = { 'الخبر والدمام': 1.0, 'الرياض': 1.02, 'جدة': 1.05, 'مكة والمدينة': 1.04 };
   const cf = cityFactors[city] || 1.0;
@@ -608,6 +611,53 @@ export default function App() {
             </div>
           </div>
         </div>
+        <section className="bg-gradient-to-br from-blue-950 via-slate-900 to-blue-950 text-white rounded-3xl p-6 md:p-8 shadow-lg print:hidden">
+          <div className="text-center max-w-2xl mx-auto mb-6">
+            <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold px-3 py-1 rounded-full">حلول B2B للمكاتب الاستشارية والمقاولين</span>
+            <h3 className="text-2xl font-black mt-2">باقات اشتراك المكاتب الهندسية وشركات المقاولات</h3>
+            <p className="text-xs text-slate-300 mt-1">اختصر ساعات النمذجة والتسعير والتدقيق إلى دقائق وقدم لعملائك تجربة 3D وتقارير معتمدة باسم مكتبك</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-right">
+            <div className="bg-white/10 border border-white/15 rounded-2xl p-5 flex flex-col justify-between">
+              <div>
+                <div className="text-xs font-bold text-sky-300">باقة المهندس المستقل</div>
+                <div className="text-3xl font-black mt-1">299 <span className="text-xs font-normal text-slate-300">ر.س / شهريا</span></div>
+                <ul className="mt-4 space-y-2 text-xs text-slate-200">
+                  <li>✓ تحويل غير محدود لملفات الأوتوكاد DXF و PDF</li>
+                  <li>✓ عارض 3D وتجول داخلي 4K لعرضه للعملاء</li>
+                  <li>✓ حصر كميات وتسعير آلي محدث بالسوق السعودي</li>
+                </ul>
+              </div>
+              <a href="https://wa.me" target="_blank" rel="noreferrer" className="mt-5 block text-center bg-white/15 hover:bg-white/25 text-white font-bold py-2.5 rounded-xl text-xs transition">اشترك الآن</a>
+            </div>
+            <div className="bg-emerald-600/25 border-2 border-emerald-400 rounded-2xl p-5 flex flex-col justify-between relative">
+              <span className="absolute -top-3 left-4 bg-emerald-500 text-white text-[10px] font-black px-3 py-0.5 rounded-full">الأكثر طلبا للمكاتب</span>
+              <div>
+                <div className="text-xs font-bold text-emerald-300">باقة المكتب الهندسي المعتمد</div>
+                <div className="text-3xl font-black mt-1">799 <span className="text-xs font-normal text-slate-200">ر.س / شهريا</span></div>
+                <ul className="mt-4 space-y-2 text-xs text-white">
+                  <li>✓ كل مزايا باقة المهندس + 5 مقاعد للمهندسين</li>
+                  <li>✓ مدقق الكود السعودي SBC 1101/602 واشتراطات بلدي</li>
+                  <li>✓ طباعة وتصدير التقارير والمقايسات بشعار وختم المكتب</li>
+                  <li>✓ روابط معاينة 3D خاصة لمشاركتها مع عملاء المكتب</li>
+                </ul>
+              </div>
+              <a href="https://wa.me" target="_blank" rel="noreferrer" className="mt-5 block text-center bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-xs transition shadow">ابدأ اشتراك مكتبك الآن</a>
+            </div>
+            <div className="bg-white/10 border border-white/15 rounded-2xl p-5 flex flex-col justify-between">
+              <div>
+                <div className="text-xs font-bold text-amber-300">باقة شركات المقاولات والمطورين</div>
+                <div className="text-3xl font-black mt-1">1,999 <span className="text-xs font-normal text-slate-300">ر.س / شهريا</span></div>
+                <ul className="mt-4 space-y-2 text-xs text-slate-200">
+                  <li>✓ تخصيص قائمة أسعار المواد والمصنعيات الخاصة بشركتك</li>
+                  <li>✓ عدد غير محدود من المهندسين والمشاريع</li>
+                  <li>✓ دعم فني وهندسي مباشر وتدريب فريق العمل</li>
+                </ul>
+              </div>
+              <a href="https://wa.me" target="_blank" rel="noreferrer" className="mt-5 block text-center bg-white/15 hover:bg-white/25 text-white font-bold py-2.5 rounded-xl text-xs transition">تواصل للمبيعات المؤسسية</a>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="bg-blue-950 text-slate-300 text-xs py-6 px-4 mt-12 print:hidden">
@@ -625,3 +675,7 @@ export default function App() {
     </div>
   );
 }
+
+
+
+
