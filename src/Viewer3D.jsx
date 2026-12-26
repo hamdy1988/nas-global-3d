@@ -496,18 +496,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       renderer.dispose();
     };
   }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, autoTour, nightMode, facadeView]);
-    const moveStep = (dir) => {
-    if (!cameraRef.current || !controlsRef.current) return;
-    setFacadeView(false); setAutoTour(false); setWalkMode(true);
-    const forward = new THREE.Vector3();
-    cameraRef.current.getWorldDirection(forward); forward.y = 0; forward.normalize();
-    const right = new THREE.Vector3().crossVectors(forward, cameraRef.current.up).normalize();
-    const step = 1.2;
-    if (dir === 'fwd') { cameraRef.current.position.addScaledVector(forward, step); controlsRef.current.target.addScaledVector(forward, step); }
-    if (dir === 'back') { cameraRef.current.position.addScaledVector(forward, -step); controlsRef.current.target.addScaledVector(forward, -step); }
-    if (dir === 'right') { cameraRef.current.position.addScaledVector(right, step); controlsRef.current.target.addScaledVector(right, step); }
-    if (dir === 'left') { cameraRef.current.position.addScaledVector(right, -step); controlsRef.current.target.addScaledVector(right, -step); }
-  };
+    
 
 
   const jumpToRoom = (rx, rz, tx, tz) => {
