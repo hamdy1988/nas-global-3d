@@ -675,3 +675,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         <button onClick={() => moveStep('right')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="خطوة يمين">▶</button>
         <button onClick={() => moveStep('turnR')} className="w-8 h-8 rounded-lg bg-indigo-100 hover:bg-indigo-700 hover:text-white text-indigo-900 font-bold text-sm transition" title="التفاف يمين">↻</button>
       </div>
+          </div>
+  );
+}
+
