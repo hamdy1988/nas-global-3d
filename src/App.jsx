@@ -174,11 +174,24 @@ export default function App() {
     applyDimensions(tpl.w, tpl.d, streetWidth);
   };
 
-  const handleFileUpload = async (e) => {
+   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
     const lower = file.name.toLowerCase();
+
+    let detectedW = null;
+    let detectedD = null;
+    const nameDim = lower.match(/(\d{2}(?:\.\d+)?)\s*[xX×*]\s*(\d{2}(?:\.\d+)?)/);
+    const nameArea = lower.match(/(\d{3,4})\s*(?:sqm|m2|م)/);
+    if (nameDim) {
+      detectedW = Math.round(Number(nameDim[1]));
+      detectedD = Math.round(Number(nameDim[2]));
+    } else if (nameArea) {
+      const a = Number(nameArea[1]);
+      detectedW = Math.round(Math.sqrt(a * 0.75));
+      detectedD = Math.round(a / detectedW);
+    }
 
     if (lower.endsWith('.dxf')) {
       const reader = new FileReader();
@@ -187,9 +200,13 @@ export default function App() {
           const parser = new DxfParser();
           const dxf = parser.parseSync(event.target.result);
           const rawLines = [];
+          const dxfTexts = [];
+
           const collect = (ents, ox = 0, oy = 0, sx = 1, sy = 1) => {
             (ents || []).forEach((ent) => {
-              if (ent.type === 'LINE' && ent.vertices?.length >= 2) {
+              if ((ent.type === 'TEXT' || ent.type === 'MTEXT') && ent.text) {
+                dxfTexts.push(ent.text);
+              } else if (ent.type === 'LINE' && ent.vertices?.length >= 2) {
                 rawLines.push([ent.vertices[0].x * sx + ox, ent.vertices[0].y * sy + oy, ent.vertices[1].x * sx + ox, ent.vertices[1].y * sy + oy]);
               } else if ((ent.type === 'LWPOLYLINE' || ent.type === 'POLYLINE') && ent.vertices?.length >= 2) {
                 for (let i = 0; i < ent.vertices.length - 1; i++) {
@@ -203,26 +220,45 @@ export default function App() {
           };
           collect(dxf.entities);
 
+          const fullDxfText = dxfTexts.join(' ');
+          const txtDim = fullDxfText.match(/(\d{2}(?:\.\d+)?)\s*[xX×*]\s*(\d{2}(?:\.\d+)?)/);
+          const txtArea = fullDxfText.match(/(?:مساحة|area|المساحة)[^\d]{0,15}(\d{3,4})/i) || fullDxfText.match(/(\d{3,4})\s*(?:م2|م²|متر|sqm|m2)/i);
+
+          if (!detectedW && txtDim) {
+            detectedW = Math.round(Number(txtDim[1]));
+            detectedD = Math.round(Number(txtDim[2]));
+          } else if (!detectedW && txtArea) {
+            const a = Number(txtArea[1]);
+            detectedW = Math.round(Math.sqrt(a * 0.75));
+            detectedD = Math.round(a / detectedW);
+          }
+
           if (rawLines.length > 0) {
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-            rawLines.forEach(([x1, y1, x2, y2]) => {
-              minX = Math.min(minX, x1, x2); minY = Math.min(minY, y1, y2);
-              maxX = Math.max(maxX, x1, x2); maxY = Math.max(maxY, y1, y2);
-            });
-            const rawW = Math.max(1, maxX - minX), rawD = Math.max(1, maxY - minY);
+            const xs = rawLines.flatMap(([x1, , x2]) => [x1, x2]).sort((a, b) => a - b);
+            const ys = rawLines.flatMap(([, y1, , y2]) => [y1, y2]).sort((a, b) => a - b);
+            const p05 = Math.floor(xs.length * 0.05);
+            const p95 = Math.floor(xs.length * 0.95);
+            const coreMinX = xs[p05], coreMaxX = xs[p95];
+            const coreMinY = ys[p05], coreMaxY = ys[p95];
+            const rawW = Math.max(1, coreMaxX - coreMinX);
+            const rawD = Math.max(1, coreMaxY - coreMinY);
+
             const unit = Math.max(rawW, rawD) > 2000 ? 0.001 : (Math.max(rawW, rawD) > 200 ? 0.01 : 1);
-            const realW = Math.max(10, Math.min(80, Math.round(rawW * unit)));
-            const realD = Math.max(12, Math.min(100, Math.round(rawD * unit)));
+            const calcW = Math.max(10, Math.min(60, Math.round(rawW * unit)));
+            const calcD = Math.max(12, Math.min(75, Math.round(rawD * unit)));
+
             const scale = 22 / (Math.max(rawW, rawD) || 1);
-            const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+            const cx = (coreMinX + coreMaxX) / 2, cy = (coreMinY + coreMaxY) / 2;
             const normalized = rawLines
+              .filter(([x1, y1, x2, y2]) => x1 >= coreMinX && x1 <= coreMaxX && y1 >= coreMinY && y1 <= coreMaxY && x2 >= coreMinX && x2 <= coreMaxX && y2 >= coreMinY && y2 <= coreMaxY)
               .map(([x1, y1, x2, y2]) => [(x1 - cx) * scale, (y1 - cy) * scale, (x2 - cx) * scale, (y2 - cy) * scale])
               .filter(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) > 0.2)
               .slice(0, 800);
-            if (normalized.length > 0) {
-              setWallSegments(normalized);
-              applyDimensions(realW, realD, streetWidth);
-            }
+
+            if (normalized.length > 0) setWallSegments(normalized);
+            applyDimensions(detectedW || calcW, detectedD || calcD, streetWidth);
+          } else if (detectedW && detectedD) {
+            applyDimensions(detectedW, detectedD, streetWidth);
           }
         } catch (err) {
           alert('خطأ في قراءة ملف DXF: ' + err.message);
@@ -230,21 +266,16 @@ export default function App() {
       };
       reader.readAsText(file);
     } else if (lower.endsWith('.pdf')) {
-      let w = 20, d = 25;
-      const nameDim = lower.match(/(\d{2})\s*[xX×*]\s*(\d{2})/);
-      const nameArea = lower.match(/(\d{3,4})\s*(?:sqm|m2|م)/);
-      if (nameDim) { w = Number(nameDim[1]); d = Number(nameDim[2]); }
-      else if (nameArea) { const a = Number(nameArea[1]); w = Math.round(Math.sqrt(a * 0.8)); d = Math.round(a / w); }
-
+      let w = detectedW || 18, d = detectedD || 25;
       try {
         const buf = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
         const page = await pdf.getPage(1);
         const txt = (await page.getTextContent()).items.map((i) => i.str).join(' ');
         const dim = txt.match(/(\d{2}(?:\.\d+)?)\s*[xX×*]\s*(\d{2}(?:\.\d+)?)/);
-        const area = txt.match(/(\d{3,4})\s*(?:م2|م²|متر|sqm|m2)/i);
-        if (dim) { w = Math.round(Number(dim[1])); d = Math.round(Number(dim[2])); }
-        else if (area) { const a = Number(area[1]); w = Math.round(Math.sqrt(a * 0.8)); d = Math.round(a / w); }
+        const area = txt.match(/(?:مساحة|area|المساحة)[^\d]{0,15}(\d{3,4})/i) || txt.match(/(\d{3,4})\s*(?:م2|م²|متر|sqm|m2)/i);
+        if (!detectedW && dim) { w = Math.round(Number(dim[1])); d = Math.round(Number(dim[2])); }
+        else if (!detectedW && area) { const a = Number(area[1]); w = Math.round(Math.sqrt(a * 0.75)); d = Math.round(a / w); }
 
         const ops = await page.getOperatorList();
         const lines = [];
@@ -278,6 +309,7 @@ export default function App() {
       applyDimensions(w, d, streetWidth);
     }
   };
+
 
   const exportBOQtoCSV = () => {
     const officeHeader = [
