@@ -551,6 +551,9 @@ export default function App() {
               <span className="text-sm font-extrabold text-blue-950">{t.uploadTitle}</span>
               <span className="text-xs text-slate-500 mt-0.5">{t.uploadHint}</span>
               <span className="mt-2 text-[11px] bg-white px-3 py-1 rounded-full border border-slate-200 font-bold text-emerald-700">الملف الحالي: {fileName}</span>
+              
+              <input type="file" accept=".dxf,.pdf,.png,.jpg,.jpeg,.webp" onChange={handleFileUpload} className="hidden" />
+            </label>
 
               <div className="w-full bg-slate-900 border border-blue-400/40 rounded-2xl p-3 space-y-2" >
                 <div className="flex flex-wrap justify-between items-center gap-1.5 text-[11px]">
@@ -652,9 +655,7 @@ export default function App() {
                 </svg>
               </div>
 
-              <input type="file" accept=".dxf,.pdf,.png,.jpg,.jpeg,.webp" onChange={handleFileUpload} className="hidden" />
-            </label>
-
+             
             <div>
               <div className="text-xs font-bold text-slate-600 mb-2">{t.orTemplate}</div>
               <div className="grid grid-cols-1 gap-1.5">
