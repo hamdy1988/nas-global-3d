@@ -545,7 +545,8 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button onClick={copyClientShareLink} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow transition">{copiedLink ? '? �� ��� ���� ������!' : '?? ���� ��� ������'}</button>
+            <button onClick={copyClientShareLink} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow transition">{copiedLink ? '✓ تم نسخ الرابط' : '🔗 رابط عرض للعميل'}
+</button>
             <button onClick={() => setShowSbcCert(true)} className="bg-blue-950 hover:bg-blue-900 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition">
               <Award className="w-4 h-4 text-amber-400" /> شهادة الكود السعودي SBC
             </button>
