@@ -516,21 +516,48 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     }
   };
 
-  const captureStudioRender = () => {
+   const [aiStyle, setAiStyle] = useState('modern_saudi');
+  const [renderError, setRenderError] = useState('');
+
+  const captureStudioRender = async (useAI = true) => {
     if (!rendererRef.current || !mountRef.current) return;
     setIsRendering(true);
+    setRenderError('');
     const renderer = rendererRef.current, container = mountRef.current;
     const origW = container.clientWidth, origH = container.clientHeight;
-    const maxTex = renderer.capabilities.maxTextureSize || 4096;
-    const targetW = Math.min(3840, maxTex);
+    const targetW = useAI ? 1280 : Math.min(3840, renderer.capabilities.maxTextureSize || 4096);
     const targetH = Math.round(targetW * (9 / 16));
-    setTimeout(() => {
-      renderer.setSize(targetW, targetH, false);
-      const dataUrl = renderer.domElement.toDataURL('image/png', 1.0);
-      setStudioImg(dataUrl);
-      renderer.setSize(origW, origH, false);
+
+    renderer.setSize(targetW, targetH, false);
+    const rawSnapshot = renderer.domElement.toDataURL('image/jpeg', 0.92);
+    renderer.setSize(origW, origH, false);
+
+    if (!useAI) {
+      setStudioImg(rawSnapshot);
       setIsRendering(false);
-    }, 100);
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/render', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image: rawSnapshot,
+          style: aiStyle,
+          isExterior: facadeView && !walkMode
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'تعذر الاتصال بمحرك الرندر السحابي');
+      setStudioImg(data.renderedImage || rawSnapshot);
+      if (data.message) setRenderError(data.message);
+    } catch (err) {
+      setStudioImg(rawSnapshot);
+      setRenderError(err.message);
+    } finally {
+      setIsRendering(false);
+    }
   };
 
   return (
@@ -546,9 +573,17 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           <button onClick={() => jumpToRoom(2.5, 4.0, 4.8, 5.8)} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-700">النوم</button>
           <button onClick={() => { setMeasureMode(!measureMode); setMeasuredDist(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${measureMode ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>📏 {measureMode ? 'إيقاف' : 'ليزر'}</button>
         </div>
-        <div className="flex flex-wrap gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
+        <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
           <button onClick={() => { setIsFull(!isFull); setTimeout(() => window.dispatchEvent(new Event('resize')), 80); }} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-950 text-white hover:bg-blue-900 transition">{isFull ? '✕' : '⛶'}</button>
-          <button onClick={captureStudioRender} disabled={isRendering} className="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow hover:opacity-95 transition">{isRendering ? '⏳ جاري الرندر...' : '✨ لقطة 4K فائقة الوضوح'}</button>
+          <select value={aiStyle} onChange={(e) => setAiStyle(e.target.value)} className="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 outline-none">
+            <option value="modern_saudi">طراز مودرن سعودي</option>
+            <option value="neoclassic">طراز نيوكلاسيك</option>
+            <option value="minimalist">طراز مينيمال</option>
+          </select>
+          <button onClick={() => captureStudioRender(true)} disabled={isRendering} className="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow hover:opacity-95 transition">
+            {isRendering ? '⏳ جاري التوليد الواقعي...' : '✨ تصوير سينمائي واقعي 8K'}
+          </button>
+          <button onClick={() => captureStudioRender(false)} disabled={isRendering} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition">📸 4K</button>
           <button onClick={() => setNightMode(!nightMode)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${nightMode ? 'bg-indigo-900 text-amber-300' : 'bg-amber-100 text-amber-900'}`}>{nightMode ? '☀️' : '🌙'}</button>
           <button onClick={() => onToggleMode(true)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${isSkeletonMode ? 'bg-slate-800 text-white' : 'text-slate-600'}`}>العظم</button>
           <button onClick={() => onToggleMode(false)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${!isSkeletonMode ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>التشطيب</button>
@@ -560,18 +595,23 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-5xl w-full overflow-hidden shadow-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="bg-amber-500 text-slate-950 text-xs font-black px-2.5 py-0.5 rounded-full">ULTRA HD 4K</span>
-                <h3 className="text-white font-bold text-sm">استوديو الرندر المعماري - منصة ناس العالمية</h3>
+                <span className="bg-amber-500 text-slate-950 text-xs font-black px-2.5 py-0.5 rounded-full">AI PHOTOREALISTIC 8K</span>
+                <h3 className="text-white font-bold text-sm">استوديو الرندر السينمائي الواقعي - منصة ناس العالمية</h3>
               </div>
               <button onClick={() => setStudioImg(null)} className="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✕ إغلاق</button>
             </div>
+            {renderError && (
+              <div className="bg-amber-500/20 border-b border-amber-500/40 px-6 py-2 text-amber-300 text-xs font-bold">
+                ⚠️ تنبيه: {renderError}
+              </div>
+            )}
             <div className="p-4 bg-black flex justify-center">
-              <img src={studioImg} alt="4K Render" className="max-h-[68vh] w-auto rounded-xl object-contain" />
+              <img src={studioImg} alt="AI 8K Render" className="max-h-[66vh] w-auto rounded-xl object-contain" />
             </div>
             <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex flex-wrap justify-between items-center gap-3">
-              <span className="text-xs text-slate-400">لقطة معمارية فائقة الدقة (4K UHD) جاهزة للعرض على العميل</span>
-              <a href={studioImg} download="NAS_GLOBAL_4K_Render.png" className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs transition shadow-lg">
-                ⬇️ تحميل الصورة بجودة 4K الكاملة
+              <span className="text-xs text-slate-400">معالجة معمارية واقعية (V-Ray / Lumion AI Engine)</span>
+              <a href={studioImg} download="NAS_GLOBAL_AI_8K_Render.png" target="_blank" rel="noreferrer" className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs transition shadow-lg">
+                ⬇️ تحميل الصورة الواقعية الكاملة
               </a>
             </div>
           </div>
@@ -584,7 +624,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
         </div>
       )}
       <div className="absolute bottom-3 right-4 bg-blue-950/85 text-white text-xs px-3.5 py-2 rounded-xl backdrop-blur">
-        {autoTour ? '🎬 جولة تصوير سينمائية جارية...' : walkMode ? '🚶 وضع التجول الداخلي: استخدم WASD للمشي أو انقر مرتين على أي أرضية' : 'استخدم الماوس للتدوير 360° • أو اختر الواجهة المودرن / التجول الداخلي'}
+        {autoTour ? '🎬 جولة تصوير سينمائية جارية...' : walkMode ? '🚶 وضع التجول الداخلي: استخدم WASD للمشي أو انقر مرتين على أي أرضية' : 'اختر الطراز المعماري واضغط "✨ تصوير سينمائي واقعي 8K" لتحويل المجسم إلى صورة فوتوغرافية حقيقية'}
       </div>
     </div>
   );
