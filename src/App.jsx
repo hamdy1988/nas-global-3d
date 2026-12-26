@@ -981,27 +981,27 @@ export default function App() {
                 <table className="w-full text-xs text-right border-collapse">
                   <thead>
                     <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
-                      <th className="p-3 font-bold">المرحلة والبند الهندسي</th>
-                      <th className="p-3 font-bold text-center">الوحدة</th>
-                      <th className="p-3 font-bold text-center">الكمية (قابلة للتعديل)</th>
-                      <th className="p-3 font-bold text-center">سعر الوحدة (ر.س)</th>
-                      <th className="p-3 font-bold text-left">الإجمالي (ر.س)</th>
+                      <th className="p-2 font-bold">المرحلة والبند الهندسي</th>
+                      <th className="p-2 font-bold text-center">الوحدة</th>
+                      <th className="p-2 font-bold text-center">الكمية (قابلة للتعديل)</th>
+                      <th className="p-2 font-bold text-center">سعر الوحدة (ر.س)</th>
+                      <th className="p-2 font-bold text-left">الإجمالي (ر.س)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {finalBoqItems.map((b, i) => (
                       <tr key={i} className="hover:bg-slate-50">
-                        <td className="p-3">
+                        <td className='p-2">
                           <div className="font-bold text-slate-800">{b.item}</div>
                           <div className="text-[10px] text-slate-400">{b.cat}</div>
                         </td>
-                        <td className="p-3 text-center font-medium text-slate-600">{b.unit}</td>
+                        <td className='p-2 text-center font-medium text-slate-600">{b.unit}</td>
                         <td className="p-2 text-center">
                           <input
                             type="number"
                             value={b.qty}
                             onChange={(e) => setCustomOverrides((prev) => ({ ...prev, [i]: { ...prev[i], qty: Number(e.target.value) || 0 } }))}
-                            className="w-20 p-1 text-center font-bold text-blue-950 bg-blue-50/70 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-600"
+                            className="w-16 p-1 text-xs text-center font-bold text-blue-950 bg-blue-50/70 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-600"
                           />
                         </td>
                         <td className="p-2 text-center">
@@ -1009,23 +1009,23 @@ export default function App() {
                             type="number"
                             value={b.rate}
                             onChange={(e) => setCustomOverrides((prev) => ({ ...prev, [i]: { ...prev[i], rate: Number(e.target.value) || 0 } }))}
-                            className="w-20 p-1 text-center font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                            className="w-16 p-1 text-xs text-center font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                           />
                         </td>
-                        <td className="p-3 text-left font-extrabold text-slate-900">{Math.round(b.qty * b.rate).toLocaleString()}</td>
+                        <td className='p-2 text-left font-extrabold text-slate-900">{Math.round(b.qty * b.rate).toLocaleString()}</td>
                       </tr>
                     ))}
                     <tr className="bg-slate-100 font-extrabold">
                       <td colSpan="4" className="p-3 text-slate-800">الإجمالي قبل ضريبة القيمة المضافة</td>
-                      <td className="p-3 text-left text-blue-950">{subTotal.toLocaleString()} ر.س</td>
+                      <td className='p-2 text-left text-blue-950">{subTotal.toLocaleString()} ر.س</td>
                     </tr>
                     <tr className="bg-amber-50 font-extrabold">
                       <td colSpan="4" className="p-3 text-amber-900">ضريبة القيمة المضافة (15% VAT)</td>
-                      <td className="p-3 text-left text-amber-800">{vatAmount.toLocaleString()} ر.س</td>
+                      <td className='p-2 text-left text-amber-800">{vatAmount.toLocaleString()} ر.س</td>
                     </tr>
                     <tr className="bg-blue-950 text-white font-black text-sm">
                       <td colSpan="4" className="p-3.5 rounded-br-xl">الإجمالي النهائي شامل الضريبة</td>
-                      <td className="p-3.5 text-left text-emerald-400 rounded-bl-xl">{finalTotalWithVat.toLocaleString()} ر.س</td>
+                      <td className='p-2.5 text-left text-emerald-400 rounded-bl-xl">{finalTotalWithVat.toLocaleString()} ر.س</td>
                     </tr>
                   </tbody>
                 </table>
