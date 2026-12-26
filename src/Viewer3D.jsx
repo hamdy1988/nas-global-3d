@@ -496,6 +496,19 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       renderer.dispose();
     };
   }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, autoTour, nightMode, facadeView]);
+    const moveStep = (dir) => {
+    if (!cameraRef.current || !controlsRef.current) return;
+    setFacadeView(false); setAutoTour(false); setWalkMode(true);
+    const forward = new THREE.Vector3();
+    cameraRef.current.getWorldDirection(forward); forward.y = 0; forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, cameraRef.current.up).normalize();
+    const step = 1.2;
+    if (dir === 'fwd') { cameraRef.current.position.addScaledVector(forward, step); controlsRef.current.target.addScaledVector(forward, step); }
+    if (dir === 'back') { cameraRef.current.position.addScaledVector(forward, -step); controlsRef.current.target.addScaledVector(forward, -step); }
+    if (dir === 'right') { cameraRef.current.position.addScaledVector(right, step); controlsRef.current.target.addScaledVector(right, step); }
+    if (dir === 'left') { cameraRef.current.position.addScaledVector(right, -step); controlsRef.current.target.addScaledVector(right, -step); }
+  };
+
 
   const jumpToRoom = (rx, rz, tx, tz) => {
     setFacadeView(false); setAutoTour(false); setWalkMode(true); targetPosRef.current = null;
@@ -531,19 +544,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
     if (dir === 'left') { cameraRef.current.position.addScaledVector(right, -step); controlsRef.current.target.addScaledVector(right, -step); }
   };
 
-    const moveStep = (dir) => {
-    if (!cameraRef.current || !controlsRef.current) return;
-    setFacadeView(false); setAutoTour(false); setWalkMode(true);
-    const forward = new THREE.Vector3();
-    cameraRef.current.getWorldDirection(forward); forward.y = 0; forward.normalize();
-    const right = new THREE.Vector3().crossVectors(forward, cameraRef.current.up).normalize();
-    const step = 1.2;
-    if (dir === 'fwd') { cameraRef.current.position.addScaledVector(forward, step); controlsRef.current.target.addScaledVector(forward, step); }
-    if (dir === 'back') { cameraRef.current.position.addScaledVector(forward, -step); controlsRef.current.target.addScaledVector(forward, -step); }
-    if (dir === 'right') { cameraRef.current.position.addScaledVector(right, step); controlsRef.current.target.addScaledVector(right, step); }
-    if (dir === 'left') { cameraRef.current.position.addScaledVector(right, -step); controlsRef.current.target.addScaledVector(right, -step); }
-  };
-
+   
 
   const captureStudioRender = async (useAI = true) => {
     if (!rendererRef.current || !mountRef.current) return;
@@ -653,8 +654,9 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
           <button onClick={() => moveStep('fwd')} className="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition" title="تقدم للأمام">▲</button>
           <button onClick={() => moveStep('back')} className="w-8 h-8 rounded-lg bg-slate-200 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="رجوع للخلف">▼</button>
         </div>
-        <button onClick={() => moveStep('right')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="يمين">▶</button>
+              <button onClick={() => moveStep('right')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="يمين">▶</button>
       </div>
     </div>
   );
 }
+س
