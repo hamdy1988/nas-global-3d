@@ -956,8 +956,9 @@ export default function App() {
               </div>
             </div>
           </div>
-        </section >
-      </main >
+          </div>
+        </section>
+      </main>
 
     { showSbcCert && (
       <div className="fixed inset-0 z-[150] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
