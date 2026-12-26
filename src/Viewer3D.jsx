@@ -175,6 +175,8 @@ function createProceduralCar(color = '#1e293b') {
   const [doorStyle, setDoorStyle] = useState('wood');
   const [studioImg, setStudioImg] = useState(null);
   const [isRendering, setIsRendering] = useState(false);
+    const [showRoomLabels, setShowRoomLabels] = useState(true);
+
 
   const measureModeRef = useRef(false); measureModeRef.current = measureMode;
   const walkModeRef = useRef(false); walkModeRef.current = walkMode;
@@ -447,6 +449,42 @@ function createProceduralCar(color = '#1e293b') {
     let tourIdx = 0;
 
     let animId;
+    if (showRoomLabels && !facadeView) {
+      const dFl = Math.max(0, activeFloor);
+      const lY = dFl * 3.4 + 2.85;
+      const rms = dFl === 0 ? [
+        { n: 'مجلس الرجال', d: '5.5 × 6.5 م', x: -3.2, z: -6.2 },
+        { n: 'صالة الطعام', d: '4.5 × 5.0 م', x: -3.5, z: 5.5 },
+        { n: 'الصالة العائلية', d: '6.0 × 6.5 م', x: 3.8, z: -2.0 },
+        { n: 'المطبخ الرئيسي', d: '4.0 × 4.5 م', x: 4.5, z: 5.8 }
+      ] : dFl === 1 ? [
+        { n: 'جناح النوم الرئيسي', d: '5.5 × 6.0 م', x: 4.2, z: 5.2 },
+        { n: 'غرفة نوم 2', d: '4.5 × 4.5 م', x: -4.2, z: -5.5 },
+        { n: 'غرفة نوم 3', d: '4.5 × 4.5 م', x: -4.2, z: 5.2 },
+        { n: 'صالة المعيشة', d: '5.0 × 5.5 م', x: 3.8, z: -3.5 }
+      ] : [
+        { n: 'صالة الملحق العلوي', d: '5.0 × 6.0 م', x: -2.5, z: -3.0 },
+        { n: 'جلسة السطح المفتوحة', d: '6.0 × 7.0 م', x: 3.0, z: 4.0 }
+      ];
+
+      rms.forEach((rm) => {
+        const c = document.createElement('canvas');
+        c.width = 360; c.height = 110;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath(); ctx.roundRect(10, 10, 340, 90, 22); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(rm.n, 180, 48);
+        ctx.fillStyle = '#34d399'; ctx.font = 'bold 21px sans-serif';
+        ctx.fillText(rm.d, 180, 82);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+        sp.position.set(rm.x, lY, rm.z);
+        sp.scale.set(3.4, 1.05, 1);
+        scene.add(sp);
+      });
+    }
+
     const animate = () => {
       animId = requestAnimationFrame(animate);
 
@@ -506,7 +544,7 @@ function createProceduralCar(color = '#1e293b') {
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('resize', handleResize);
       renderer.dispose();
     };
-  }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, autoTour, nightMode, facadeView]);
+  }, [wallSegments, finishLevel, localFloor, localPaint, doorStyle, isSkeletonMode, activeFloor, walkMode, autoTour, nightMode, facadeView, showRoomLabels]);
     
 
 
@@ -620,7 +658,8 @@ function createProceduralCar(color = '#1e293b') {
                     <button onClick={goToStairs} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-700 text-white hover:bg-purple-800">🪜 السلم</button>
 
           <button onClick={() => { setMeasureMode(!measureMode); setMeasuredDist(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${measureMode ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>📏 {measureMode ? 'إيقاف' : 'ليزر'}</button>
-        </div>
+        </div>          <button onClick={() => setShowRoomLabels(!showRoomLabels)} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${showRoomLabels ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-700'}`}>🏷️ الغرف</button>
+
         <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-md">
           <button onClick={() => { setIsFull(!isFull); setTimeout(() => window.dispatchEvent(new Event('resize')), 80); }} className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-950 text-white hover:bg-blue-900 transition">{isFull ? '✕' : '⛶'}</button>
           <select value={aiStyle} onChange={(e) => setAiStyle(e.target.value)} className="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 outline-none">
