@@ -518,6 +518,32 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
 
    const [aiStyle, setAiStyle] = useState('modern_saudi');
   const [renderError, setRenderError] = useState('');
+    const moveStep = (dir) => {
+    if (!cameraRef.current || !controlsRef.current) return;
+    setFacadeView(false); setAutoTour(false); setWalkMode(true);
+    const forward = new THREE.Vector3();
+    cameraRef.current.getWorldDirection(forward); forward.y = 0; forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, cameraRef.current.up).normalize();
+    const step = 1.2;
+    if (dir === 'fwd') { cameraRef.current.position.addScaledVector(forward, step); controlsRef.current.target.addScaledVector(forward, step); }
+    if (dir === 'back') { cameraRef.current.position.addScaledVector(forward, -step); controlsRef.current.target.addScaledVector(forward, -step); }
+    if (dir === 'right') { cameraRef.current.position.addScaledVector(right, step); controlsRef.current.target.addScaledVector(right, step); }
+    if (dir === 'left') { cameraRef.current.position.addScaledVector(right, -step); controlsRef.current.target.addScaledVector(right, -step); }
+  };
+
+    const moveStep = (dir) => {
+    if (!cameraRef.current || !controlsRef.current) return;
+    setFacadeView(false); setAutoTour(false); setWalkMode(true);
+    const forward = new THREE.Vector3();
+    cameraRef.current.getWorldDirection(forward); forward.y = 0; forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, cameraRef.current.up).normalize();
+    const step = 1.2;
+    if (dir === 'fwd') { cameraRef.current.position.addScaledVector(forward, step); controlsRef.current.target.addScaledVector(forward, step); }
+    if (dir === 'back') { cameraRef.current.position.addScaledVector(forward, -step); controlsRef.current.target.addScaledVector(forward, -step); }
+    if (dir === 'right') { cameraRef.current.position.addScaledVector(right, step); controlsRef.current.target.addScaledVector(right, step); }
+    if (dir === 'left') { cameraRef.current.position.addScaledVector(right, -step); controlsRef.current.target.addScaledVector(right, -step); }
+  };
+
 
   const captureStudioRender = async (useAI = true) => {
     if (!rendererRef.current || !mountRef.current) return;
@@ -604,7 +630,7 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
               <img src={studioImg} alt="AI 8K Render" className="max-h-[66vh] w-auto rounded-xl object-contain" />
             </div>
             <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex flex-wrap justify-between items-center gap-3">
-              <span className="text-xs text-slate-400">معالجة معمارية واقعية (V-Ray / Lumion AI Engine)</span>
+                                      <span className="text-xs text-slate-400">معالجة معمارية واقعية (V-Ray / Lumion AI Engine)</span>
               <a href={studioImg} download="NAS_GLOBAL_AI_8K_Render.png" target="_blank" rel="noreferrer" className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs transition shadow-lg">
                 ⬇️ تحميل الصورة الواقعية الكاملة
               </a>
@@ -620,6 +646,14 @@ export default function Viewer3D({ wallSegments, finishLevel, floorType, wallCol
       )}
       <div className="absolute bottom-3 right-4 bg-blue-950/85 text-white text-xs px-3.5 py-2 rounded-xl backdrop-blur">
         {autoTour ? '🎬 جولة تصوير سينمائية جارية...' : walkMode ? '🚶 وضع التجول الداخلي: استخدم WASD للمشي أو انقر مرتين على أي أرضية' : 'اختر الطراز المعماري واضغط "✨ تصوير سينمائي واقعي 8K" لتحويل المجسم إلى صورة فوتوغرافية حقيقية'}
+      </div>
+                    <div className="absolute bottom-3 left-4 flex items-center gap-1 bg-white/95 backdrop-blur p-1.5 rounded-xl shadow-lg pointer-events-auto">
+        <button onClick={() => moveStep('left')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="يسار">◀</button>
+        <div className="flex flex-col gap-1">
+          <button onClick={() => moveStep('fwd')} className="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition" title="تقدم للأمام">▲</button>
+          <button onClick={() => moveStep('back')} className="w-8 h-8 rounded-lg bg-slate-200 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="رجوع للخلف">▼</button>
+        </div>
+        <button onClick={() => moveStep('right')} className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-900 hover:text-white font-bold text-sm transition" title="يمين">▶</button>
       </div>
     </div>
   );
