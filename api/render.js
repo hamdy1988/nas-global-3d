@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     const prompts = {
       modern_saudi: isExterior
         ? 'Ultra-realistic architectural photography of a luxury modern Saudi villa facade in Riyadh, travertine stone cladding, wooden garage shutter partially open with two luxury cars inside, architectural mashrabiya screens, green planter shrubs along white boundary wall, bright daylight, Lumion 12 and V-Ray 8K render, photorealistic, sharp focus'
-        : 'Ultra-realistic interior architectural photography of a luxury modern Saudi majlis and living room, polished white Carrara marble floor, warm hidden LED cove lighting, walnut wood doors with black frames, luxury furniture, natural sunlight rays, Corona and V-Ray 8K render, photorealistic',
+        : 'Ultra-realistic interior architectural photography of a luxury modern Saudi majlis and living room, polished white Carrara marble floor, warm hidden LED cove lighting, walnut wood doors with black frames, luxury modern sofa, natural sunlight rays, Corona and V-Ray 8K render, photorealistic',
       neoclassic: isExterior
         ? 'Ultra-realistic architectural photography of a grand neoclassic Riyadh palace villa facade, cream limestone, tall arched windows, manicured palm trees and shrubs, golden hour sunlight, V-Ray 8K architectural render'
         : 'Ultra-realistic interior architectural photography of a luxury neoclassic Saudi reception hall, bookmatched marble walls, gold trim accents, crystal chandelier, plush velvet seating, 8K V-Ray render',
@@ -21,20 +21,32 @@ export default async function handler(req, res) {
     const chosenPrompt = prompts[style] || prompts.modern_saudi;
     const encodedPrompt = encodeURIComponent(chosenPrompt);
     const seed = Math.floor(Math.random() * 999999);
-const freeRenderUrl = 'https://image.' + 'pollinations.ai/prompt/' + encodedPrompt + `?width=1280&height=720&seed=${seed}&nologo=true&enhance=true`;
+    const directUrl = 'https://image.' + 'pollinations.ai/prompt/' + encodedPrompt + `?width=1280&height=720&seed=${seed}&nologo=true&model=flux`;
 
-    const imgRes = await fetch(freeRenderUrl);
-    if (!imgRes.ok) {
-      throw new Error('تعذر الاتصال بمحرك الرندر المجاني حالياً');
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const imgRes = await fetch(directUrl, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      });
+      clearTimeout(timeout);
+
+      if (imgRes.ok) {
+        const arrayBuffer = await imgRes.arrayBuffer();
+        const base64 = Buffer.from(arrayBuffer).toString('base64');
+        return res.status(200).json({
+          mode: 'free_ai',
+          renderedImage: `data:image/jpeg;base64,${base64}`
+        });
+      }
+    } catch (_) {
+      // Fallback to direct client-side URL if server fetch times out
     }
 
-    const arrayBuffer = await imgRes.arrayBuffer();
-    const base64 = Buffer.from(arrayBuffer).toString('base64');
-    const dataUrl = `data:image/jpeg;base64,${base64}`;
-
     return res.status(200).json({
-      mode: 'free_ai',
-      renderedImage: dataUrl
+      mode: 'direct_ai',
+      renderedImage: directUrl
     });
   } catch (err) {
     return res.status(500).json({ error: err.message });
