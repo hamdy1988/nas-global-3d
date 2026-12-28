@@ -126,7 +126,7 @@ export default function HRPortal({ onClose, companyName }) {
     const sumQty = +calcRows.reduce((a, b) => a + Number(b.qty), 0).toFixed(2);
     const sumNoVat = +calcRows.reduce((a, b) => a + b.totalNoVat, 0).toFixed(2);
     const sumWithVat = Math.round(calcRows.reduce((a, b) => a + b.totalWithVat, 0));
-    const trs = calcRows.map((r) => `<tr><td>${r.dia}</td><td>${r.qty}</td><td>${r.contractPrice}</td><td>${r.add10}</td><td>${r.after10}</td><td>${r.currentPrice}</td><td><b>${r.diff}</b></td><td>${r.totalNoVat}</td><td><b>${r.totalWithVat}</b></td></tr>`).join('');
+    const trs = calcRows.filter((r) => Number(r.qty) > 0 && r.diff > 0).map((r) => `<tr><td>${r.dia}</td><td>${r.qty}</td><td>${r.contractPrice}</td><td>${r.add10}</td><td>${r.after10}</td><td>${r.currentPrice}</td><td><b>${r.diff}</b></td><td>${r.totalNoVat}</td><td><b>${r.totalWithVat}</b></td></tr>`).join('');
     const w = window.open('', '_blank');
     w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>مطالبة فرق سعر الحديد - ${steelClaim.clientName}</title>
     <style>
