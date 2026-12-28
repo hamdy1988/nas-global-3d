@@ -103,6 +103,20 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   useEffect(() => { localStorage.setItem('nas_acc_bills_v1', JSON.stringify(bills)); }, [bills]);
   useEffect(() => { localStorage.setItem('nas_acc_vendors_v1', JSON.stringify(vendors)); }, [vendors]);
 
+  
+  const [vendorPayments, setVendorPayments] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('nas_vendor_payments_v1')) || []; } catch { return []; }
+  });
+  const [newPay, setNewPay] = useState({ date: new Date().toISOString().slice(0, 10), vendor: '', project: '', amount: 0, method: 'تحويل بنكي', ref: '' });
+  useEffect(() => { localStorage.setItem('nas_vendor_payments_v1', JSON.stringify(vendorPayments)); }, [vendorPayments]);
+  const getVendorTotalBilled = (vName) => bills.filter((b) => b.supplier === vName).reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
+  const getVendorTotalPaid = (vName) => vendorPayments.filter((p) => p.vendor === vName).reduce((a, p) => a + Number(p.amount), 0);
+  const printPaymentVoucher = (pm) => {
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>${pm.id}</title><style>@page{size:A4;margin:0}body{font-family:Tahoma,Arial,sans-serif;padding:22mm 18mm;color:#0f172a;font-size:14px;line-height:1.8}.box{border:2px solid #1e3a8a;border-radius:14px;padding:20px}</style></head><body><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:12px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" onerror="this.style.display='none'" style="height:70px"/><div><div style="font-size:18px;font-weight:900;color:#1e3a8a">${companyName}</div><div>${companyVat}</div></div></div><div style="text-align:center"><div style="font-size:18px;font-weight:900;color:#b91c1c">سند صرف دفعة مورد</div><div style="font-family:monospace;font-weight:bold">${pm.id}</div></div></div><div><b>التاريخ:</b> ${pm.date} | <b>الطريقة:</b> ${pm.method} ${pm.ref}</div><div style="background:#f8fafc;padding:14px;border-radius:10px;border:1px solid #cbd5e1;margin:14px 0"><div><b>المورد:</b> ${pm.vendor}</div><div><b>المبلغ:</b> <b>${Number(pm.amount).toLocaleString()} ر.س</b></div><div><b>المشروع:</b> ${pm.project || '-'}</div></div><div style="display:flex;justify-content:space-between;margin-top:40px;font-weight:bold"><div>المحاسب</div><div>المدير العام</div><div>المستلم</div></div></div><script>window.onload=function(){window.print();}</script></body></html>`);
+    w.document.close();
+  };
+
   const calcInvTotals = (inv) => {
     const net = (inv.items || []).reduce((s, it) => s + Number(it.qty) * Number(it.price), 0);
     const vat = +(net * 0.15).toFixed(2);
@@ -117,7 +131,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
 
   const totalBillsNet = bills.reduce((s, b) => s + Number(b.netAmount), 0);
   const totalBillsVat = bills.reduce((s, b) => s + Number(b.vatAmount), 0);
-  const totalUnpaidBills = bills.filter((b) => b.status !== 'مدفوعة').reduce((s, b) => s + Number(b.netAmount) + Number(b.vatAmount), 0);
+  const totalAllPaidToVendors = vendorPayments.reduce((s, p) => s + Number(p.amount), 0);
+  const totalUnpaidBills = Math.max(0, +(totalBillsNet + totalBillsVat - totalAllPaidToVendors).toFixed(2));
 
   const netVatPayable = +(totalSalesVat - totalBillsVat).toFixed(2);
   const netCompanyProfit = +(totalSalesNet - totalBillsNet - Number(payrollTotal) - Number(subsPaidTotal)).toFixed(2);
@@ -127,7 +142,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     const vBills = bills.filter((b) => b.supplier === vendorName);
     const totNet = vBills.reduce((a, b) => a + Number(b.netAmount), 0);
     const totVat = vBills.reduce((a, b) => a + Number(b.vatAmount), 0);
-    const totPaid = vBills.filter((b) => b.status === 'مدفوعة').reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
+    const totPaid = getVendorTotalPaid(typeof v !== "undefined" ? v.name : vendorName);
     const totDue = +(totNet + totVat - totPaid).toFixed(2);
     const rowsHtml = vBills.map((b) => `<tr><td>${b.id}</td><td>${b.date}</td><td>${b.project || 'عام'}</td><td>${b.desc}</td><td>${Number(b.netAmount).toLocaleString()}</td><td>${Number(b.vatAmount).toLocaleString()}</td><td><b>${(Number(b.netAmount) + Number(b.vatAmount)).toLocaleString()}</b></td><td>${b.status}</td></tr>`).join('');
     const w = window.open('', '_blank');
@@ -399,11 +414,61 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <button type="submit" className="bg-blue-950 text-white rounded-xl font-black p-2">+ إضافة مورد جديد</button>
           </form>
 
+                    <div className="bg-emerald-50/70 p-4 rounded-3xl border border-emerald-200 space-y-3">
+            <div className="text-xs font-black text-emerald-950">💸 تسجيل سند صرف دفعة لمورد (جزئية أو كاملة)</div>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (!newPay.vendor || !newPay.amount) return;
+              const nextPv = `PV-2026-${String(vendorPayments.length + 1).padStart(3, '0')}`;
+              setVendorPayments((prev) => [{ id: nextPv, ...newPay, amount: Number(newPay.amount) }, ...prev]);
+              setNewPay({ date: new Date().toISOString().slice(0, 10), vendor: '', project: '', amount: 0, method: 'تحويل بنكي', ref: '' });
+            }} className="grid grid-cols-1 md:grid-cols-7 gap-2 text-xs">
+              <input type="date" value={newPay.date} onChange={(e) => setNewPay({ ...newPay, date: e.target.value })} className="p-2 rounded-xl border font-bold bg-white" />
+              <select required value={newPay.vendor} onChange={(e) => setNewPay({ ...newPay, vendor: e.target.value })} className="p-2 rounded-xl border font-bold bg-white">
+                <option value="">-- اختر المورد --</option>
+                {vendors.map((v) => <option key={v.id} value={v.name}>{v.name} (متبقي: {Math.max(0, getVendorTotalBilled(v.name) - getVendorTotalPaid(v.name)).toLocaleString()})</option>)}
+              </select>
+              <select value={newPay.project} onChange={(e) => setNewPay({ ...newPay, project: e.target.value })} className="p-2 rounded-xl border font-bold bg-white">
+                <option value="">-- المشروع --</option>
+                {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+              </select>
+              <input type="number" step="0.01" required placeholder="مبلغ الدفعة (ر.س)" value={newPay.amount || ''} onChange={(e) => setNewPay({ ...newPay, amount: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold bg-white" />
+              <select value={newPay.method} onChange={(e) => setNewPay({ ...newPay, method: e.target.value })} className="p-2 rounded-xl border font-bold bg-white">
+                <option value="تحويل بنكي">تحويل بنكي</option>
+                <option value="شيك">شيك</option>
+                <option value="نقدي">نقدي</option>
+              </select>
+              <input type="text" placeholder="رقم الحوالة / الشيك" value={newPay.ref} onChange={(e) => setNewPay({ ...newPay, ref: e.target.value })} className="p-2 rounded-xl border font-bold bg-white" />
+              <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black p-2">+ إصدار سند صرف</button>
+            </form>
+            {vendorPayments.length > 0 && (
+              <div className="overflow-x-auto bg-white rounded-2xl border p-2">
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100 text-slate-700"><th className="p-2">رقم السند</th><th className="p-2">التاريخ</th><th className="p-2">المورد</th><th className="p-2">المشروع</th><th className="p-2 text-center">المبلغ</th><th className="p-2 text-center">الطريقة</th><th className="p-2 text-center">PDF</th><th className="p-2 text-center">حذف</th></tr></thead>
+                  <tbody className="divide-y">
+                    {vendorPayments.map((pm) => (
+                      <tr key={pm.id}>
+                        <td className="p-2 font-mono font-black text-emerald-800">{pm.id}</td>
+                        <td className="p-2 font-mono">{pm.date}</td>
+                        <td className="p-2 font-bold">{pm.vendor}</td>
+                        <td className="p-2 text-slate-600">{pm.project || '-'}</td>
+                        <td className="p-2 text-center font-black text-emerald-700">{Number(pm.amount).toLocaleString()} ر.س</td>
+                        <td className="p-2 text-center">{pm.method} {pm.ref}</td>
+                        <td className="p-2 text-center"><button type="button" onClick={() => printPaymentVoucher(pm)} className="bg-blue-950 text-amber-300 px-2.5 py-1 rounded-lg text-[10px] font-bold">🖨️ PDF</button></td>
+                        <td className="p-2 text-center"><button type="button" onClick={() => setVendorPayments((list) => list.filter((x) => x.id !== pm.id))} className="text-rose-500"><Trash2 className="w-3.5 h-3.5 mx-auto" /></button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {vendors.map((v) => {
               const vBills = bills.filter((b) => b.supplier === v.name);
               const totGross = vBills.reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
-              const totPaid = vBills.filter((b) => b.status === 'مدفوعة').reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
+              const totPaid = getVendorTotalPaid(v ? v.name : vendorName);
               const totDue = +(totGross - totPaid).toFixed(2);
               return (
                 <div key={v.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
