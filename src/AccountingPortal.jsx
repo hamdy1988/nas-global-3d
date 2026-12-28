@@ -578,8 +578,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         const fBillsVat = fBills.reduce((a, b) => a + Number(b.vatAmount), 0);
 
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm space-y-3 h-fit">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-4 xl:col-span-3 bg-white p-5 rounded-3xl border border-slate-200 shadow-md space-y-4 h-fit">
               <div className="flex items-center justify-between border-b pb-2">
                 <span className="font-black text-blue-950 text-sm">📊 Reports Center</span>
                 <span className="bg-blue-100 text-blue-950 text-[10px] font-black px-2 py-0.5 rounded-full">{REPORT_CATALOG.length}</span>
@@ -595,7 +595,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 ))}
               </div>
             </div>
-            <div id="zoho-active-report-table" className="lg:col-span-3 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div id="zoho-active-report-table" className="lg:col-span-8 xl:col-span-9 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
               <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <span className="text-[11px] font-bold text-blue-700">{activeMeta.cat}</span>

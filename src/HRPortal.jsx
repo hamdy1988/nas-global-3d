@@ -291,7 +291,7 @@ export default function HRPortal({ onClose, companyName }) {
 
   return (
     <div dir="rtl" className="fixed inset-0 z-[200] bg-slate-100 overflow-y-auto p-4 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-5">
+      <div className="max-w-[1600px] w-full mx-auto space-y-5">
         <div className="bg-blue-950 text-white rounded-3xl p-5 flex flex-wrap justify-between items-center gap-4 shadow-lg">
           <div>
             <span className="text-xs text-amber-300 font-bold">نظام إدارة المشاريع والموارد البشرية (ERP)</span>
