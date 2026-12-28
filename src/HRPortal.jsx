@@ -29,7 +29,7 @@ export default function HRPortal({ onClose, companyName }) {
   const [expenses, setExpenses] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_expenses_v1')) || INIT_EXP; } catch { return INIT_EXP; } });
   const [filterDept, setFilterDept] = useState('الكل');
   const [searchTerm, setSearchTerm] = useState('');
-  const [newEmp, setNewEmp] = useState({ name: '', role: 'عامل موقع', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 });
+  const [newEmp, setNewEmp] = useState({ name: '', role: '', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 });
   const [newProj, setNewProj] = useState({ name: '', client: '', contractValue: 0, collected: 0, progress: 10 });
   const [newExp, setNewExp] = useState({ date: new Date().toISOString().slice(0, 10), site: 'مشروع فيلا العزيزية - الخبر', item: '', supplier: '', amount: 0 });
 
@@ -108,7 +108,7 @@ export default function HRPortal({ onClose, companyName }) {
 
         {activeTab === 'staff' && (
           <div className="space-y-4">
-            <form onSubmit={(e) => { e.preventDefault(); if (!newEmp.name.trim()) return; setStaff((p) => [{ ...newEmp, id: Date.now() }, ...p]); setNewEmp({ name: '', role: 'عامل موقع', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 }); }} className="bg-white p-4 rounded-3xl border shadow-sm grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
+            <form onSubmit={(e) => { e.preventDefault(); if (!newEmp.name.trim()) return; setStaff((p) => [{ ...newEmp, id: Date.now() }, ...p]); setNewEmp({ name: '', role: '', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 }); }} className="bg-white p-4 rounded-3xl border shadow-sm grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
               <input type="text" required placeholder="الاسم الكامل" value={newEmp.name} onChange={(e) => setNewEmp({ ...newEmp, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <input type="text" placeholder="المهنة" value={newEmp.role} onChange={(e) => setNewEmp({ ...newEmp, role: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <select value={newEmp.dept} onChange={(e) => setNewEmp({ ...newEmp, dept: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50"><option value="عمال المواقع">عمال المواقع</option><option value="الإدارة">الإدارة</option></select>
