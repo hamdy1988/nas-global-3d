@@ -464,6 +464,77 @@ export default function HRPortal({ onClose, companyName }) {
           </div>
         )}
       </div>
+        {activeTab === 'steel' && (
+          <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-black text-blue-950">خطاب ومطالبة فرق سعر حديد التسليح الرسمي</h3>
+                <p className="text-xs text-slate-500">يحسب الفرق تلقائيا بعد خصم نسبة التحمل التعاقدية ({steelClaim.tolerancePct}%) ويصدر خطابا رسميا بشعار الشركة للطباعة أو الحفظ PDF</p>
+              </div>
+              <button type="button" onClick={printSteelClaimPDF} className="bg-blue-950 hover:bg-blue-900 text-amber-300 px-5 py-2.5 rounded-xl text-xs font-black shadow">🖨️ طباعة / تصدير PDF بشعار الشركة</button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 text-xs">
+              <div><label className="text-[10px] font-bold text-slate-500">التاريخ</label><input type="text" value={steelClaim.date} onChange={(e) => setSteelClaim({ ...steelClaim, date: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+              <div><label className="text-[10px] font-bold text-slate-500">عناية المكرم / العميل</label><input type="text" value={steelClaim.clientName} onChange={(e) => setSteelClaim({ ...steelClaim, clientName: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+              <div><label className="text-[10px] font-bold text-slate-500">اسم المشروع</label><input type="text" value={steelClaim.project} onChange={(e) => setSteelClaim({ ...steelClaim, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+              <div><label className="text-[10px] font-bold text-slate-500">مدير المشاريع (التوقيع)</label><input type="text" value={steelClaim.managerName} onChange={(e) => setSteelClaim({ ...steelClaim, managerName: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+              <div className="md:col-span-2"><label className="text-[10px] font-bold text-slate-500">المرحلة (مثلا: حديد سقف الدور الأرضي)</label><input type="text" value={steelClaim.stage} onChange={(e) => setSteelClaim({ ...steelClaim, stage: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+              <div className="md:col-span-2"><label className="text-[10px] font-bold text-slate-500">بيانات الأرض والحي والمخطط</label><input type="text" value={steelClaim.landDetails} onChange={(e) => setSteelClaim({ ...steelClaim, landDetails: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-center border-collapse">
+                <thead>
+                  <tr className="bg-blue-950 text-white">
+                    <th className="p-2">قطر السيخ</th>
+                    <th className="p-2">الكمية (طن)</th>
+                    <th className="p-2">سعر التعاقد</th>
+                    <th className="p-2">الـ {steelClaim.tolerancePct}% التغيير بالعقد</th>
+                    <th className="p-2">سعر التعاقد + {steelClaim.tolerancePct}%</th>
+                    <th className="p-2">السعر الحالي للحديد</th>
+                    <th className="p-2">الفرق لصالح المؤسسة</th>
+                    <th className="p-2">الإجمالي بدون الضريبة</th>
+                    <th className="p-2">الإجمالي شامل الضريبة</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {steelClaim.rows.map((r, idx) => {
+                    const add10 = +(r.contractPrice * (steelClaim.tolerancePct / 100)).toFixed(2);
+                    const after10 = +(r.contractPrice + add10).toFixed(2);
+                    const diff = Math.max(0, +(r.currentPrice - after10).toFixed(2));
+                    const noVat = +(r.qty * diff).toFixed(2);
+                    const withVat = +(noVat * (1 + steelClaim.vatPct / 100)).toFixed(2);
+                    return (
+                      <tr key={idx}>
+                        <td className="p-2 font-black text-blue-950">{r.dia}</td>
+                        <td className="p-1.5"><input type="number" step="0.1" value={r.qty} onChange={(e) => setSteelClaim({ ...steelClaim, rows: steelClaim.rows.map((x, j) => j === idx ? { ...x, qty: Number(e.target.value) || 0 } : x) })} className="w-16 p-1 text-center rounded border font-bold" /></td>
+                        <td className="p-1.5"><input type="number" value={r.contractPrice} onChange={(e) => setSteelClaim({ ...steelClaim, rows: steelClaim.rows.map((x, j) => j === idx ? { ...x, contractPrice: Number(e.target.value) || 0 } : x) })} className="w-20 p-1 text-center rounded border font-bold" /></td>
+                        <td className="p-2 text-slate-600">{add10}</td>
+                        <td className="p-2 font-bold">{after10}</td>
+                        <td className="p-1.5"><input type="number" value={r.currentPrice} onChange={(e) => setSteelClaim({ ...steelClaim, rows: steelClaim.rows.map((x, j) => j === idx ? { ...x, currentPrice: Number(e.target.value) || 0 } : x) })} className="w-20 p-1 text-center rounded border border-amber-300 bg-amber-50 font-black text-amber-900" /></td>
+                        <td className="p-2 font-black text-emerald-700">{diff}</td>
+                        <td className="p-2 font-bold">{noVat.toLocaleString()}</td>
+                        <td className="p-2 font-black text-blue-950">{withVat.toLocaleString()}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="bg-amber-100 font-black text-blue-950">
+                    <td className="p-2.5">الإجمالي</td>
+                    <td className="p-2.5">{steelClaim.rows.reduce((a, b) => a + Number(b.qty), 0)} طن</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">-</td>
+                    <td className="p-2.5">{(+steelClaim.rows.reduce((a, r) => a + r.qty * Math.max(0, r.currentPrice - r.contractPrice * (1 + steelClaim.tolerancePct / 100)), 0).toFixed(2)).toLocaleString()}</td>
+                    <td className="p-2.5 text-emerald-800">{Math.round(steelClaim.rows.reduce((a, r) => a + r.qty * Math.max(0, r.currentPrice - r.contractPrice * (1 + steelClaim.tolerancePct / 100)) * (1 + steelClaim.vatPct / 100), 0)).toLocaleString()} ر.س</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
     </div>
   );
 }
