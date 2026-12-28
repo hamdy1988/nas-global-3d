@@ -92,12 +92,38 @@ export default function HRPortal({ onClose, companyName }) {
   const totalSubsPaid = subs.reduce((s, x) => s + getSubPaid(x), 0);
 
   const exportCSV = () => {
-    const h = ['الاسم', 'المهنة', 'القسم', 'المشروع', 'الإقامة', 'الانتهاء', 'الأساسي', 'البدلات', 'الإضافي', 'الخصم', 'الصافي'];
-    const r = staff.map((e) => [e.name, e.role, e.dept, e.site, e.iqama, e.expiry, e.basic, e.allowance, e.overtime, e.deduction, Number(e.basic) + Number(e.allowance) + Number(e.overtime) - Number(e.deduction)]);
-    const csv = '\uFEFF' + [h, ...r].map((x) => x.join(',')).join('\n');
+    const staffRows = staff.map((e) => {
+      const net = Number(e.basic) + Number(e.allowance) + Number(e.overtime) - Number(e.deduction);
+      return `<tr><td>${e.name}</td><td>${e.role}</td><td>${e.dept}</td><td>${e.site || '-'}</td><td>${e.iqama}</td><td>${e.expiry}</td><td>${e.basic}</td><td>${e.allowance}</td><td>${e.overtime}</td><td>${e.deduction}</td><td><b>${net}</b></td></tr>`;
+    }).join('');
+
+    const projRows = projects.map((p) => {
+      const col = (p.milestones || []).filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0);
+      return `<tr><td>${p.name}</td><td>${p.client}</td><td>${p.contractValue}</td><td>${col}</td><td>${Number(p.contractValue) - col}</td><td>${p.progress}%</td></tr>`;
+    }).join('');
+
+    const subRows = subs.map((sb) => {
+      const paid = getSubPaid(sb);
+      return `<tr><td>${sb.name}</td><td>${sb.trade}</td><td>${sb.site || '-'}</td><td>${sb.totalAgreed}</td><td>${paid}</td><td>${Number(sb.totalAgreed) - paid}</td></tr>`;
+    }).join('');
+
+    const expRows = expenses.map((ex) => `<tr><td>${ex.date}</td><td>${ex.site || '-'}</td><td>${ex.item}</td><td>${ex.supplier || '-'}</td><td>${ex.amount}</td></tr>`).join('');
+
+    const html = `<html dir="rtl" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" /></head><body>
+      <h2>${companyName} - التقرير الإداري والمالي الشامل (${new Date().toISOString().slice(0, 10)})</h2>
+      <h3>1. كشف الموظفين والإقامات ومسيرات الرواتب (الإجمالي: ${totalPayroll.toLocaleString()} ر.س)</h3>
+      <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>الاسم</th><th>المهنة</th><th>القسم</th><th>المشروع</th><th>رقم الإقامة</th><th>انتهاء الإقامة</th><th>الأساسي</th><th>البدلات</th><th>الإضافي</th><th>الخصم</th><th>صافي الراتب</th></tr></thead><tbody>${staffRows}</tbody></table>
+      <br/><h3>2. كشف المشاريع ومستخلصات العملاء</h3>
+      <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>المشروع</th><th>العميل</th><th>قيمة العقد</th><th>المقبوضات</th><th>المتبقي</th><th>نسبة الإنجاز</th></tr></thead><tbody>${projRows}</tbody></table>
+      <br/><h3>3. كشف مقاولي الباطن والدفعات</h3>
+      <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>مقاول الباطن</th><th>التخصص</th><th>المشروع</th><th>إجمالي الاتفاق</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${subRows}</tbody></table>
+      <br/><h3>4. سجل مصروفات المواد والمواقع (الإجمالي: ${totalExpenses.toLocaleString()} ر.س)</h3>
+      <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>التاريخ</th><th>المشروع</th><th>البيان</th><th>المورد</th><th>المبلغ</th></tr></thead><tbody>${expRows}</tbody></table>
+    </body></html>`;
+
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    a.download = `تقرير_المقاولات_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.href = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }));
+    a.download = `تقرير_${companyName}_${new Date().toISOString().slice(0, 10)}.xls`;
     a.click();
   };
 
