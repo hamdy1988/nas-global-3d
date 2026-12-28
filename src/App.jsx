@@ -119,7 +119,8 @@ export default function App() {
   const [officeName, setOfficeName] = useState('شركة ناس العالمية للمقاولات العامة');
   const [officeLicense, setOfficeLicense] = useState('س.ت: 2051248910');
   const [engineerName, setEngineerName] = useState('إدارة المشاريع والتنفيذ');
-  const [showHRPortal, setShowHRPortal] = useState(false);
+  const [showHRPortal, setShowHRPortal] = useState(() => sessionStorage.getItem('nas_hr_open') === '1');
+  useEffect(() => { sessionStorage.setItem('nas_hr_open', showHRPortal ? '1' : '0'); }, [showHRPortal]);
   const [baseSteelRate, setBaseSteelRate] = useState(2850);
 
   const [concreteRate, setConcreteRate] = useState(485);

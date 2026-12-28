@@ -80,8 +80,10 @@ const INIT_STEEL_CLAIM = {
 export default function HRPortal({ onClose, companyName }) {
   const [adminPin, setAdminPin] = useState(() => localStorage.getItem('nas_admin_pin') || '2026');
   const [pinInput, setPinInput] = useState('');
-  const [isUnlocked, setIsUnlocked] = useState(false);
-  const [activeTab, setActiveTab] = useState('projects');
+  const [isUnlocked, setIsUnlocked] = useState(() => sessionStorage.getItem('nas_hr_unlocked') === '1');
+  useEffect(() => { sessionStorage.setItem('nas_hr_unlocked', isUnlocked ? '1' : '0'); }, [isUnlocked]);
+  const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('nas_hr_tab') || 'projects');
+  useEffect(() => { sessionStorage.setItem('nas_hr_tab', activeTab); }, [activeTab]);
   const [staff, setStaff] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_staff_v2')) || INIT_STAFF; } catch { return INIT_STAFF; } });
   const [projects, setProjects] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_projects_v2')) || INIT_PROJ; } catch { return INIT_PROJ; } });
   const [expenses, setExpenses] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_expenses_v2')) || INIT_EXP; } catch { return INIT_EXP; } });
