@@ -85,7 +85,19 @@ export default function HRPortal({ onClose, companyName }) {
   const [projects, setProjects] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_projects_v2')) || INIT_PROJ; } catch { return INIT_PROJ; } });
   const [expenses, setExpenses] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_expenses_v2')) || INIT_EXP; } catch { return INIT_EXP; } });
   const [subs, setSubs] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_subs_v2')) || INIT_SUBS; } catch { return INIT_SUBS; } });
-  const [steelClaim, setSteelClaim] = useState(() => { try { const d = JSON.parse(localStorage.getItem('nas_steel_claim_v1')) || INIT_STEEL_CLAIM; if (d.rows && !d.rows.some((r) => r.dia.includes('20'))) { d.rows = [...d.rows, { dia: 'حديد 20 ملم', qty: 0, contractPrice: 2280, currentPrice: 2850 }, { dia: 'حديد 25 ملم', qty: 0, contractPrice: 2280, currentPrice: 2850 }]; } return d; } catch { return INIT_STEEL_CLAIM; } });
+  const [steelClaim, setSteelClaim] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('nas_steel_claim_v1'));
+      const map = JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}');
+      const active = (saved && saved.project && map[saved.project]) ? map[saved.project] : (saved || INIT_STEEL_CLAIM);
+      if (active.rows && !active.rows.some((r) => r.dia.includes('20'))) {
+        active.rows = [...active.rows, { dia: 'حديد 20 ملم', qty: 0, contractPrice: 2280, currentPrice: 2850 }, { dia: 'حديد 25 ملم', qty: 0, contractPrice: 2280, currentPrice: 2850 }];
+      }
+      return active;
+    } catch {
+      return INIT_STEEL_CLAIM;
+    }
+  });
   const [filterDept, setFilterDept] = useState('الكل');
   const [searchTerm, setSearchTerm] = useState('');
   const [newEmp, setNewEmp] = useState({ name: '', role: '', dept: 'عمال المواقع', site: '', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 });
@@ -98,7 +110,8 @@ export default function HRPortal({ onClose, companyName }) {
   useEffect(() => { localStorage.setItem('nas_hr_projects_v2', JSON.stringify(projects)); }, [projects]);
   useEffect(() => { localStorage.setItem('nas_hr_expenses_v2', JSON.stringify(expenses)); }, [expenses]);
   useEffect(() => { localStorage.setItem('nas_hr_subs_v2', JSON.stringify(subs)); }, [subs]);
-  useEffect(() => { localStorage.setItem('nas_steel_claim_v1', JSON.stringify(steelClaim)); if (steelClaim.project) { const m = JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}'); m[steelClaim.project] = steelClaim; localStorage.setItem('nas_steel_claims_map', JSON.stringify(m)); } }, [steelClaim]);
+  useEffect(() => { localStorage.setItem('nas_steel_claim_v1', JSON.stringify(steelClaim));
+    if (steelClaim.project) { const m = JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}'); m[steelClaim.project] = steelClaim; localStorage.setItem('nas_steel_claims_map', JSON.stringify(m)); } if (steelClaim.project) { const m = JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}'); m[steelClaim.project] = steelClaim; localStorage.setItem('nas_steel_claims_map', JSON.stringify(m)); } }, [steelClaim]);
 
   const getIqamaStatus = (d) => {
     const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
