@@ -1,3 +1,4 @@
+import HRPortal from './HRPortal';
 ﻿import React, { useState, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
@@ -115,9 +116,11 @@ export default function App() {
   const [slabType, setSlabType] = useState('hourdi');
   const [customOverrides, setCustomOverrides] = useState({});
 
-  const [officeName, setOfficeName] = useState('مكتب ناس العالمية للاستشارات الهندسية');
-  const [officeLicense, setOfficeLicense] = useState('SCE-2026-88410');
-  const [engineerName, setEngineerName] = useState('م. استشاري معتمد');
+  const [officeName, setOfficeName] = useState('شركة ناس العالمية للمقاولات العامة');
+  const [officeLicense, setOfficeLicense] = useState('س.ت: 2051248910');
+  const [engineerName, setEngineerName] = useState('إدارة المشاريع والتنفيذ');
+  const [showHRPortal, setShowHRPortal] = useState(false);
+  const [baseSteelRate, setBaseSteelRate] = useState(2850);
 
   const [concreteRate, setConcreteRate] = useState(485);
   const [steelRate, setSteelRate] = useState(2950);
@@ -175,6 +178,8 @@ export default function App() {
     (slabsConcrete * (slabType === 'hourdi' ? 0.115 : 0.135))
   ).toFixed(1);
 
+    const steelDiffPerTon = Math.max(0, steelRate - baseSteelRate);
+  const steelDiffTotal = Math.round(Number(steelTons) * steelDiffPerTon);
   const blocksCount = Math.max(Math.round(totalBuiltArea * 42), Math.round(actualWallLengthM * 3.2 * 12.5));
   const tilesArea = Math.round(totalBuiltArea * 0.85);
   const paintArea = Math.max(Math.round(totalBuiltArea * 2.6), Math.round(actualWallLengthM * 3.2 * 2));
@@ -184,6 +189,7 @@ export default function App() {
     { cat: 'أعمال العظم والإنشاء', item: '1. أعمال الحفر والردم والدفان على طبقات مع الدك والاختبار المعملي', unit: 'م³', qty: Math.round(landArea * 0.85), rate: 45 },
     { cat: 'أعمال العظم والإنشاء', item: `2. خرسانة الأساسات (${foundationType === 'raft' ? 'لبشة مسلحة' : `${columnsCount} قاعدة منفصلة وميدات`}) مقاومة للكبريتات`, unit: 'م³', qty: footingConcrete, rate: Math.round((concreteRate + 15) * cf) },
     { cat: 'أعمال العظم والإنشاء', item: `3. خرسانة الأعمدة والأسقف (${slabType === 'hourdi' ? 'هوردي معزول' : 'فلات سلاب'}) إجهاد 35 نيوتن`, unit: 'م³', qty: columnsConcrete + slabsConcrete, rate: Math.round(concreteRate * cf) },
+    ...(steelDiffTotal > 0 ? [{ cat: 'تعديل أسعار المواد', item: `فرق سعر حديد التسليح (${steelTons} طن × ${steelDiffPerTon} ر.س فرق عن السعر المرجعي ${baseSteelRate} ر.س)`, unit: 'طن', qty: Number(steelTons), rate: steelDiffPerTon }] : []),
     { cat: 'أعمال العظم والإنشاء', item: '4. حديد التسليح المعتمد (سابك / الراجحي) شامل القص والتشكيل والتركيب', unit: 'طن', qty: Number(steelTons), rate: steelRate },
     { cat: 'أعمال العظم والإنشاء', item: `5. أعمال المباني بالبلوك البركاني المعزول (حصر ${actualWallLengthM} م.ط جدران - كود SBC 602)`, unit: 'بلوكة', qty: blocksCount, rate: blockRate },
     { cat: 'العزل والحماية', item: '6. العزل المائي والحراري للأسطح والخزانات ودورات المياه (ضمان 15 سنة)', unit: 'م²', qty: Math.round(landArea * 1.15), rate: 68 },
@@ -547,6 +553,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <button onClick={copyClientShareLink} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow transition">{copiedLink ? '✓ تم نسخ الرابط' : '🔗 رابط عرض للعميل'}
 </button>
+            <button onClick={() => setShowHRPortal(true)} className="bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400/40 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow transition">🔐 بوابة الإدارة والموظفين</button>
             <button onClick={() => setShowSbcCert(true)} className="bg-blue-950 hover:bg-blue-900 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition">
               <Award className="w-4 h-4 text-amber-400" /> شهادة الكود السعودي SBC
             </button>
