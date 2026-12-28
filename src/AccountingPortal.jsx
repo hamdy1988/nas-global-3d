@@ -11,6 +11,12 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [invoices, setInvoices] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_invoices_v1')) || []; } catch { return []; } });
   const [bills, setBills] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_bills_v1')) || []; } catch { return []; } });
   const [vendors, setVendors] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_vendors_v1')) || []; } catch { return []; } });
+  const [customers, setCustomers] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_customers_v1')) || []; } catch { return []; } });
+  const [estimates, setEstimates] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_estimates_v1')) || []; } catch { return []; } });
+  const [catalogItems, setCatalogItems] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_items_v1')) || []; } catch { return []; } });
+  const [newCust, setNewCust] = useState({ name: '', company: '', phone: '', email: '', vat: '' });
+  const [newEst, setNewEst] = useState({ date: new Date().toISOString().slice(0, 10), client: '', project: '', desc: '', amount: 0 });
+  const [newCatItem, setNewCatItem] = useState({ name: '', unit: 'متر / طن', rate: 0 });
   const [vendorPayments, setVendorPayments] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_vendor_payments_v1')) || []; } catch { return []; } });
   const [coa, setCoa] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_coa_v1')) || []; } catch { return []; } });
   const [journals, setJournals] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_journals_v1')) || []; } catch { return []; } });
@@ -25,6 +31,9 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   useEffect(() => { localStorage.setItem('nas_acc_invoices_v1', JSON.stringify(invoices)); }, [invoices]);
   useEffect(() => { localStorage.setItem('nas_acc_bills_v1', JSON.stringify(bills)); }, [bills]);
   useEffect(() => { localStorage.setItem('nas_acc_vendors_v1', JSON.stringify(vendors)); }, [vendors]);
+  useEffect(() => { localStorage.setItem('nas_acc_customers_v1', JSON.stringify(customers)); }, [customers]);
+  useEffect(() => { localStorage.setItem('nas_acc_estimates_v1', JSON.stringify(estimates)); }, [estimates]);
+  useEffect(() => { localStorage.setItem('nas_acc_items_v1', JSON.stringify(catalogItems)); }, [catalogItems]);
   useEffect(() => { localStorage.setItem('nas_vendor_payments_v1', JSON.stringify(vendorPayments)); }, [vendorPayments]);
   useEffect(() => { localStorage.setItem('nas_acc_coa_v1', JSON.stringify(coa)); }, [coa]);
   useEffect(() => { localStorage.setItem('nas_acc_journals_v1', JSON.stringify(journals)); }, [journals]);
@@ -68,7 +77,10 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const exportCOAExcel = () => { const rows = coa.map((c) => `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.type}</td><td>${getAccountStats(c.code).closing}</td></tr>`).join(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html dir="rtl"><meta charset="utf-8"/><body><table border="1">${rows}</table></body></html>`], { type: 'application/vnd.ms-excel' })); a.download = 'Zoho_Export.xls'; a.click(); };
   const printTaxInvoice = (inv) => { const { vat, total } = calcInvTotals(inv); const enc = new TextEncoder(); const fields = [[1, companyName], [2, companyVat], [3, `${inv.date}T12:00:00Z`], [4, total.toFixed(2)], [5, vat.toFixed(2)]]; const chunks = []; for (const [t, v] of fields) { const b = enc.encode(String(v)); chunks.push(t, b.length, ...b); } let bin = ''; for (const x of chunks) bin += String.fromCharCode(x); const qr = `https://qrserver.com{encodeURIComponent(btoa(bin))}`; const w = window.open('', '_blank'); w.document.write(`<html dir="rtl"><body style="font-family:Tahoma;padding:15mm"><h2>${companyName} (${companyVat})</h2><img src="${qr}"/><p>${inv.id} - ${inv.client} - ${total} SAR</p><script>window.onload=function(){window.print();}</script></body></html>`); w.document.close(); };
   const NAV = [
-    { id: 'home', label: 'الرئيسية', icon: Home },
+    { id: 'home', label: 'الرئيسية (Home)', icon: Home },
+    { id: 'items', label: `العناصر والأصناف (${catalogItems.length})`, icon: Briefcase },
+    { id: 'customers', label: `المبيعات: العملاء (${customers.length})`, icon: Users },
+    { id: 'estimates', label: `المبيعات: التقديرات (${estimates.length})`, icon: FileText },
     { id: 'invoices', label: `المبيعات (${invoices.length})`, icon: FileText },
     { id: 'bills', label: `المشتريات (${bills.length})`, icon: Briefcase },
     { id: 'vendors', label: `الموردون (${vendors.length})`, icon: Users },
@@ -87,9 +99,9 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
       </aside>
       <div className="flex-1 flex flex-col bg-white min-w-0">
         <header className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2>{['invoices', 'bills', 'vendors'].includes(accTab) && <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-44" />}</div>
+          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2>{['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-44" />}</div>
           <div className="flex items-center gap-2 relative">
-            {['invoices', 'bills', 'vendors'].includes(accTab) && <button type="button" onClick={() => setShowNewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
+            {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => setShowNewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
             {showMoreMenu && <div className="absolute left-0 top-10 w-48 bg-white border rounded-2xl shadow-xl py-1.5 z-30 text-xs"><button type="button" onClick={() => { setAccTab('coa'); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">Zoho CSV Import</button><button type="button" onClick={() => { exportCOAExcel(); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">Export Excel</button></div>}
           </div>
@@ -100,6 +112,24 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               <div className="border rounded-2xl p-4 space-y-2"><div className="flex justify-between font-black text-sm"><span>إجمالي المستحقات (العملاء)</span><button onClick={() => { setAccTab('invoices'); setShowNewModal(true); }} className="text-xs text-blue-600">+ جديد</button></div><div className="text-2xl font-black text-blue-700">{totalUnpaidInvoices.toLocaleString()} SAR</div></div>
               <div className="border rounded-2xl p-4 space-y-2"><div className="flex justify-between font-black text-sm"><span>إجمالي الذمم الدائنة (الموردون)</span><button onClick={() => { setAccTab('bills'); setShowNewModal(true); }} className="text-xs text-blue-600">+ جديد</button></div><div className="text-2xl font-black text-amber-600">{totalUnpaidBills.toLocaleString()} SAR</div></div>
             </div>
+          )}
+          {accTab === 'customers' && (
+            <table className="w-full text-xs text-right border-collapse">
+              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">اسم العميل</th><th className="p-3">اسم الشركة</th><th className="p-3">الهاتف</th><th className="p-3">الرقم الضريبي</th><th className="p-3 text-center">المستحق</th></tr></thead>
+              <tbody className="divide-y">{customers.filter((c) => c.name.includes(searchQuery)).map((c) => { const due = invoices.filter((i) => i.client === c.name && i.status !== 'مدفوعة').reduce((a, b) => a + calcInvTotals(b).total, 0); return (<tr key={c.id} className="hover:bg-blue-50/40"><td className="p-3 font-bold text-blue-700">{c.name}</td><td className="p-3">{c.company || '-'}</td><td className="p-3 font-mono">{c.phone || '-'}</td><td className="p-3 font-mono">{c.vat || '-'}</td><td className="p-3 text-center font-black">{due.toLocaleString()} SAR</td></tr>); })}</tbody>
+            </table>
+          )}
+          {accTab === 'estimates' && (
+            <table className="w-full text-xs text-right border-collapse">
+              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">التاريخ</th><th className="p-3">رقم التقدير</th><th className="p-3">العميل</th><th className="p-3">البيان</th><th className="p-3 text-center">المبلغ</th><th className="p-3 text-center">تحويل لفاتورة</th></tr></thead>
+              <tbody className="divide-y">{estimates.map((e) => (<tr key={e.id}><td className="p-3 font-mono">{e.date}</td><td className="p-3 font-mono font-bold text-blue-700">{e.id}</td><td className="p-3 font-bold">{e.client}</td><td className="p-3">{e.desc}</td><td className="p-3 text-center font-black">{Number(e.amount).toLocaleString()} SAR</td><td className="p-3 text-center"><button onClick={() => { setInvoices((p) => [{ id: `INV-${String(p.length + 1).padStart(6, '0')}`, date: new Date().toISOString().slice(0, 10), project: e.project, client: e.client, status: 'غير مدفوعة', items: [{ desc: e.desc, qty: 1, price: Number(e.amount) }] }, ...p]); setAccTab('invoices'); }} className="bg-emerald-600 text-white px-2.5 py-1 rounded text-[11px] font-black">تحويل لفاتورة</button></td></tr>))}</tbody>
+            </table>
+          )}
+          {accTab === 'items' && (
+            <table className="w-full text-xs text-right border-collapse">
+              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">اسم الصنف / البند</th><th className="p-3 text-center">الوحدة</th><th className="p-3 text-center">السعر (SAR)</th></tr></thead>
+              <tbody className="divide-y">{catalogItems.map((it) => (<tr key={it.id}><td className="p-3 font-bold">{it.name}</td><td className="p-3 text-center">{it.unit}</td><td className="p-3 text-center font-black">{Number(it.rate).toLocaleString()}</td></tr>))}</tbody>
+            </table>
           )}
           {accTab === 'invoices' && (
             <table className="w-full text-xs text-right border-collapse">
@@ -113,7 +143,10 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               <tbody className="divide-y">{bills.filter((b) => b.supplier.includes(searchQuery) || b.desc.includes(searchQuery)).map((b) => (<tr key={b.id} className="hover:bg-blue-50/40"><td className="p-3 font-mono">{b.date}</td><td className="p-3 font-mono font-bold text-blue-700">{b.id}</td><td className="p-3 font-bold">{b.supplier}</td><td className="p-3">{b.project || '-'}</td><td className="p-3">{b.desc} {b.attachmentData && <a href={b.attachmentData} download={b.attachmentName || "bill"} className="mr-1.5 inline-block bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-black text-[10px]">تحميل المرفق</a>}</td><td className="p-3 text-center font-black">{(Number(b.netAmount) + Number(b.vatAmount)).toLocaleString()} SAR</td><td className="p-3 text-center"><button onClick={() => setBills((l) => l.filter((x) => x.id !== b.id))} className="text-rose-500"><Trash2 className="w-4 h-4 mx-auto" /></button></td></tr>))}</tbody>
             </table>
           )}
-          {accTab === 'vendors' && (
+          {accTab === 'customers' && <form onSubmit={(e) => { e.preventDefault(); setCustomers((p) => [{ id: Date.now(), ...newCust }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><input type="text" required placeholder="اسم العميل" value={newCust.name} onChange={(e) => setNewCust({ ...newCust, name: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="اسم الشركة" value={newCust.company} onChange={(e) => setNewCust({ ...newCust, company: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="الهاتف" value={newCust.phone} onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="الرقم الضريبي" value={newCust.vat} onChange={(e) => setNewCust({ ...newCust, vat: e.target.value })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ العميل</button></form>}
+            {accTab === 'estimates' && <form onSubmit={(e) => { e.preventDefault(); setEstimates((p) => [{ id: `EST-${String(p.length + 1).padStart(4, '0')}`, ...newEst }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><input type="text" required placeholder="اسم العميل" value={newEst.client} onChange={(e) => setNewEst({ ...newEst, client: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" required placeholder="بيان عرض السعر" value={newEst.desc} onChange={(e) => setNewEst({ ...newEst, desc: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="number" required placeholder="المبلغ" value={newEst.amount || ''} onChange={(e) => setNewEst({ ...newEst, amount: Number(e.target.value) })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ التقدير</button></form>}
+            {accTab === 'items' && <form onSubmit={(e) => { e.preventDefault(); setCatalogItems((p) => [{ id: Date.now(), ...newCatItem }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><input type="text" required placeholder="اسم الصنف / البند" value={newCatItem.name} onChange={(e) => setNewCatItem({ ...newCatItem, name: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="الوحدة" value={newCatItem.unit} onChange={(e) => setNewCatItem({ ...newCatItem, unit: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="number" placeholder="السعر" value={newCatItem.rate || ''} onChange={(e) => setNewCatItem({ ...newCatItem, rate: Number(e.target.value) })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ الصنف</button></form>}
+            {accTab === 'vendors' && (
             <div className="space-y-4">
               <form onSubmit={(e) => { e.preventDefault(); if (!newPay.vendor || !newPay.amount) return; setVendorPayments((p) => [{ id: `PV-${Date.now().toString().slice(-4)}`, ...newPay, amount: Number(newPay.amount) }, ...p]); setNewPay({ date: new Date().toISOString().slice(0, 10), vendor: '', project: '', amount: 0, ref: '' }); }} className="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs bg-emerald-50 p-3 rounded-2xl border">
                 <input type="date" value={newPay.date} onChange={(e) => setNewPay({ ...newPay, date: e.target.value })} className="p-2 rounded-lg border bg-white" />
