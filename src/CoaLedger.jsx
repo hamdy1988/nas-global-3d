@@ -8,6 +8,7 @@ export default function CoaLedger({ coa, setCoa, projects, journals, setJournals
         <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
           <h3 className="text-base font-black text-blue-950">شجرة الحسابات ومراكز التكلفة (COA)</h3>
           <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => { if(window.confirm('هل تريد مسح جميع البيانات التجريبية (الفواتير الموردين القيود والأرصدة) للبدء ببيانات شركتك الحقيقية')) { localStorage.removeItem('nas_acc_invoices_v1'); localStorage.removeItem('nas_acc_bills_v1'); localStorage.removeItem('nas_vendor_payments_v1'); localStorage.removeItem('nas_acc_journals_v1'); setCoa([]); setJournals([]); alert('✓ تم تصفير الحسابات بنجاح! يمكنك الآن استيراد ملف Zoho Books.'); window.location.reload(); } }} className="bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl text-xs font-black">🧹 تصفير البيانات التجريبية</button>
             <select value={coaCostFilter} onChange={(e) => setCoaCostFilter(e.target.value)} className="p-2 rounded-xl border border-blue-300 bg-blue-50 text-xs font-black text-blue-950">
               <option value="الكل">كل مراكز التكلفة</option>
               <option value="الإدارة العامة">الإدارة العامة</option>
