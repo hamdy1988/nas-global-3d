@@ -64,15 +64,15 @@ const INIT_STEEL_CLAIM = {
   tolerancePct: 10,
   vatPct: 15,
   managerName: 'م/ وائل حمدي',
-    rows: [
-    { dia: 'حديد 8 ملم', qty: 0, contractPrice: 2300, currentPrice: 2300 },
-    { dia: 'حديد 10 ملم', qty: 0, contractPrice: 2400, currentPrice: 2400 },
-    { dia: 'حديد 12 ملم', qty: 0, contractPrice: 2280, currentPrice: 2280 },
-    { dia: 'حديد 14 ملم', qty: 0, contractPrice: 2280, currentPrice: 2280 },
-    { dia: 'حديد 16 ملم', qty: 0, contractPrice: 2280, currentPrice: 2280 },
-    { dia: 'حديد 18 ملم', qty: 0, contractPrice: 2280, currentPrice: 2280 },
-    { dia: 'حديد 20 ملم', qty: 0, contractPrice: 2280, currentPrice: 2280 },
-    { dia: 'حديد 25 ملم', qty: 0, contractPrice: 2280, currentPrice: 2280 }
+      rows: [
+    { dia: 'حديد 8 ملم', qty: 0, contractPrice: 0, currentPrice: 0 },
+    { dia: 'حديد 10 ملم', qty: 0, contractPrice: 0, currentPrice: 0 },
+    { dia: 'حديد 12 ملم', qty: 0, contractPrice: 0, currentPrice: 0 },
+    { dia: 'حديد 14 ملم', qty: 0, contractPrice: 0, currentPrice: 0 },
+    { dia: 'حديد 16 ملم', qty: 0, contractPrice: 0, currentPrice: 0 },
+    { dia: 'حديد 18 ملم', qty: 0, contractPrice: 0, currentPrice: 0 },
+    { dia: 'حديد 20 ملم', qty: 0, contractPrice: 0, currentPrice: 0 },
+    { dia: 'حديد 25 ملم', qty: 0, contractPrice: 0, currentPrice: 0 }
   ]
 };
 
@@ -568,7 +568,7 @@ export default function HRPortal({ onClose, companyName }) {
                 <h3 className="text-base font-black text-blue-950">خطاب ومطالبة فرق سعر حديد التسليح الرسمي</h3>
                 <p className="text-xs text-slate-500">يحسب الفرق تلقائيا بعد خصم نسبة التحمل التعاقدية ({steelClaim.tolerancePct}%) ويصدر خطابا رسميا بشعار الشركة للطباعة أو الحفظ PDF</p>
               </div>
-              <button type="button" onClick={() => setSteelClaim({ ...steelClaim, rows: steelClaim.rows.map((r) => ({ ...r, qty: 0, currentPrice: r.contractPrice })) })} className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-slate-300">🔄 تصفير الجدول</button>
+              <button type="button" onClick={() => setSteelClaim({ ...steelClaim, rows: steelClaim.rows.map((r) => ({ ...r, qty: 0, contractPrice: 0, currentPrice: 0 })) })} className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-slate-300">🔄 تصفير الجدول</button>
               <button type="button" onClick={printSteelClaimPDF} className="bg-blue-950 hover:bg-blue-900 text-amber-300 px-5 py-2.5 rounded-xl text-xs font-black shadow">🖨️ طباعة / تصدير PDF بشعار الشركة</button>
             </div>
 
