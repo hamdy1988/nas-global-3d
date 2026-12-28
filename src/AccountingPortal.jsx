@@ -231,7 +231,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     w.document.close();
   };
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full overflow-x-hidden">
       <div className="bg-gradient-to-l from-slate-900 to-blue-950 text-white p-5 rounded-3xl flex flex-wrap justify-between items-center gap-4 shadow-md">
         <div>
           <span className="text-xs text-amber-300 font-bold">نظام المحاسبة المالية والضريبية المتكامل (ZATCA Ready)</span>
@@ -267,11 +267,11 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
       </div>
 
       <div className="flex flex-wrap gap-2 bg-slate-100 p-2 rounded-2xl border">
-        <button onClick={() => setAccTab('invoices')} className={`flex-1 min-w-[155px] flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'invoices' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🧾 فواتير العملاء الضريبية ({invoices.length})</button>
-        <button onClick={() => setAccTab('bills')} className={`flex-1 min-w-[155px] flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'bills' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>📦 فواتير الموردين ({bills.length})</button>
-        <button onClick={() => setAccTab('vendors')} className={`flex-1 min-w-[155px] flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vendors' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🏢 الموردون وكشوف الحساب ({vendors.length})</button>
-        <button onClick={() => setAccTab('vat')} className={`flex-1 min-w-[155px] flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vat' ? 'bg-amber-500 text-slate-950 shadow' : 'bg-white text-slate-800'}`}>🏛️ إقرار ضريبة القيمة المضافة</button>
-        <button onClick={() => setAccTab('reports')} className={`flex-1 min-w-[155px] flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'reports' ? 'bg-indigo-700 text-white shadow' : 'bg-indigo-50 text-indigo-950 border border-indigo-200'}`}>🏛️ الميزانية والتقارير الشاملة</button>
+        <button onClick={() => setAccTab('invoices')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'invoices' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🧾 فواتير العملاء الضريبية ({invoices.length})</button>
+        <button onClick={() => setAccTab('bills')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'bills' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>📦 فواتير الموردين ({bills.length})</button>
+        <button onClick={() => setAccTab('vendors')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vendors' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🏢 الموردون وكشوف الحساب ({vendors.length})</button>
+        <button onClick={() => setAccTab('vat')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vat' ? 'bg-amber-500 text-slate-950 shadow' : 'bg-white text-slate-800'}`}>🏛️ إقرار ضريبة القيمة المضافة</button>
+        <button onClick={() => setAccTab('reports')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'reports' ? 'bg-indigo-700 text-white shadow' : 'bg-indigo-50 text-indigo-950 border border-indigo-200'}`}>🏛️ الميزانية والتقارير الشاملة</button>
       </div>
 
       {accTab === 'invoices' && (
