@@ -229,18 +229,30 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     const reader = new FileReader();
     reader.onload = (ev) => {
       const lines = String(ev.target.result).split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return alert('الملف فارغ');
+      const headers = lines[0].split(/[;,\t]/).map((h) => h.replace(/^"|"$/g, '').trim());
+      const nameIdx = headers.findIndex((h) => h.includes('اسم الحساب') || h.toLowerCase().includes('account name'));
+      const codeIdx = headers.findIndex((h) => h.includes('رمز الحساب') || h.includes('رقم الحساب') || h.toLowerCase().includes('code'));
+      const typeIdx = headers.findIndex((h) => h.includes('نوع الحساب') || h.toLowerCase().includes('type'));
       const parsed = [];
       for (let i = 1; i < lines.length; i++) {
         const cols = lines[i].split(/[;,\t]/).map((x) => x.replace(/^"|"$/g, '').trim());
-        if (cols[0] && cols[1]) {
-          parsed.push({ code: cols[0], name: cols[1], type: cols[2] || 'الأصول', balance: Number(cols[3]) || 0 });
-        }
+        const accName = nameIdx !== -1 ? cols[nameIdx] : (cols[1] || cols[0]);
+        const accCode = codeIdx !== -1 && cols[codeIdx] ? cols[codeIdx] : String(1000 + i);
+        const rawType = typeIdx !== -1 ? (cols[typeIdx] || '') : (cols[2] || '');
+        if (!accName) continue;
+        let mappedType = 'الأصول';
+        if (rawType.includes('خصوم') || rawType.includes('دائنة') || rawType.includes('التزامات') || rawType.toLowerCase().includes('liability')) mappedType = 'الخصوم';
+        else if (rawType.includes('ملكية') || rawType.includes('رأس') || rawType.toLowerCase().includes('equity')) mappedType = 'حقوق الملكية';
+        else if (rawType.includes('إيراد') || rawType.includes('مبيعات') || rawType.toLowerCase().includes('income') || rawType.toLowerCase().includes('revenue')) mappedType = 'الإيرادات';
+        else if (rawType.includes('مصروف') || rawType.includes('تكلفة') || rawType.toLowerCase().includes('expense') || rawType.toLowerCase().includes('cost')) mappedType = 'المصروفات';
+        parsed.push({ code: accCode, name: accName, type: mappedType, balance: 0 });
       }
       if (parsed.length > 0) {
         setCoa(parsed);
-        alert('✓ تم استيراد ' + parsed.length + ' حساب إلى شجرة الحسابات بنجاح!');
+        alert('✓ تم استيراد ' + parsed.length + ' حساب من مخطط حسابات Zoho Books بنجاح!');
       } else {
-        alert('تأكد أن الملف بصيغة CSV ويحتوي على: رقم الحساب اسم الحساب النوع الرصيد');
+        alert('لم يتم العثور على حسابات صالحة في الملف.');
       }
     };
     reader.readAsText(file, 'UTF-8');
