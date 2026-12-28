@@ -87,8 +87,8 @@ export default function HRPortal({ onClose, companyName }) {
   const [subs, setSubs] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_subs_v2')) || INIT_SUBS; } catch { return INIT_SUBS; } });
   const [steelClaim, setSteelClaim] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('nas_steel_claim_v1'));
-      const map = JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}');
+      const saved = JSON.parse(localStorage.getItem('nas_steel_claim_v2'));
+      const map = JSON.parse(localStorage.getItem('nas_steel_claims_map_v2') || '{}');
       const active = (saved && saved.project && map[saved.project]) ? map[saved.project] : (saved || INIT_STEEL_CLAIM);
       if (active.rows && !active.rows.some((r) => r.dia.includes('20'))) {
         active.rows = [...active.rows, { dia: 'حديد 20 ملم', qty: 0, contractPrice: 2280, currentPrice: 2850 }, { dia: 'حديد 25 ملم', qty: 0, contractPrice: 2280, currentPrice: 2850 }];
