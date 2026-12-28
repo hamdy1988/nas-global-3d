@@ -186,12 +186,13 @@ export default function HRPortal({ onClose, companyName }) {
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
                       <span className="text-xs font-black text-slate-700">جدول دفعات العقد (اكتب اسم الدفعة والمبلغ يدويا واضغط على الحالة لتأكيد الاستلام):</span>
-                      <button type="button" onClick={() => setProjects((list) => list.map((it) => it.id === p.id ? { ...it, milestones: [...(it.milestones || []), { title: 'دفعة إضافية', amount: 0, paid: false }] } : it))} className="bg-blue-50 hover:bg-blue-100 text-blue-950 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-blue-200">+ إضافة دفعة</button>
+                      <button type="button" onClick={() => setProjects((list) => list.map((it) => it.id === p.id ? { ...it, milestones: [...(it.milestones || []), { title: 'دفعة إضافية', amount: 0, date: new Date().toISOString().slice(0, 10), paid: false }] } : it))} className="bg-blue-50 hover:bg-blue-100 text-blue-950 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-blue-200">+ إضافة دفعة</button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
                       {(p.milestones || []).map((m, idx) => (
                         <div key={idx} className={`p-2.5 rounded-xl border space-y-1.5 transition ${m.paid ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'}`}>
                           <input type="text" value={m.title} onChange={(e) => setProjects((list) => list.map((it) => it.id === p.id ? { ...it, milestones: it.milestones.map((ms, j) => j === idx ? { ...ms, title: e.target.value } : ms) } : it))} className="w-full p-1 rounded border border-slate-200 text-[11px] font-bold bg-white" />
+                          <input type="date" value={m.date || ""} onChange={(e) => setProjects((list) => list.map((it) => it.id === p.id ? { ...it, milestones: it.milestones.map((ms, j) => j === idx ? { ...ms, date: e.target.value } : ms) } : it))} className="w-full p-1 rounded border border-slate-200 text-[10px] font-bold bg-white text-slate-600" />
                           <div className="flex items-center gap-1">
                             <input type="number" value={m.amount} onChange={(e) => setProjects((list) => list.map((it) => it.id === p.id ? { ...it, milestones: it.milestones.map((ms, j) => j === idx ? { ...ms, amount: Number(e.target.value) || 0 } : ms) } : it))} className="w-full p-1 rounded border border-slate-200 font-black text-blue-950 bg-white text-center" />
                             <span className="text-[10px] font-bold text-slate-500">ر.س</span>
