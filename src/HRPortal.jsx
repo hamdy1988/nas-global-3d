@@ -55,6 +55,25 @@ const INIT_SUBS = [
     ]
   }
 ];
+const INIT_STEEL_CLAIM = {
+  date: '2026-10-26',
+  project: 'كمبوند سكنى ملك المكرم / عبدالله الغامدى',
+  stage: 'تغيير سعر الحديد فى مرحلة حديد سقف الدور الارضى',
+  clientName: 'عبدالله الغامدى',
+  landDetails: 'القطعة رقم 1,2,3,4 بحي الراكة الجنوبية مخطط رقم 38/2 بلك رقم 284 بمدينة الخبر',
+  tolerancePct: 10,
+  vatPct: 15,
+  managerName: 'م/ وائل حمدي',
+  rows: [
+    { dia: 'حديد 8 ملم', qty: 9, contractPrice: 2300, currentPrice: 2900 },
+    { dia: 'حديد 10 ملم', qty: 11.5, contractPrice: 2400, currentPrice: 2950 },
+    { dia: 'حديد 12 ملم', qty: 6, contractPrice: 2280, currentPrice: 2850 },
+    { dia: 'حديد 14 ملم', qty: 4.5, contractPrice: 2280, currentPrice: 2850 },
+    { dia: 'حديد 16 ملم', qty: 23.7, contractPrice: 2280, currentPrice: 2850 },
+    { dia: 'حديد 18 ملم', qty: 2.3, contractPrice: 2280, currentPrice: 2850 }
+  ]
+};
+
 export default function HRPortal({ onClose, companyName }) {
   const [adminPin, setAdminPin] = useState(() => localStorage.getItem('nas_admin_pin') || '2026');
   const [pinInput, setPinInput] = useState('');
@@ -64,6 +83,7 @@ export default function HRPortal({ onClose, companyName }) {
   const [projects, setProjects] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_projects_v2')) || INIT_PROJ; } catch { return INIT_PROJ; } });
   const [expenses, setExpenses] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_expenses_v2')) || INIT_EXP; } catch { return INIT_EXP; } });
   const [subs, setSubs] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_subs_v2')) || INIT_SUBS; } catch { return INIT_SUBS; } });
+  const [steelClaim, setSteelClaim] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_steel_claim_v1')) || INIT_STEEL_CLAIM; } catch { return INIT_STEEL_CLAIM; } });
   const [filterDept, setFilterDept] = useState('الكل');
   const [searchTerm, setSearchTerm] = useState('');
   const [newEmp, setNewEmp] = useState({ name: '', role: '', dept: 'عمال المواقع', site: '', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 });
@@ -75,6 +95,7 @@ export default function HRPortal({ onClose, companyName }) {
   useEffect(() => { localStorage.setItem('nas_hr_projects_v2', JSON.stringify(projects)); }, [projects]);
   useEffect(() => { localStorage.setItem('nas_hr_expenses_v2', JSON.stringify(expenses)); }, [expenses]);
   useEffect(() => { localStorage.setItem('nas_hr_subs_v2', JSON.stringify(subs)); }, [subs]);
+  useEffect(() => { localStorage.setItem('nas_steel_claim_v1', JSON.stringify(steelClaim)); }, [steelClaim]);
 
   const getIqamaStatus = (d) => {
     const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
@@ -90,6 +111,32 @@ export default function HRPortal({ onClose, companyName }) {
   const totalExpenses = expenses.reduce((s, x) => s + Number(x.amount), 0);
   const getSubPaid = (sb) => sb.payments ? sb.payments.filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0) : Number(sb.paid || 0);
   const totalSubsPaid = subs.reduce((s, x) => s + getSubPaid(x), 0);
+
+  const printSteelClaimPDF = () => {
+    const calcRows = steelClaim.rows.map((r) => {
+      const add10 = +(r.contractPrice * (steelClaim.tolerancePct / 100)).toFixed(2);
+      const after10 = +(r.contractPrice + add10).toFixed(2);
+      const diff = Math.max(0, +(r.currentPrice - after10).toFixed(2));
+      const totalNoVat = +(r.qty * diff).toFixed(2);
+      const totalWithVat = +(totalNoVat * (1 + steelClaim.vatPct / 100)).toFixed(2);
+      return { ...r, add10, after10, diff, totalNoVat, totalWithVat };
+    });
+    const sumQty = calcRows.reduce((a, b) => a + Number(b.qty), 0);
+    const sumNoVat = +calcRows.reduce((a, b) => a + b.totalNoVat, 0).toFixed(2);
+    const sumWithVat = Math.round(calcRows.reduce((a, b) => a + b.totalWithVat, 0));
+    const trs = calcRows.map((r) => `<tr><td>${r.dia}</td><td>${r.qty}</td><td>${r.contractPrice}</td><td>${r.add10}</td><td>${r.after10}</td><td>${r.currentPrice}</td><td><b>${r.diff}</b></td><td>${r.totalNoVat}</td><td><b>${r.totalWithVat}</b></td></tr>`).join('');
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>مطالبة فرق سعر الحديد - ${steelClaim.clientName}</title>
+    <style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#0f172a;line-height:1.6}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1e3a8a;padding-bottom:12px;margin-bottom:16px}.logo-badge{width:50px;height:50px;background:#1e3a8a;color:#fbbf24;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;text-align:center}th{background:#1e3a8a;color:#fff;padding:7px 4px;border:1px solid #cbd5e1}td{padding:6px 4px;border:1px solid #cbd5e1}.total-row{background:#fef3c7;font-weight:900}</style></head><body>
+    <div class="header"><div style="display:flex;align-items:center;gap:10px"><div class="logo-badge">NAS</div><div><div style="font-size:17px;font-weight:900;color:#1e3a8a">${companyName}</div><div style="font-size:11px;color:#475569">للمقاولات العامة والتطوير العقاري • المملكة العربية السعودية</div></div></div><div style="text-align:left;font-size:12px"><div><b>التاريخ:</b> ${steelClaim.date}</div></div></div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:8px;margin-bottom:12px;font-size:13px"><div><b>المشروع:</b> ${steelClaim.project}</div><div style="color:#b45309;font-weight:bold">(${steelClaim.stage})</div></div>
+    <p style="font-size:13px"><b>عناية المكرم / ${steelClaim.clientName} &nbsp;&nbsp; ............................................. المحترم</b><br/>تحية طيبة وبعد<br/>بالإشارة إلى المشروع الخاص بكم على <b>${steelClaim.landDetails}</b> تم تغيير أسعار الحديد المتفق عليها في العقد وهي كالتالي:</p>
+    <table><thead><tr><th>قطر السيخ</th><th>الكمية</th><th>سعر التعاقد</th><th>الـ ${steelClaim.tolerancePct}% التغيير بالعقد</th><th>سعر التعاقد + ${steelClaim.tolerancePct}%</th><th>السعر الحالي للحديد</th><th>الفرق لصالح المؤسسة</th><th>الإجمالي بدون الضريبة</th><th>الإجمالي بعد الضريبة</th></tr></thead><tbody>${trs}<tr class="total-row"><td>الإجمالي</td><td>${sumQty}</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>${sumNoVat.toLocaleString()}</td><td>${sumWithVat.toLocaleString()} ر.س</td></tr></tbody></table>
+    <p style="font-size:13px;background:#fffbeb;border:1px solid #fde68a;padding:10px;border-radius:8px">وبذلك يكون إجمالي الفرق في تغيير الحديد لـ <b>${steelClaim.stage}</b> مبلغ وقدره <b>${sumWithVat.toLocaleString()} ريال سعودي</b> شامل ضريبة القيمة المضافة.</p>
+    <div style="display:flex;justify-content:space-between;margin-top:32px;font-weight:bold;font-size:13px"><div>مدير المشاريع<br/><span style="color:#1e3a8a">${steelClaim.managerName}</span><br/>التاريخ: ${steelClaim.date}</div><div style="border:1px dashed #94a3b8;padding:10px 24px;border-radius:8px;color:#64748b">الختم الرسمي للمؤسسة</div></div>
+    <script>window.onload=function(){window.print();}</script></body></html>`);
+    w.document.close();
+  };
 
   const exportCSV = () => {
     const staffRows = staff.map((e) => {
@@ -172,6 +219,7 @@ export default function HRPortal({ onClose, companyName }) {
           <button onClick={() => setActiveTab('staff')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'staff' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>الموظفون والإقامات والرواتب ({staff.length})</button>
           <button onClick={() => setActiveTab('subs')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'subs' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مقاولو الباطن والدفعات ({subs.length})</button>
           <button onClick={() => setActiveTab('expenses')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'expenses' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مصروفات المواد ({expenses.length})</button>
+          <button onClick={() => setActiveTab('steel')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'steel' ? 'bg-amber-500 text-slate-950' : 'bg-amber-50 text-amber-900 border border-amber-200'}`}>⚖️ مطالبة فرق الحديد (PDF)</button>
         </div>
 
         {activeTab === 'projects' && (
