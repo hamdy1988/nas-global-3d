@@ -157,6 +157,62 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   };
 
   
+  
+  const [journals, setJournals] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('nas_acc_journals_v1')) || [
+      { id: 'JE-2026-001', date: '2026-12-20', costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 4800, desc: 'سداد رسوم تجديد إقامات ورخص عمل' }
+    ]; } catch { return []; }
+  });
+  const [newJe, setNewJe] = useState({ date: new Date().toISOString().slice(0, 10), costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 0, desc: '' });
+  const [coaCostFilter, setCoaCostFilter] = useState('الكل');
+
+  useEffect(() => { localStorage.setItem('nas_acc_journals_v1', JSON.stringify(journals)); }, [journals]);
+
+  const getAccountStats = (code) => {
+    const base = coa.find((c) => c.code === code) || { balance: 0, type: 'الأصول' };
+    let debit = 0;
+    let credit = 0;
+    const matchCC = (cc) => coaCostFilter === 'الكل' || (cc || 'الإدارة العامة') === coaCostFilter;
+
+    if (code === '4101') {
+      invoices.filter((i) => matchCC(i.project)).forEach((i) => { credit += calcInvTotals(i).net; });
+    }
+    if (code === '1201') {
+      invoices.filter((i) => matchCC(i.project)).forEach((i) => {
+        const tot = calcInvTotals(i).total;
+        debit += tot;
+        if (i.status === 'مدفوعة') credit += tot;
+      });
+    }
+    if (code === '5101') {
+      bills.filter((b) => matchCC(b.project)).forEach((b) => { debit += Number(b.netAmount); });
+    }
+    if (code === '2101') {
+      bills.filter((b) => matchCC(b.project)).forEach((b) => { credit += Number(b.netAmount) + Number(b.vatAmount); });
+      vendorPayments.filter((p) => matchCC(p.project)).forEach((p) => { debit += Number(p.amount); });
+    }
+    if (code === '2201') {
+      invoices.filter((i) => matchCC(i.project)).forEach((i) => { credit += calcInvTotals(i).vat; });
+      bills.filter((b) => matchCC(b.project)).forEach((b) => { debit += Number(b.vatAmount); });
+    }
+    if (code === '5102' && coaCostFilter === 'الكل') { debit += Number(subsPaidTotal); }
+    if (code === '5201' && coaCostFilter === 'الكل') { debit += Number(payrollTotal); }
+    if (code === '1102') {
+      invoices.filter((i) => matchCC(i.project) && i.status === 'مدفوعة').forEach((i) => { debit += calcInvTotals(i).total; });
+      vendorPayments.filter((p) => matchCC(p.project)).forEach((p) => { credit += Number(p.amount); });
+      if (coaCostFilter === 'الكل') credit += Number(subsPaidTotal) + Number(payrollTotal);
+    }
+
+    journals.filter((j) => matchCC(j.costCenter)).forEach((j) => {
+      if (j.debitCode === code) debit += Number(j.amount);
+      if (j.creditCode === code) credit += Number(j.amount);
+    });
+
+    const isDebitNormal = base.type === 'الأصول' || base.type === 'المصروفات';
+    const closing = (coaCostFilter === 'الكل' ? Number(base.balance) : 0) + (isDebitNormal ? (debit - credit) : (credit - debit));
+    return { debit: +debit.toFixed(2), credit: +credit.toFixed(2), closing: +closing.toFixed(2) };
+  };
+
   const exportCOAExcel = () => {
     const rows = coa.map((c) => '<tr><td>' + c.code + '</td><td>' + c.name + '</td><td>' + c.type + '</td><td>' + Number(c.balance).toLocaleString() + '</td></tr>').join('');
     const html = '<html dir="rtl"><head><meta charset="utf-8"/></head><body><h2>' + companyName + ' - شجرة الحسابات</h2><table border="1"><thead><tr><th>رقم الحساب</th><th>اسم الحساب</th><th>التصنيف</th><th>الرصيد الافتتاحي</th></tr></thead><tbody>' + rows + '</tbody></table></body></html>';
