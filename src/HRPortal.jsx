@@ -2,48 +2,66 @@
 import { Users, DollarSign, Trash2, Download, Lock, Briefcase, Receipt, KeyRound } from 'lucide-react';
 
 const INIT_STAFF = [
-  { id: 1, name: 'أحمد العتيبي', role: 'مدير مشاريع (إداري)', dept: 'الإدارة', site: 'المكتب الرئيسي - الخبر', iqama: '2458910234', expiry: '2027-05-15', basic: 8500, allowance: 1500, overtime: 0, deduction: 0 },
-  { id: 2, name: 'محمود السيد', role: 'محاسب مالي (إداري)', dept: 'الإدارة', site: 'المكتب الرئيسي - الخبر', iqama: '2390128475', expiry: '2027-01-12', basic: 5500, allowance: 1000, overtime: 200, deduction: 0 },
-  { id: 3, name: 'سارة القحطاني', role: 'منسقة عقود ومشتريات (إداري)', dept: 'الإدارة', site: 'المكتب الرئيسي - الخبر', iqama: '1089234712', expiry: '2029-08-20', basic: 6000, allowance: 1200, overtime: 0, deduction: 0 },
-  { id: 4, name: 'محمد خان', role: 'فورمان عام مواقع', dept: 'عمال المواقع', site: '', iqama: '2411223344', expiry: '2027-01-10', basic: 3200, allowance: 600, overtime: 450, deduction: 200 },
+  { id: 1, name: 'أحمد العتيبي', role: 'مدير مشاريع', dept: 'الإدارة', site: 'المكتب الرئيسي', iqama: '2458910234', expiry: '2027-05-15', basic: 8500, allowance: 1500, overtime: 0, deduction: 0 },
+  { id: 2, name: 'محمود السيد', role: 'محاسب مالي', dept: 'الإدارة', site: 'المكتب الرئيسي', iqama: '2390128475', expiry: '2027-01-12', basic: 5500, allowance: 1000, overtime: 200, deduction: 0 },
+  { id: 3, name: 'سارة القحطاني', role: 'منسق عقود ومشتريات', dept: 'الإدارة', site: 'المكتب الرئيسي', iqama: '1089234712', expiry: '2029-08-20', basic: 6000, allowance: 1200, overtime: 0, deduction: 0 },
+  { id: 4, name: 'محمد خان', role: 'فورمان / مراقب عمال', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '2411223344', expiry: '2027-01-10', basic: 3200, allowance: 600, overtime: 450, deduction: 200 },
   { id: 5, name: 'راجيش كومار', role: 'نجار مسلح', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '2455667788', expiry: '2026-12-20', basic: 2200, allowance: 400, overtime: 300, deduction: 0 },
   { id: 6, name: 'طارق حسين', role: 'حداد مسلح', dept: 'عمال المواقع', site: 'مشروع دوبلكسات الشاطئ - الدمام', iqama: '2499887766', expiry: '2027-06-18', basic: 2300, allowance: 400, overtime: 350, deduction: 150 }
 ];
 
 const INIT_PROJ = [
-  { id: 101, name: 'مشروع فيلا العزيزية - الخبر', client: 'أ. خالد الدوسري', contractValue: 1450000, collected: 870000, progress: 65 },
-  { id: 102, name: 'مشروع دوبلكسات الشاطئ - الدمام', client: 'مجموعة الشرقية العقارية', contractValue: 2200000, collected: 1100000, progress: 50 }
+  {
+    id: 101, name: 'مشروع فيلا العزيزية - الخبر', client: 'أ. خالد الدوسري', contractValue: 1450000, progress: 65,
+    milestones: [
+      { title: 'الدفعة 1 (توقيع العقد والحفر 20%)', amount: 290000, paid: true },
+      { title: 'الدفعة 2 (صب سقف الأرضي 25%)', amount: 362500, paid: true },
+      { title: 'الدفعة 3 (إنهاء العظم والبلوك 25%)', amount: 362500, paid: true },
+      { title: 'الدفعة 4 (اللياسة والبلاط 20%)', amount: 290000, paid: false },
+      { title: 'الدفعة 5 (التشطيب والتسليم 10%)', amount: 145000, paid: false }
+    ]
+  },
+  {
+    id: 102, name: 'مشروع دوبلكسات الشاطئ - الدمام', client: 'مجموعة الشرقية العقارية', contractValue: 2200000, progress: 45,
+    milestones: [
+      { title: 'الدفعة 1 (توقيع العقد والحفر 20%)', amount: 440000, paid: true },
+      { title: 'الدفعة 2 (صب سقف الأرضي 25%)', amount: 550000, paid: true },
+      { title: 'الدفعة 3 (إنهاء العظم والبلوك 25%)', amount: 550000, paid: false },
+      { title: 'الدفعة 4 (اللياسة والبلاط 20%)', amount: 440000, paid: false },
+      { title: 'الدفعة 5 (التشطيب والتسليم 10%)', amount: 220000, paid: false }
+    ]
+  }
 ];
 
 const INIT_EXP = [
   { id: 201, date: '2026-12-25', site: 'مشروع فيلا العزيزية - الخبر', item: 'توريد 15 طن حديد سابك (16 مم)', supplier: 'مصنع الراجحي للحديد', amount: 44250 },
   { id: 202, date: '2026-12-27', site: 'مشروع دوبلكسات الشاطئ - الدمام', item: 'خرسانة جاهزة صبة سقف الأرضي (45 م³)', supplier: 'خرسانة الشرقية', amount: 21825 }
 ];
+
 const INIT_SUBS = [
-  { id: 301, name: 'مؤسسة النور للأعمال الكهربائية', trade: 'كهربائي', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 45000, paid: 25000, notes: 'تأسيس وتمديد الدور الأرضي والأول' },
+  { id: 301, name: 'مؤسسة النور للكهرباء', trade: 'كهربائي', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 45000, paid: 25000, notes: 'تأسيس الدور الأرضي والأول' },
   { id: 302, name: 'مقاول سباكة - أبو أحمد', trade: 'سباك', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 38000, paid: 20000, notes: 'تأسيس حراري ومجاري' }
 ];
-
 export default function HRPortal({ onClose, companyName }) {
   const [adminPin, setAdminPin] = useState(() => localStorage.getItem('nas_admin_pin') || '2026');
   const [pinInput, setPinInput] = useState('');
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [activeTab, setActiveTab] = useState('staff');
-  const [staff, setStaff] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_staff_v1')) || INIT_STAFF; } catch { return INIT_STAFF; } });
-  const [projects, setProjects] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_projects_v1')) || INIT_PROJ; } catch { return INIT_PROJ; } });
-  const [expenses, setExpenses] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_expenses_v1')) || INIT_EXP; } catch { return INIT_EXP; } });
-  const [subcontractors, setSubcontractors] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_subs_v1')) || INIT_SUBS; } catch { return INIT_SUBS; } });
-  const [newSub, setNewSub] = useState({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' });
+  const [activeTab, setActiveTab] = useState('projects');
+  const [staff, setStaff] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_staff_v2')) || INIT_STAFF; } catch { return INIT_STAFF; } });
+  const [projects, setProjects] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_projects_v2')) || INIT_PROJ; } catch { return INIT_PROJ; } });
+  const [expenses, setExpenses] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_expenses_v2')) || INIT_EXP; } catch { return INIT_EXP; } });
+  const [subs, setSubs] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_subs_v2')) || INIT_SUBS; } catch { return INIT_SUBS; } });
   const [filterDept, setFilterDept] = useState('الكل');
   const [searchTerm, setSearchTerm] = useState('');
-  const [newEmp, setNewEmp] = useState({ name: '', role: '', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 });
-  const [newProj, setNewProj] = useState({ name: '', client: '', contractValue: 0, collected: 0, progress: 10 });
-  const [newExp, setNewExp] = useState({ date: new Date().toISOString().slice(0, 10), site: 'مشروع فيلا العزيزية - الخبر', item: '', supplier: '', amount: 0 });
+  const [newEmp, setNewEmp] = useState({ name: '', role: '', dept: 'عمال المواقع', site: '', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 });
+  const [newProj, setNewProj] = useState({ name: '', client: '', contractValue: 0, progress: 10 });
+  const [newExp, setNewExp] = useState({ date: new Date().toISOString().slice(0, 10), site: '', item: '', supplier: '', amount: 0 });
+  const [newSub, setNewSub] = useState({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' });
 
-  useEffect(() => { localStorage.setItem('nas_hr_staff_v1', JSON.stringify(staff)); }, [staff]);
-  useEffect(() => { localStorage.setItem('nas_hr_projects_v1', JSON.stringify(projects)); }, [projects]);
-  useEffect(() => { localStorage.setItem('nas_hr_expenses_v1', JSON.stringify(expenses)); }, [expenses]);
-  useEffect(() => { localStorage.setItem('nas_hr_subs_v1', JSON.stringify(subcontractors)); }, [subcontractors]);
+  useEffect(() => { localStorage.setItem('nas_hr_staff_v2', JSON.stringify(staff)); }, [staff]);
+  useEffect(() => { localStorage.setItem('nas_hr_projects_v2', JSON.stringify(projects)); }, [projects]);
+  useEffect(() => { localStorage.setItem('nas_hr_expenses_v2', JSON.stringify(expenses)); }, [expenses]);
+  useEffect(() => { localStorage.setItem('nas_hr_subs_v2', JSON.stringify(subs)); }, [subs]);
 
   const getIqamaStatus = (d) => {
     const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
@@ -55,17 +73,17 @@ export default function HRPortal({ onClose, companyName }) {
   const totalPayroll = staff.reduce((s, e) => s + (Number(e.basic) + Number(e.allowance) + Number(e.overtime) - Number(e.deduction)), 0);
   const urgentIqamas = staff.filter((e) => getIqamaStatus(e.expiry).urgent).length;
   const totalContracts = projects.reduce((s, p) => s + Number(p.contractValue), 0);
-  const totalCollected = projects.reduce((s, p) => s + Number(p.collected), 0);
+  const totalCollected = projects.reduce((s, p) => s + (p.milestones || []).filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0), 0);
   const totalExpenses = expenses.reduce((s, x) => s + Number(x.amount), 0);
-  const totalSubsPaid = subcontractors.reduce((s, x) => s + Number(x.paid), 0);
+  const totalSubsPaid = subs.reduce((s, x) => s + Number(x.paid), 0);
 
   const exportCSV = () => {
-    const h = ['الاسم', 'المهنة', 'القسم', 'الموقع', 'الإقامة', 'الانتهاء', 'الأساسي', 'البدلات', 'الإضافي', 'الخصم', 'الصافي'];
+    const h = ['الاسم', 'المهنة', 'القسم', 'المشروع', 'الإقامة', 'الانتهاء', 'الأساسي', 'البدلات', 'الإضافي', 'الخصم', 'الصافي'];
     const r = staff.map((e) => [e.name, e.role, e.dept, e.site, e.iqama, e.expiry, e.basic, e.allowance, e.overtime, e.deduction, Number(e.basic) + Number(e.allowance) + Number(e.overtime) - Number(e.deduction)]);
     const csv = '\uFEFF' + [h, ...r].map((x) => x.join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    a.download = `مسير_الرواتب_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `تقرير_المقاولات_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   };
 
@@ -93,8 +111,8 @@ export default function HRPortal({ onClose, companyName }) {
       <div className="max-w-7xl mx-auto space-y-5">
         <div className="bg-blue-950 text-white rounded-3xl p-5 flex flex-wrap justify-between items-center gap-4 shadow-lg">
           <div>
-            <span className="text-xs text-amber-300 font-bold">نظام إدارة المقاولات والموارد البشرية (ERP)</span>
-            <h2 className="text-xl font-black mt-0.5">{companyName} — لوحة الإدارة الشاملة</h2>
+            <span className="text-xs text-amber-300 font-bold">نظام إدارة المشاريع والموارد البشرية (ERP)</span>
+            <h2 className="text-xl font-black mt-0.5">{companyName} — لوحة الإدارة المتكاملة</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => { const p = prompt('الرقم السري الجديد:', adminPin); if (p && p.trim().length >= 4) { setAdminPin(p.trim()); localStorage.setItem('nas_admin_pin', p.trim()); alert('تم التحديث!'); } }} className="bg-white/10 text-amber-300 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1"><KeyRound className="w-4 h-4" /> تغيير الرمز</button>
@@ -104,25 +122,112 @@ export default function HRPortal({ onClose, companyName }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Users className="w-4 h-4 text-blue-900" /> القوى العاملة</div><div className="text-2xl font-black text-blue-950 mt-1">{staff.length} موظف وعامل</div><div className="text-[11px] text-slate-500">إدارة: {staff.filter((s) => s.dept === 'الإدارة').length} • مواقع: {staff.filter((s) => s.dept !== 'الإدارة').length}</div></div>
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><DollarSign className="w-4 h-4 text-emerald-600" /> مسير الرواتب الشهري</div><div className="text-2xl font-black text-emerald-700 mt-1">{totalPayroll.toLocaleString()} ر.س</div><div className="text-[11px] text-rose-600 font-bold">إقامات قريبة/منتهية: {urgentIqamas}</div></div>
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Briefcase className="w-4 h-4 text-blue-700" /> المقبوضات من العقود</div><div className="text-2xl font-black text-blue-950 mt-1">{totalCollected.toLocaleString()} ر.س</div><div className="text-[11px] text-slate-500">من أصل {totalContracts.toLocaleString()} ر.س</div></div>
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Receipt className="w-4 h-4 text-amber-600" /> مصروفات المواقع</div><div className="text-2xl font-black text-amber-700 mt-1">{totalExpenses.toLocaleString()} ر.س</div><div className="text-[11px] text-emerald-700 font-bold">صافي السيولة: {(totalCollected - totalExpenses - totalPayroll - totalSubsPaid).toLocaleString()} ر.س</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Briefcase className="w-4 h-4 text-blue-900" /> المقبوضات من المشاريع</div><div className="text-2xl font-black text-blue-950 mt-1">{totalCollected.toLocaleString()} ر.س</div><div className="text-[11px] text-slate-500">من أصل {totalContracts.toLocaleString()} ر.س</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><DollarSign className="w-4 h-4 text-emerald-600" /> الرواتب + مقاولي الباطن</div><div className="text-2xl font-black text-emerald-700 mt-1">{(totalPayroll + totalSubsPaid).toLocaleString()} ر.س</div><div className="text-[11px] text-slate-500">رواتب: {totalPayroll.toLocaleString()} • باطن: {totalSubsPaid.toLocaleString()}</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Receipt className="w-4 h-4 text-amber-600" /> مصروفات المواد</div><div className="text-2xl font-black text-amber-700 mt-1">{totalExpenses.toLocaleString()} ر.س</div><div className="text-[11px] text-emerald-700 font-bold">صافي السيولة: {(totalCollected - totalExpenses - totalPayroll - totalSubsPaid).toLocaleString()} ر.س</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Users className="w-4 h-4 text-rose-600" /> العمالة والإقامات</div><div className="text-2xl font-black text-blue-950 mt-1">{staff.length} موظف وعامل</div><div className="text-[11px] text-rose-600 font-bold">تنبيهات الإقامات: {urgentIqamas}</div></div>
         </div>
         <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border shadow-sm">
+          <button onClick={() => setActiveTab('projects')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'projects' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>ملفات المشاريع وجدول الدفعات ({projects.length})</button>
           <button onClick={() => setActiveTab('staff')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'staff' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>الموظفون والإقامات والرواتب ({staff.length})</button>
-          <button onClick={() => setActiveTab('projects')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'projects' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>المشاريع ومستخلصات العملاء ({projects.length})</button>
-          <button onClick={() => setActiveTab('expenses')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'expenses' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مصروفات المواقع والمواد ({expenses.length})</button>
-          <button onClick={() => setActiveTab('subs')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'subs' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مقاولو الباطن والدفعات ({subcontractors.length})</button>
+          <button onClick={() => setActiveTab('subs')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'subs' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مقاولو الباطن والدفعات ({subs.length})</button>
+          <button onClick={() => setActiveTab('expenses')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'expenses' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مصروفات المواد ({expenses.length})</button>
         </div>
 
+        {activeTab === 'projects' && (
+          <div className="space-y-4">
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (!newProj.name.trim()) return;
+              const v = Number(newProj.contractValue) || 0;
+              const milestones = [
+                { title: 'الدفعة 1 (توقيع العقد والحفر 20%)', amount: Math.round(v * 0.20), paid: false },
+                { title: 'الدفعة 2 (صب سقف الأرضي 25%)', amount: Math.round(v * 0.25), paid: false },
+                { title: 'الدفعة 3 (إنهاء العظم والبلوك 25%)', amount: Math.round(v * 0.25), paid: false },
+                { title: 'الدفعة 4 (اللياسة والبلاط 20%)', amount: Math.round(v * 0.20), paid: false },
+                { title: 'الدفعة 5 (التشطيب والتسليم 10%)', amount: Math.round(v * 0.10), paid: false }
+              ];
+              setProjects((p) => [{ ...newProj, id: Date.now(), contractValue: v, milestones }, ...p]);
+              setNewProj({ name: '', client: '', contractValue: 0, progress: 0 });
+            }} className="bg-white p-4 rounded-3xl border shadow-sm grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
+              <input type="text" required placeholder="اسم المشروع / الحي" value={newProj.name} onChange={(e) => setNewProj({ ...newProj, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <input type="text" required placeholder="اسم العميل / المالك" value={newProj.client} onChange={(e) => setNewProj({ ...newProj, client: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <input type="number" required placeholder="قيمة العقد الإجمالية (ر.س)" value={newProj.contractValue || ''} onChange={(e) => setNewProj({ ...newProj, contractValue: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
+              <button type="submit" className="bg-blue-950 text-white rounded-xl font-bold p-2">+ فتح ملف مشروع وجدول دفعات</button>
+            </form>
+
+            {projects.map((p) => {
+              const pCollected = (p.milestones || []).filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0);
+              const pRemaining = Number(p.contractValue) - pCollected;
+              const pExpenses = expenses.filter((x) => x.site === p.name).reduce((a, b) => a + Number(b.amount), 0);
+              const pSubs = subs.filter((x) => x.site === p.name).reduce((a, b) => a + Number(b.paid), 0);
+              const pWorkersCount = staff.filter((x) => x.site === p.name).length;
+              return (
+                <div key={p.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                  <div className="flex flex-wrap justify-between items-start gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <span className="bg-blue-100 text-blue-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">المالك: {p.client} • عمال الموقع: {pWorkersCount}</span>
+                      <h3 className="text-lg font-black text-blue-950 mt-1">{p.name}</h3>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs">
+                      <label className="font-bold text-slate-600">نسبة الإنجاز: <input type="number" min="0" max="100" value={p.progress} onChange={(e) => setProjects((list) => list.map((it) => it.id === p.id ? { ...it, progress: Number(e.target.value) || 0 } : it))} className="w-16 p-1 text-center rounded-lg border font-black text-blue-950" /> %</label>
+                      <button onClick={() => setProjects((list) => list.filter((it) => it.id !== p.id))} className="text-rose-500 hover:text-rose-700"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-center text-xs">
+                    <div className="bg-slate-50 p-2.5 rounded-xl border"><div className="text-slate-500 text-[10px]">قيمة العقد</div><div className="font-black text-blue-950 mt-0.5">{Number(p.contractValue).toLocaleString()} ر.س</div></div>
+                    <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200"><div className="text-emerald-700 text-[10px]">المقبوضات المحصلة</div><div className="font-black text-emerald-800 mt-0.5">{pCollected.toLocaleString()} ر.س</div></div>
+                    <div className="bg-amber-50 p-2.5 rounded-xl border border-amber-200"><div className="text-amber-700 text-[10px]">المتبقي لدى العميل</div><div className="font-black text-amber-800 mt-0.5">{pRemaining.toLocaleString()} ر.س</div></div>
+                    <div className="bg-rose-50 p-2.5 rounded-xl border border-rose-200"><div className="text-rose-700 text-[10px]">مصروفات المواد والباطن</div><div className="font-black text-rose-800 mt-0.5">{(pExpenses + pSubs).toLocaleString()} ر.س</div></div>
+                    <div className="bg-blue-950 text-white p-2.5 rounded-xl"><div className="text-sky-200 text-[10px]">صافي ربح المشروع الحالي</div><div className="font-black text-emerald-400 mt-0.5">{(pCollected - pExpenses - pSubs).toLocaleString()} ر.س</div></div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-black text-slate-700">جدول دفعات العقد (اضغط على حالة الدفعة لتأكيد الاستلام):</div>
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
+                      {(p.milestones || []).map((m, idx) => (
+                        <div key={idx} onClick={() => setProjects((list) => list.map((it) => it.id === p.id ? { ...it, milestones: it.milestones.map((ms, j) => j === idx ? { ...ms, paid: !ms.paid } : ms) } : it))} className={`p-2.5 rounded-xl border cursor-pointer transition ${m.paid ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200 hover:border-blue-400'}`}>
+                          <div className="font-bold text-[11px] text-slate-800">{m.title}</div>
+                          <div className="font-black text-blue-950 mt-1">{Number(m.amount).toLocaleString()} ر.س</div>
+                          <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${m.paid ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-900'}`}>{m.paid ? '✓ تم التحصيل' : '⏳ غير محصلة'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
         {activeTab === 'staff' && (
           <div className="space-y-4">
-            <form onSubmit={(e) => { e.preventDefault(); if (!newEmp.name.trim()) return; setStaff((p) => [{ ...newEmp, id: Date.now() }, ...p]); setNewEmp({ name: '', role: '', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 }); }} className="bg-white p-4 rounded-3xl border shadow-sm grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
+            <form onSubmit={(e) => { e.preventDefault(); if (!newEmp.name.trim()) return; setStaff((p) => [{ ...newEmp, id: Date.now() }, ...p]); setNewEmp({ name: '', role: '', dept: 'عمال المواقع', site: '', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 }); }} className="bg-white p-4 rounded-3xl border shadow-sm grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
               <input type="text" required placeholder="الاسم الكامل" value={newEmp.name} onChange={(e) => setNewEmp({ ...newEmp, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
-              <input type="text" placeholder="المهنة" value={newEmp.role} onChange={(e) => setNewEmp({ ...newEmp, role: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <select value={newEmp.role} onChange={(e) => setNewEmp({ ...newEmp, role: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
+                <option value="">-- اختر المهنة --</option>
+                <option value="مدير مشاريع">مدير مشاريع</option>
+                <option value="مهندس موقع">مهندس موقع</option>
+                <option value="محاسب مالي">محاسب مالي</option>
+                <option value="منسق عقود ومشتريات">منسق عقود ومشتريات</option>
+                <option value="فورمان / مراقب عمال">فورمان / مراقب عمال</option>
+                <option value="نجار مسلح">نجار مسلح</option>
+                <option value="حداد مسلح">حداد مسلح</option>
+                <option value="بناء">بناء</option>
+                <option value="مليس">مليس</option>
+                <option value="مبلط / فني رخام">مبلط / فني رخام</option>
+                <option value="كهربائي">كهربائي</option>
+                <option value="سباك">سباك</option>
+                <option value="دهان / جبس">دهان / جبس</option>
+                <option value="سائق معدات / شاحنة">سائق معدات / شاحنة</option>
+                <option value="عامل موقع / تحميل">عامل موقع / تحميل</option>
+              </select>
               <select value={newEmp.dept} onChange={(e) => setNewEmp({ ...newEmp, dept: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50"><option value="عمال المواقع">عمال المواقع</option><option value="الإدارة">الإدارة</option></select>
-              <select value={newEmp.site} onChange={(e) => setNewEmp({ ...newEmp, site: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50"><option value="">-- اختر المشروع / الموقع --</option><option value="المكتب الرئيسي">المكتب الرئيسي</option>{projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}</select>
+              <select value={newEmp.site} onChange={(e) => setNewEmp({ ...newEmp, site: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
+                <option value="">-- اختر المشروع --</option>
+                <option value="المكتب الرئيسي">المكتب الرئيسي</option>
+                {projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}
+              </select>
               <input type="text" placeholder="رقم الإقامة" value={newEmp.iqama} onChange={(e) => setNewEmp({ ...newEmp, iqama: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <div className="flex gap-1"><input type="date" value={newEmp.expiry} onChange={(e) => setNewEmp({ ...newEmp, expiry: e.target.value })} className="p-2 rounded-xl border font-bold w-full" /><button type="submit" className="bg-blue-950 text-white px-3 rounded-xl font-bold">+ أضف</button></div>
             </form>
@@ -130,10 +235,10 @@ export default function HRPortal({ onClose, companyName }) {
             <div className="bg-white p-4 rounded-3xl border shadow-sm overflow-x-auto space-y-3">
               <div className="flex flex-wrap justify-between items-center gap-2">
                 <div className="flex gap-1.5">{['الكل', 'الإدارة', 'عمال المواقع'].map((t) => <button key={t} onClick={() => setFilterDept(t)} className={`px-3 py-1 rounded-xl text-xs font-bold ${filterDept === t ? 'bg-blue-950 text-white' : 'bg-slate-100'}`}>{t}</button>)}</div>
-                <input type="text" placeholder="بحث بالاسم أو الإقامة..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-3 py-1.5 rounded-xl border text-xs font-bold w-60" />
+                <input type="text" placeholder="بحث بالاسم أو الإقامة أو المشروع..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-3 py-1.5 rounded-xl border text-xs font-bold w-60" />
               </div>
               <table className="w-full text-xs text-right border-collapse">
-                <thead><tr className="bg-slate-100 text-slate-700"><th className="p-2">الموظف</th><th className="p-2">الموقع</th><th className="p-2">الإقامة</th><th className="p-2">انتهاء الإقامة</th><th className="p-2 text-center">الأساسي</th><th className="p-2 text-center">البدلات</th><th className="p-2 text-center">الإضافي</th><th className="p-2 text-center">الخصم</th><th className="p-2 text-left">الصافي</th><th className="p-2 text-center">حذف</th></tr></thead>
+                <thead><tr className="bg-slate-100 text-slate-700"><th className="p-2">الموظف</th><th className="p-2">المشروع</th><th className="p-2">الإقامة</th><th className="p-2">انتهاء الإقامة</th><th className="p-2 text-center">الأساسي</th><th className="p-2 text-center">البدلات</th><th className="p-2 text-center">الإضافي</th><th className="p-2 text-center">الخصم</th><th className="p-2 text-left">الصافي</th><th className="p-2 text-center">حذف</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredStaff.map((emp) => {
                     const st = getIqamaStatus(emp.expiry);
@@ -141,13 +246,19 @@ export default function HRPortal({ onClose, companyName }) {
                     return (
                       <tr key={emp.id}>
                         <td className="p-2"><div className="font-black">{emp.name}</div><div className="text-[10px] text-slate-500">{emp.role}</div></td>
-                        <td className="p-2"><select value={emp.site} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, site: e.target.value } : x))} className="w-36 p-1 rounded border text-[11px] font-bold bg-white"><option value="">بدون مشروع</option><option value="المكتب الرئيسي">المكتب الرئيسي</option>{projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}</select></td>
+                        <td className="p-2">
+                          <select value={emp.site} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, site: e.target.value } : x))} className="w-36 p-1 rounded border text-[11px] font-bold bg-white">
+                            <option value="">بدون مشروع</option>
+                            <option value="المكتب الرئيسي">المكتب الرئيسي</option>
+                            {projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}
+                          </select>
+                        </td>
                         <td className="p-2 font-mono font-bold">{emp.iqama}</td>
                         <td className="p-2"><input type="date" value={emp.expiry} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, expiry: e.target.value } : x))} className="p-1 rounded border text-[11px] block mb-1" /><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${st.color}`}>{st.label}</span></td>
-                        <td className="p-1.5 text-center"><input type="number" value={emp.basic} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, basic: Number(e.target.value) || 0 } : x))} className="w-16 p-1 text-center rounded border font-bold" /></td>
-                        <td className="p-1.5 text-center"><input type="number" value={emp.allowance} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, allowance: Number(e.target.value) || 0 } : x))} className="w-14 p-1 text-center rounded border font-bold" /></td>
-                        <td className="p-1.5 text-center"><input type="number" value={emp.overtime} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, overtime: Number(e.target.value) || 0 } : x))} className="w-14 p-1 text-center rounded border bg-emerald-50 font-bold" /></td>
-                        <td className="p-1.5 text-center"><input type="number" value={emp.deduction} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, deduction: Number(e.target.value) || 0 } : x))} className="w-14 p-1 text-center rounded border bg-rose-50 font-bold" /></td>
+                        <td className="p-1 text-center"><input type="number" value={emp.basic} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, basic: Number(e.target.value) || 0 } : x))} className="w-16 p-1 text-center rounded border font-bold" /></td>
+                        <td className="p-1 text-center"><input type="number" value={emp.allowance} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, allowance: Number(e.target.value) || 0 } : x))} className="w-14 p-1 text-center rounded border font-bold" /></td>
+                        <td className="p-1 text-center"><input type="number" value={emp.overtime} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, overtime: Number(e.target.value) || 0 } : x))} className="w-14 p-1 text-center rounded border bg-emerald-50 font-bold" /></td>
+                        <td className="p-1 text-center"><input type="number" value={emp.deduction} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, deduction: Number(e.target.value) || 0 } : x))} className="w-14 p-1 text-center rounded border bg-rose-50 font-bold" /></td>
                         <td className="p-2 text-left font-black text-blue-950">{net.toLocaleString()} ر.س</td>
                         <td className="p-2 text-center"><button onClick={() => setStaff((p) => p.filter((x) => x.id !== emp.id))} className="text-rose-500"><Trash2 className="w-4 h-4 mx-auto" /></button></td>
                       </tr>
@@ -158,49 +269,9 @@ export default function HRPortal({ onClose, companyName }) {
             </div>
           </div>
         )}
-        {activeTab === 'projects' && (
-          <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
-            <form onSubmit={(e) => { e.preventDefault(); if (!newProj.name.trim()) return; setProjects((p) => [{ ...newProj, id: Date.now() }, ...p]); setNewProj({ name: '', client: '', contractValue: 0, collected: 0, progress: 10 }); }} className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
-              <input type="text" required placeholder="اسم المشروع" value={newProj.name} onChange={(e) => setNewProj({ ...newProj, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
-              <input type="text" required placeholder="اسم العميل" value={newProj.client} onChange={(e) => setNewProj({ ...newProj, client: e.target.value })} className="p-2 rounded-xl border font-bold" />
-              <input type="number" placeholder="قيمة العقد" value={newProj.contractValue || ''} onChange={(e) => setNewProj({ ...newProj, contractValue: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
-              <input type="number" placeholder="المقبوضات" value={newProj.collected || ''} onChange={(e) => setNewProj({ ...newProj, collected: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
-              <button type="submit" className="bg-blue-950 text-white rounded-xl font-bold p-2">+ إضافة مشروع</button>
-            </form>
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-100"><th className="p-2">المشروع</th><th className="p-2">العميل</th><th className="p-2 text-center">العقد</th><th className="p-2 text-center">المقبوضات</th><th className="p-2 text-center">المتبقي</th><th className="p-2 text-center">الإنجاز %</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
-                {projects.map((p) => (
-                  <tr key={p.id}><td className="p-2 font-black">{p.name}</td><td className="p-2">{p.client}</td><td className="p-2 text-center font-bold">{Number(p.contractValue).toLocaleString()}</td><td className="p-2 text-center"><input type="number" value={p.collected} onChange={(e) => setProjects((x) => x.map((i) => i.id === p.id ? { ...i, collected: Number(e.target.value) || 0 } : i))} className="w-24 p-1 text-center rounded border bg-emerald-50 font-bold" /></td><td className="p-2 text-center font-black text-amber-700">{(Number(p.contractValue) - Number(p.collected)).toLocaleString()}</td><td className="p-2 text-center"><input type="number" value={p.progress} onChange={(e) => setProjects((x) => x.map((i) => i.id === p.id ? { ...i, progress: Number(e.target.value) || 0 } : i))} className="w-14 p-1 text-center rounded border font-bold" />%</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {activeTab === 'expenses' && (
-          <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
-            <form onSubmit={(e) => { e.preventDefault(); if (!newExp.item.trim()) return; setExpenses((p) => [{ ...newExp, id: Date.now() }, ...p]); setNewExp({ date: new Date().toISOString().slice(0, 10), site: 'مشروع فيلا العزيزية - الخبر', item: '', supplier: '', amount: 0 }); }} className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
-              <input type="date" value={newExp.date} onChange={(e) => setNewExp({ ...newExp, date: e.target.value })} className="p-2 rounded-xl border font-bold" />
-              <input type="text" placeholder="الموقع" value={newExp.site} onChange={(e) => setNewExp({ ...newExp, site: e.target.value })} className="p-2 rounded-xl border font-bold" />
-              <input type="text" required placeholder="بيان المصروف" value={newExp.item} onChange={(e) => setNewExp({ ...newExp, item: e.target.value })} className="p-2 rounded-xl border font-bold" />
-              <input type="text" placeholder="المورد" value={newExp.supplier} onChange={(e) => setNewExp({ ...newExp, supplier: e.target.value })} className="p-2 rounded-xl border font-bold" />
-              <div className="flex gap-1"><input type="number" required placeholder="المبلغ" value={newExp.amount || ''} onChange={(e) => setNewExp({ ...newExp, amount: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold w-full" /><button type="submit" className="bg-blue-950 text-white px-3 rounded-xl font-bold shrink-0">+ حفظ</button></div>
-            </form>
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-100"><th className="p-2">التاريخ</th><th className="p-2">الموقع</th><th className="p-2">البيان</th><th className="p-2">المورد</th><th className="p-2 text-left">المبلغ</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
-                {expenses.map((ex) => (
-                  <tr key={ex.id}><td className="p-2 font-mono">{ex.date}</td><td className="p-2 font-bold">{ex.site}</td><td className="p-2">{ex.item}</td><td className="p-2 text-slate-500">{ex.supplier}</td><td className="p-2 text-left font-black text-rose-700">{Number(ex.amount).toLocaleString()} ر.س</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
         {activeTab === 'subs' && (
           <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
-            <form onSubmit={(e) => { e.preventDefault(); if (!newSub.name.trim()) return; setSubcontractors((p) => [{ ...newSub, id: Date.now() }, ...p]); setNewSub({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' }); }} className="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
+            <form onSubmit={(e) => { e.preventDefault(); if (!newSub.name.trim()) return; setSubs((p) => [{ ...newSub, id: Date.now() }, ...p]); setNewSub({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' }); }} className="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
               <input type="text" required placeholder="اسم مقاول الباطن / المؤسسة" value={newSub.name} onChange={(e) => setNewSub({ ...newSub, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <select value={newSub.trade} onChange={(e) => setNewSub({ ...newSub, trade: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
                 <option value="كهربائي">كهربائي</option>
@@ -227,16 +298,16 @@ export default function HRPortal({ onClose, companyName }) {
             <table className="w-full text-xs text-right border-collapse">
               <thead><tr className="bg-slate-100"><th className="p-2">مقاول الباطن</th><th className="p-2">التخصص</th><th className="p-2">المشروع</th><th className="p-2 text-center">إجمالي الاتفاق</th><th className="p-2 text-center">الدفعات المسددة</th><th className="p-2 text-center">المتبقي له</th><th className="p-2">ملاحظات</th><th className="p-2 text-center">حذف</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {subcontractors.map((sb) => (
+                {subs.map((sb) => (
                   <tr key={sb.id}>
                     <td className="p-2 font-black">{sb.name}</td>
                     <td className="p-2 font-bold text-blue-900">{sb.trade}</td>
                     <td className="p-2 text-slate-600 font-bold">{sb.site || 'عام'}</td>
                     <td className="p-2 text-center font-bold">{Number(sb.totalAgreed).toLocaleString()} ر.س</td>
-                    <td className="p-2 text-center"><input type="number" value={sb.paid} onChange={(e) => setSubcontractors((x) => x.map((i) => i.id === sb.id ? { ...i, paid: Number(e.target.value) || 0 } : i))} className="w-24 p-1 text-center rounded border bg-emerald-50 font-bold text-emerald-800" /></td>
+                    <td className="p-2 text-center"><input type="number" value={sb.paid} onChange={(e) => setSubs((x) => x.map((i) => i.id === sb.id ? { ...i, paid: Number(e.target.value) || 0 } : i))} className="w-24 p-1 text-center rounded border bg-emerald-50 font-bold text-emerald-800" /></td>
                     <td className="p-2 text-center font-black text-amber-700">{(Number(sb.totalAgreed) - Number(sb.paid)).toLocaleString()} ر.س</td>
-                    <td className="p-2"><input type="text" value={sb.notes} onChange={(e) => setSubcontractors((x) => x.map((i) => i.id === sb.id ? { ...i, notes: e.target.value } : i))} className="w-36 p-1 rounded border text-[11px]" /></td>
-                    <td className="p-2 text-center"><button onClick={() => setSubcontractors((p) => p.filter((x) => x.id !== sb.id))} className="text-rose-500"><Trash2 className="w-4 h-4 mx-auto" /></button></td>
+                    <td className="p-2"><input type="text" value={sb.notes} onChange={(e) => setSubs((x) => x.map((i) => i.id === sb.id ? { ...i, notes: e.target.value } : i))} className="w-36 p-1 rounded border text-[11px]" /></td>
+                    <td className="p-2 text-center"><button onClick={() => setSubs((p) => p.filter((x) => x.id !== sb.id))} className="text-rose-500"><Trash2 className="w-4 h-4 mx-auto" /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -244,6 +315,28 @@ export default function HRPortal({ onClose, companyName }) {
           </div>
         )}
 
+        {activeTab === 'expenses' && (
+          <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
+            <form onSubmit={(e) => { e.preventDefault(); if (!newExp.item.trim()) return; setExpenses((p) => [{ ...newExp, id: Date.now() }, ...p]); setNewExp({ date: new Date().toISOString().slice(0, 10), site: '', item: '', supplier: '', amount: 0 }); }} className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
+              <input type="date" value={newExp.date} onChange={(e) => setNewExp({ ...newExp, date: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <select value={newExp.site} onChange={(e) => setNewExp({ ...newExp, site: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
+                <option value="">-- اختر المشروع --</option>
+                {projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}
+              </select>
+              <input type="text" required placeholder="بيان المصروف" value={newExp.item} onChange={(e) => setNewExp({ ...newExp, item: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <input type="text" placeholder="المورد" value={newExp.supplier} onChange={(e) => setNewExp({ ...newExp, supplier: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <div className="flex gap-1"><input type="number" required placeholder="المبلغ" value={newExp.amount || ''} onChange={(e) => setNewExp({ ...newExp, amount: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold w-full" /><button type="submit" className="bg-blue-950 text-white px-3 rounded-xl font-bold shrink-0">+ حفظ</button></div>
+            </form>
+            <table className="w-full text-xs text-right border-collapse">
+              <thead><tr className="bg-slate-100"><th className="p-2">التاريخ</th><th className="p-2">المشروع</th><th className="p-2">البيان</th><th className="p-2">المورد</th><th className="p-2 text-left">المبلغ</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {expenses.map((ex) => (
+                  <tr key={ex.id}><td className="p-2 font-mono">{ex.date}</td><td className="p-2 font-bold">{ex.site}</td><td className="p-2">{ex.item}</td><td className="p-2 text-slate-500">{ex.supplier}</td><td className="p-2 text-left font-black text-rose-700">{Number(ex.amount).toLocaleString()} ر.س</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
