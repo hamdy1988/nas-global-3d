@@ -140,7 +140,7 @@ export default function HRPortal({ onClose, companyName }) {
       td{padding:6px 4px;border:1px solid #000}
       .total-row{background:#f8fafc;font-weight:bold;font-size:14px}
       .sig-block{display:flex;justify-content:space-between;margin-top:34px;font-weight:bold;font-size:15px}
-      @media print{body{padding:14px 20px}}
+      @page{size:A4;margin:0}@media print{body{padding:24mm 20mm}}
     </style></head><body>
     <div class="top-logo"><img src="/logo.png" onerror="this.style.display='none'" style="height:68px;object-fit:contain" /></div>
     <div class="date-line">التاريخ : &nbsp; ${steelClaim.date}</div>
