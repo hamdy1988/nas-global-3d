@@ -142,7 +142,7 @@ export default function HRPortal({ onClose, companyName }) {
       .sig-block{display:flex;justify-content:space-between;margin-top:34px;font-weight:bold;font-size:15px}
       @page{size:A4;margin:0}@media print{body{padding:24mm 20mm}}
     </style></head><body>
-    <div class="top-logo"><img src="/logo.png" onerror="this.style.display='none'" style="height:68px;object-fit:contain" /></div>
+    <div class="top-logo"><img src="/logo.png" onerror="this.style.display='none'" style="height:95px;object-fit:contain" /></div>
     <div class="date-line">التاريخ : &nbsp; ${steelClaim.date}</div>
     <div class="center-title">
       <div>المشروع : ${steelClaim.project}</div>
@@ -150,7 +150,7 @@ export default function HRPortal({ onClose, companyName }) {
     </div>
     <div class="salutation">عناية المكرم / ${steelClaim.clientName} &nbsp;&nbsp;&nbsp;&nbsp; ............................................. المحترم</div>
     <div style="font-weight:bold;margin-bottom:4px">تحية طيبة وبعد :</div>
-    <div>بالإشارة إلى المشروع الخاص بكم على ${steelClaim.landDetails} تم تغيير أسعار الحديد المتفق عليها في العقد وهي كالتالي :</div>
+    <div style="font-weight:bold;font-size:16px">بالإشارة إلى المشروع الخاص بكم على ${steelClaim.landDetails} تم تغيير أسعار الحديد المتفق عليها في العقد وهي كالتالي :</div>
     <table>
       <thead><tr><th>قطر السيخ</th><th>الكمية</th><th>سعر التعاقد</th><th>الـ ${steelClaim.tolerancePct}% التغيير في أسعار المواد المذكورة في العقد</th><th>إجمالي سعر التعاقد بعد إضافة الـ ${steelClaim.tolerancePct}%</th><th>السعر الحالي للحديد</th><th>الفرق لصالح المؤسسة</th><th>الإجمالي بدون الضريبة</th><th>الإجمالي بعد إضافة الضريبة</th></tr></thead>
       <tbody>${trs}<tr class="total-row"><td>الإجمالي</td><td>${sumQty}</td><td></td><td></td><td></td><td></td><td></td><td>${sumNoVat.toLocaleString()}</td><td>${sumWithVat.toLocaleString()}</td></tr></tbody>
