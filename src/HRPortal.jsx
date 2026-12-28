@@ -192,7 +192,7 @@ export default function HRPortal({ onClose, companyName }) {
     };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    a.download = `نسخة_احتياطية_${companyName}_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `NAS_Backup_${companyName}_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   };
 
