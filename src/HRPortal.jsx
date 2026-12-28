@@ -93,6 +93,7 @@ export default function HRPortal({ onClose, companyName }) {
   const [newExp, setNewExp] = useState({ date: new Date().toISOString().slice(0, 10), site: '', item: '', supplier: '', amount: 0 });
   const [newSub, setNewSub] = useState({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' });
 
+  useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
   useEffect(() => { localStorage.setItem('nas_hr_staff_v2', JSON.stringify(staff)); }, [staff]);
   useEffect(() => { localStorage.setItem('nas_hr_projects_v2', JSON.stringify(projects)); }, [projects]);
   useEffect(() => { localStorage.setItem('nas_hr_expenses_v2', JSON.stringify(expenses)); }, [expenses]);
