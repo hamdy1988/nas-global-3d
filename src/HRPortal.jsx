@@ -1,3 +1,4 @@
+import AccountingPortal from './AccountingPortal';
 ﻿import React, { useState, useEffect } from 'react';
 import { Users, DollarSign, Trash2, Download, Lock, Briefcase, Receipt, KeyRound } from 'lucide-react';
 
@@ -311,12 +312,13 @@ export default function HRPortal({ onClose, companyName }) {
           <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Receipt className="w-4 h-4 text-amber-600" /> مصروفات المواد</div><div className="text-2xl font-black text-amber-700 mt-1">{totalExpenses.toLocaleString()} ر.س</div><div className="text-[11px] text-emerald-700 font-bold">صافي السيولة: {(totalCollected - totalExpenses - totalPayroll - totalSubsPaid).toLocaleString()} ر.س</div></div>
           <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Users className="w-4 h-4 text-rose-600" /> العمالة والإقامات</div><div className="text-2xl font-black text-blue-950 mt-1">{staff.length} موظف وعامل</div><div className="text-[11px] text-rose-600 font-bold">تنبيهات الإقامات: {urgentIqamas}</div></div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 bg-white p-3 rounded-3xl border border-slate-200 shadow-md">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-3 bg-white p-3 rounded-3xl border border-slate-200 shadow-md">
           <button onClick={() => setActiveTab('projects')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'projects' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>📁 ملفات المشاريع ({projects.length})</button>
           <button onClick={() => setActiveTab('staff')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'staff' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>👷 الموظفون والرواتب ({staff.length})</button>
           <button onClick={() => setActiveTab('subs')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'subs' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>🤝 مقاولو الباطن ({subs.length})</button>
           <button onClick={() => setActiveTab('expenses')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'expenses' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>🧾 مصروفات المواد ({expenses.length})</button>
           <button onClick={() => setActiveTab('steel')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 col-span-2 md:col-span-1 ${activeTab === 'steel' ? 'bg-amber-500 text-slate-950 shadow-lg scale-[1.01]' : 'bg-amber-50 text-amber-950 hover:bg-amber-100 border border-amber-300'}`}>⚖️ فرق الحديد (PDF)</button>
+          <button onClick={() => setActiveTab('accounting')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'accounting' ? 'bg-emerald-600 text-white shadow-lg scale-[1.01]' : 'bg-emerald-50 text-emerald-950 hover:bg-emerald-100 border border-emerald-300'}`}>📊 الحسابات والفواتير</button>
         </div>
 
         {activeTab === 'projects' && (
@@ -537,6 +539,8 @@ export default function HRPortal({ onClose, companyName }) {
             })}
           </div>
         )}
+
+        {activeTab === 'accounting' && <AccountingPortal companyName={companyName} projects={projects} payrollTotal={totalPayroll} subsPaidTotal={totalSubsPaid} />}
 
         {activeTab === 'expenses' && (
           <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
