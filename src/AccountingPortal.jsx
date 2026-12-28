@@ -58,11 +58,19 @@ const INIT_BILLS = [
     status: 'آجل (مستحقة)'
   }
 ];
+const INIT_VENDORS = [
+  { id: 1, name: 'مصنع الراجحي للحديد', vat: '300112233400003', phone: '0501234567', category: 'حديد تسليح' },
+  { id: 2, name: 'خرسانة الشرقية الجاهزة', vat: '300998877600003', phone: '0559876543', category: 'خرسانة جاهزة' }
+];
+
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
   const [accTab, setAccTab] = useState('invoices');
   const [invoices, setInvoices] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_invoices_v1')) || INIT_INVOICES; } catch { return INIT_INVOICES; } });
   const [bills, setBills] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_bills_v1')) || INIT_BILLS; } catch { return INIT_BILLS; } });
+  const [vendors, setVendors] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_vendors_v1')) || INIT_VENDORS; } catch { return INIT_VENDORS; } });
+  const [selectedVendorFilter, setSelectedVendorFilter] = useState('الكل');
+  const [newVendor, setNewVendor] = useState({ name: '', vat: '', phone: '', category: 'حديد تسليح' });
 
   const [newInv, setNewInv] = useState({ date: new Date().toISOString().slice(0, 10), project: '', client: '', clientVat: '', status: 'مدفوعة', desc: '', qty: 1, price: 0 });
   const [newBill, setNewBill] = useState({ date: new Date().toISOString().slice(0, 10), project: '', supplier: '', supplierVat: '', desc: '', netAmount: 0, includeVat: true, status: 'مدفوعة' });
@@ -70,6 +78,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   useEffect(() => { localStorage.setItem('nas_company_vat', companyVat); }, [companyVat]);
   useEffect(() => { localStorage.setItem('nas_acc_invoices_v1', JSON.stringify(invoices)); }, [invoices]);
   useEffect(() => { localStorage.setItem('nas_acc_bills_v1', JSON.stringify(bills)); }, [bills]);
+  useEffect(() => { localStorage.setItem('nas_acc_vendors_v1', JSON.stringify(vendors)); }, [vendors]);
 
   const calcInvTotals = (inv) => {
     const net = (inv.items || []).reduce((s, it) => s + Number(it.qty) * Number(it.price), 0);
@@ -89,6 +98,32 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
 
   const netVatPayable = +(totalSalesVat - totalBillsVat).toFixed(2);
   const netCompanyProfit = +(totalSalesNet - totalBillsNet - Number(payrollTotal) - Number(subsPaidTotal)).toFixed(2);
+
+  const printVendorStatement = (vendorName) => {
+    const vInfo = vendors.find((v) => v.name === vendorName) || { name: vendorName, vat: '-', phone: '-', category: '-' };
+    const vBills = bills.filter((b) => b.supplier === vendorName);
+    const totNet = vBills.reduce((a, b) => a + Number(b.netAmount), 0);
+    const totVat = vBills.reduce((a, b) => a + Number(b.vatAmount), 0);
+    const totPaid = vBills.filter((b) => b.status === 'مدفوعة').reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
+    const totDue = +(totNet + totVat - totPaid).toFixed(2);
+    const rowsHtml = vBills.map((b) => `<tr><td>${b.id}</td><td>${b.date}</td><td>${b.project || 'عام'}</td><td>${b.desc}</td><td>${Number(b.netAmount).toLocaleString()}</td><td>${Number(b.vatAmount).toLocaleString()}</td><td><b>${(Number(b.netAmount) + Number(b.vatAmount)).toLocaleString()}</b></td><td>${b.status}</td></tr>`).join('');
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>كشف حساب مورد - ${vendorName}</title>
+    <style>@page{size:A4;margin:0}body{font-family:Tahoma,Arial,sans-serif;padding:18mm 16mm;color:#0f172a;font-size:12px}table{width:100%;border-collapse:collapse;margin:14px 0;text-align:center}th{background:#1e3a8a;color:#fff;padding:7px 4px;border:1px solid #cbd5e1}td{padding:6px 4px;border:1px solid #cbd5e1}</style></head><body>
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" onerror="this.style.display='none'" style="height:68px"/><div><div style="font-size:17px;font-weight:900;color:#1e3a8a">${companyName}</div><div>الرقم الضريبي: ${companyVat}</div></div></div>
+      <div style="text-align:left"><b>كشف حساب مورد (Vendor Statement)</b><br/>التاريخ: ${new Date().toISOString().slice(0, 10)}</div>
+    </div>
+    <div style="background:#f8fafc;border:1px solid #cbd5e1;padding:10px;border-radius:8px;margin-bottom:12px">
+      <b>المورد:</b> ${vInfo.name} &nbsp;|&nbsp; <b>التصنيف:</b> ${vInfo.category} &nbsp;|&nbsp; <b>الرقم الضريبي:</b> ${vInfo.vat || '-'} &nbsp;|&nbsp; <b>الجوال:</b> ${vInfo.phone || '-'}
+    </div>
+    <table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>المشروع</th><th>البيان</th><th>قبل الضريبة</th><th>الضريبة 15%</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+    <div style="background:#fffbeb;border:1px solid #fde68a;padding:12px;border-radius:8px;font-weight:bold">
+      إجمالي التعاملات: ${(totNet + totVat).toLocaleString()} ر.س &nbsp;|&nbsp; المسدد: ${totPaid.toLocaleString()} ر.س &nbsp;|&nbsp; الرصيد المتبقي للمورد: <span style="color:#b91c1c">${totDue.toLocaleString()} ر.س</span>
+    </div>
+    <script>window.onload=function(){window.print();}</script></body></html>`);
+    w.document.close();
+  };
 
   const printTaxInvoice = (inv) => {
     const { net, vat, total } = calcInvTotals(inv);
@@ -176,9 +211,10 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 bg-slate-100 p-2 rounded-2xl border">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 bg-slate-100 p-2 rounded-2xl border">
         <button onClick={() => setAccTab('invoices')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'invoices' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🧾 فواتير العملاء الضريبية ({invoices.length})</button>
         <button onClick={() => setAccTab('bills')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'bills' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>📦 فواتير الموردين ({bills.length})</button>
+        <button onClick={() => setAccTab('vendors')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vendors' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🏢 الموردون وكشوف الحساب ({vendors.length})</button>
         <button onClick={() => setAccTab('vat')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vat' ? 'bg-amber-500 text-slate-950 shadow' : 'bg-white text-slate-800'}`}>🏛️ إقرار ضريبة القيمة المضافة</button>
         <button onClick={() => setAccTab('pnl')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'pnl' ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-800'}`}>📈 قائمة الأرباح والخسائر</button>
       </div>
@@ -249,6 +285,19 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
       )}
       {accTab === 'bills' && (
         <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/70 p-2.5 rounded-2xl border border-blue-200 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="font-black text-blue-950">فلترة الفواتير حسب المورد:</span>
+              <select value={selectedVendorFilter} onChange={(e) => setSelectedVendorFilter(e.target.value)} className="p-1.5 rounded-xl border border-blue-300 font-bold bg-white">
+                <option value="الكل">جميع الموردين ({bills.length})</option>
+                {vendors.map((v) => <option key={v.id} value={v.name}>{v.name}</option>)}
+              </select>
+            </div>
+            {selectedVendorFilter !== 'الكل' && (
+              <button type="button" onClick={() => printVendorStatement(selectedVendorFilter)} className="bg-blue-950 text-amber-300 px-3.5 py-1.5 rounded-xl font-bold">🖨️ طباعة كشف حساب: {selectedVendorFilter}</button>
+            )}
+          </div>
+
           <form onSubmit={(e) => {
             e.preventDefault();
             if (!newBill.supplier.trim() || !newBill.netAmount) return;
@@ -262,7 +311,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               <option value="">-- المشروع --</option>
               {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
             </select>
-            <input type="text" required placeholder="اسم المورد / المصنع" value={newBill.supplier} onChange={(e) => setNewBill({ ...newBill, supplier: e.target.value })} className="p-2 rounded-xl border font-bold" />
+            <select required value={newBill.supplier} onChange={(e) => { const vName = e.target.value; const found = vendors.find((v) => v.name === vName); setNewBill({ ...newBill, supplier: vName, supplierVat: found ? found.vat : newBill.supplierVat }); }} className="p-2 rounded-xl border font-bold bg-white"><option value="">-- اختر المورد --</option>{vendors.map((v) => <option key={v.id} value={v.name}>{v.name}</option>)}</select>
             <input type="text" placeholder="الرقم الضريبي للمورد" value={newBill.supplierVat} onChange={(e) => setNewBill({ ...newBill, supplierVat: e.target.value })} className="p-2 rounded-xl border font-bold" />
             <input type="text" required placeholder="بيان المشتريات" value={newBill.desc} onChange={(e) => setNewBill({ ...newBill, desc: e.target.value })} className="p-2 rounded-xl border font-bold" />
             <input type="number" required placeholder="المبلغ قبل الضريبة" value={newBill.netAmount || ''} onChange={(e) => setNewBill({ ...newBill, netAmount: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
@@ -274,7 +323,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <table className="w-full text-xs text-right border-collapse">
               <thead><tr className="bg-slate-100 text-slate-700"><th className="p-2.5">رقم القيد</th><th className="p-2.5">التاريخ</th><th className="p-2.5">المشروع</th><th className="p-2.5">المورد</th><th className="p-2.5">البيان</th><th className="p-2.5 text-center">قبل الضريبة</th><th className="p-2.5 text-center">ضريبة مدخلات</th><th className="p-2.5 text-center">الإجمالي</th><th className="p-2.5 text-center">السداد</th><th className="p-2.5 text-center">حذف</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {bills.map((b) => (
+                {bills.filter((b) => selectedVendorFilter === 'الكل' || b.supplier === selectedVendorFilter).map((b) => (
                   <tr key={b.id} className="hover:bg-slate-50">
                     <td className="p-2.5 font-mono font-bold text-slate-600">{b.id}</td>
                     <td className="p-2.5 font-mono">{b.date}</td>
@@ -292,6 +341,62 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+            {accTab === 'vendors' && (
+        <div className="space-y-4">
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            if (!newVendor.name.trim()) return;
+            setVendors((prev) => [{ ...newVendor, id: Date.now() }, ...prev]);
+            setNewVendor({ name: '', vat: '', phone: '', category: 'حديد تسليح' });
+          }} className="bg-white p-4 rounded-3xl border shadow-sm grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
+            <input type="text" required placeholder="اسم المورد / المصنع / الشركة" value={newVendor.name} onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
+            <select value={newVendor.category} onChange={(e) => setNewVendor({ ...newVendor, category: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
+              <option value="حديد تسليح">حديد تسليح</option>
+              <option value="خرسانة جاهزة">خرسانة جاهزة</option>
+              <option value="بلوك وأسمنت">بلوك وأسمنت</option>
+              <option value="مواد كهرباء">مواد كهرباء</option>
+              <option value="مواد سباكة">مواد سباكة</option>
+              <option value="بلاط ورخام وتشطيبات">بلاط ورخام وتشطيبات</option>
+              <option value="إيجار معدات">إيجار معدات</option>
+              <option value="مورد عام">مورد عام</option>
+            </select>
+            <input type="text" placeholder="الرقم الضريبي للمورد (15 رقم)" value={newVendor.vat} onChange={(e) => setNewVendor({ ...newVendor, vat: e.target.value })} className="p-2 rounded-xl border font-bold" />
+            <input type="text" placeholder="رقم جوال المندوب / المبيعات" value={newVendor.phone} onChange={(e) => setNewVendor({ ...newVendor, phone: e.target.value })} className="p-2 rounded-xl border font-bold" />
+            <button type="submit" className="bg-blue-950 text-white rounded-xl font-black p-2">+ إضافة مورد جديد</button>
+          </form>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {vendors.map((v) => {
+              const vBills = bills.filter((b) => b.supplier === v.name);
+              const totGross = vBills.reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
+              const totPaid = vBills.filter((b) => b.status === 'مدفوعة').reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
+              const totDue = +(totGross - totPaid).toFixed(2);
+              return (
+                <div key={v.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                  <div className="flex justify-between items-start border-b border-slate-100 pb-3">
+                    <div>
+                      <span className="bg-blue-100 text-blue-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">{v.category} • جوال: {v.phone || '-'}</span>
+                      <h4 className="text-base font-black text-blue-950 mt-1">{v.name}</h4>
+                      <div className="text-[11px] font-mono text-slate-500">الرقم الضريبي: {v.vat || 'غير مسجل'}</div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button type="button" onClick={() => printVendorStatement(v.name)} className="bg-blue-950 hover:bg-blue-900 text-amber-300 px-3 py-1.5 rounded-xl text-[11px] font-bold">🖨️ كشف حساب PDF</button>
+                      <button type="button" onClick={() => setVendors((list) => list.filter((x) => x.id !== v.id))} className="text-rose-500 p-1.5"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                    <div className="bg-slate-50 p-2 rounded-xl border"><div className="text-[10px] text-slate-500">إجمالي المشتريات</div><div className="font-black text-blue-950">{totGross.toLocaleString()} ر.س</div></div>
+                    <div className="bg-emerald-50 p-2 rounded-xl border border-emerald-200"><div className="text-[10px] text-emerald-700">المسدد للمورد</div><div className="font-black text-emerald-800">{totPaid.toLocaleString()} ر.س</div></div>
+                    <div className="bg-rose-50 p-2 rounded-xl border border-rose-200"><div className="text-[10px] text-rose-700">المتبقي للمورد</div><div className="font-black text-rose-800">{totDue.toLocaleString()} ر.س</div></div>
+                  </div>
+                  <div className="text-[11px] text-slate-600 font-bold">عدد الفواتير المسجلة: {vBills.length} فاتورة</div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
