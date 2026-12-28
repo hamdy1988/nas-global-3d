@@ -19,6 +19,11 @@ const INIT_EXP = [
   { id: 201, date: '2026-12-25', site: 'مشروع فيلا العزيزية - الخبر', item: 'توريد 15 طن حديد سابك (16 مم)', supplier: 'مصنع الراجحي للحديد', amount: 44250 },
   { id: 202, date: '2026-12-27', site: 'مشروع دوبلكسات الشاطئ - الدمام', item: 'خرسانة جاهزة صبة سقف الأرضي (45 م³)', supplier: 'خرسانة الشرقية', amount: 21825 }
 ];
+const INIT_SUBS = [
+  { id: 301, name: 'مؤسسة النور للأعمال الكهربائية', trade: 'كهربائي', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 45000, paid: 25000, notes: 'تأسيس وتمديد الدور الأرضي والأول' },
+  { id: 302, name: 'مقاول سباكة - أبو أحمد', trade: 'سباك', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 38000, paid: 20000, notes: 'تأسيس حراري ومجاري' }
+];
+
 export default function HRPortal({ onClose, companyName }) {
   const [adminPin, setAdminPin] = useState(() => localStorage.getItem('nas_admin_pin') || '2026');
   const [pinInput, setPinInput] = useState('');
@@ -27,6 +32,8 @@ export default function HRPortal({ onClose, companyName }) {
   const [staff, setStaff] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_staff_v1')) || INIT_STAFF; } catch { return INIT_STAFF; } });
   const [projects, setProjects] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_projects_v1')) || INIT_PROJ; } catch { return INIT_PROJ; } });
   const [expenses, setExpenses] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_expenses_v1')) || INIT_EXP; } catch { return INIT_EXP; } });
+  const [subcontractors, setSubcontractors] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_hr_subs_v1')) || INIT_SUBS; } catch { return INIT_SUBS; } });
+  const [newSub, setNewSub] = useState({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' });
   const [filterDept, setFilterDept] = useState('الكل');
   const [searchTerm, setSearchTerm] = useState('');
   const [newEmp, setNewEmp] = useState({ name: '', role: '', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '', expiry: '2027-08-01', basic: 1800, allowance: 300, overtime: 0, deduction: 0 });
@@ -36,6 +43,7 @@ export default function HRPortal({ onClose, companyName }) {
   useEffect(() => { localStorage.setItem('nas_hr_staff_v1', JSON.stringify(staff)); }, [staff]);
   useEffect(() => { localStorage.setItem('nas_hr_projects_v1', JSON.stringify(projects)); }, [projects]);
   useEffect(() => { localStorage.setItem('nas_hr_expenses_v1', JSON.stringify(expenses)); }, [expenses]);
+  useEffect(() => { localStorage.setItem('nas_hr_subs_v1', JSON.stringify(subcontractors)); }, [subcontractors]);
 
   const getIqamaStatus = (d) => {
     const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
@@ -49,6 +57,7 @@ export default function HRPortal({ onClose, companyName }) {
   const totalContracts = projects.reduce((s, p) => s + Number(p.contractValue), 0);
   const totalCollected = projects.reduce((s, p) => s + Number(p.collected), 0);
   const totalExpenses = expenses.reduce((s, x) => s + Number(x.amount), 0);
+  const totalSubsPaid = subcontractors.reduce((s, x) => s + Number(x.paid), 0);
 
   const exportCSV = () => {
     const h = ['الاسم', 'المهنة', 'القسم', 'الموقع', 'الإقامة', 'الانتهاء', 'الأساسي', 'البدلات', 'الإضافي', 'الخصم', 'الصافي'];
@@ -98,12 +107,13 @@ export default function HRPortal({ onClose, companyName }) {
           <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Users className="w-4 h-4 text-blue-900" /> القوى العاملة</div><div className="text-2xl font-black text-blue-950 mt-1">{staff.length} موظف وعامل</div><div className="text-[11px] text-slate-500">إدارة: {staff.filter((s) => s.dept === 'الإدارة').length} • مواقع: {staff.filter((s) => s.dept !== 'الإدارة').length}</div></div>
           <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><DollarSign className="w-4 h-4 text-emerald-600" /> مسير الرواتب الشهري</div><div className="text-2xl font-black text-emerald-700 mt-1">{totalPayroll.toLocaleString()} ر.س</div><div className="text-[11px] text-rose-600 font-bold">إقامات قريبة/منتهية: {urgentIqamas}</div></div>
           <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Briefcase className="w-4 h-4 text-blue-700" /> المقبوضات من العقود</div><div className="text-2xl font-black text-blue-950 mt-1">{totalCollected.toLocaleString()} ر.س</div><div className="text-[11px] text-slate-500">من أصل {totalContracts.toLocaleString()} ر.س</div></div>
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Receipt className="w-4 h-4 text-amber-600" /> مصروفات المواقع</div><div className="text-2xl font-black text-amber-700 mt-1">{totalExpenses.toLocaleString()} ر.س</div><div className="text-[11px] text-emerald-700 font-bold">صافي السيولة: {(totalCollected - totalExpenses - totalPayroll).toLocaleString()} ر.س</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Receipt className="w-4 h-4 text-amber-600" /> مصروفات المواقع</div><div className="text-2xl font-black text-amber-700 mt-1">{totalExpenses.toLocaleString()} ر.س</div><div className="text-[11px] text-emerald-700 font-bold">صافي السيولة: {(totalCollected - totalExpenses - totalPayroll - totalSubsPaid).toLocaleString()} ر.س</div></div>
         </div>
         <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border shadow-sm">
           <button onClick={() => setActiveTab('staff')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'staff' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>الموظفون والإقامات والرواتب ({staff.length})</button>
           <button onClick={() => setActiveTab('projects')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'projects' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>المشاريع ومستخلصات العملاء ({projects.length})</button>
           <button onClick={() => setActiveTab('expenses')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'expenses' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مصروفات المواقع والمواد ({expenses.length})</button>
+          <button onClick={() => setActiveTab('subs')} className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'subs' ? 'bg-blue-950 text-white' : 'text-slate-700'}`}>مقاولو الباطن والدفعات ({subcontractors.length})</button>
         </div>
 
         {activeTab === 'staff' && (
@@ -187,6 +197,53 @@ export default function HRPortal({ onClose, companyName }) {
             </table>
           </div>
         )}
+
+        {activeTab === 'subs' && (
+          <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
+            <form onSubmit={(e) => { e.preventDefault(); if (!newSub.name.trim()) return; setSubcontractors((p) => [{ ...newSub, id: Date.now() }, ...p]); setNewSub({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' }); }} className="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
+              <input type="text" required placeholder="اسم مقاول الباطن / المؤسسة" value={newSub.name} onChange={(e) => setNewSub({ ...newSub, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <select value={newSub.trade} onChange={(e) => setNewSub({ ...newSub, trade: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
+                <option value="كهربائي">كهربائي</option>
+                <option value="سباك">سباك</option>
+                <option value="لياسة">لياسة</option>
+                <option value="جبس وديكور">جبس وديكور</option>
+                <option value="بلاط ورخام">بلاط ورخام</option>
+                <option value="تكييف">تكييف</option>
+                <option value="ألمنيوم وزجاج">ألمنيوم وزجاج</option>
+                <option value="عزل مائي وحراري">عزل مائي وحراري</option>
+                <option value="أخرى">أخرى</option>
+              </select>
+              <select value={newSub.site} onChange={(e) => setNewSub({ ...newSub, site: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
+                <option value="">-- اختر المشروع --</option>
+                {projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}
+              </select>
+              <input type="number" placeholder="قيمة الاتفاق (ر.س)" value={newSub.totalAgreed || ''} onChange={(e) => setNewSub({ ...newSub, totalAgreed: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
+              <input type="number" placeholder="المدفوع حاليا (ر.س)" value={newSub.paid || ''} onChange={(e) => setNewSub({ ...newSub, paid: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
+              <div className="flex gap-1">
+                <input type="text" placeholder="ملاحظات الدفعات" value={newSub.notes} onChange={(e) => setNewSub({ ...newSub, notes: e.target.value })} className="p-2 rounded-xl border font-bold w-full" />
+                <button type="submit" className="bg-blue-950 text-white px-3 rounded-xl font-bold shrink-0">+ فتح حساب</button>
+              </div>
+            </form>
+            <table className="w-full text-xs text-right border-collapse">
+              <thead><tr className="bg-slate-100"><th className="p-2">مقاول الباطن</th><th className="p-2">التخصص</th><th className="p-2">المشروع</th><th className="p-2 text-center">إجمالي الاتفاق</th><th className="p-2 text-center">الدفعات المسددة</th><th className="p-2 text-center">المتبقي له</th><th className="p-2">ملاحظات</th><th className="p-2 text-center">حذف</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {subcontractors.map((sb) => (
+                  <tr key={sb.id}>
+                    <td className="p-2 font-black">{sb.name}</td>
+                    <td className="p-2 font-bold text-blue-900">{sb.trade}</td>
+                    <td className="p-2 text-slate-600 font-bold">{sb.site || 'عام'}</td>
+                    <td className="p-2 text-center font-bold">{Number(sb.totalAgreed).toLocaleString()} ر.س</td>
+                    <td className="p-2 text-center"><input type="number" value={sb.paid} onChange={(e) => setSubcontractors((x) => x.map((i) => i.id === sb.id ? { ...i, paid: Number(e.target.value) || 0 } : i))} className="w-24 p-1 text-center rounded border bg-emerald-50 font-bold text-emerald-800" /></td>
+                    <td className="p-2 text-center font-black text-amber-700">{(Number(sb.totalAgreed) - Number(sb.paid)).toLocaleString()} ر.س</td>
+                    <td className="p-2"><input type="text" value={sb.notes} onChange={(e) => setSubcontractors((x) => x.map((i) => i.id === sb.id ? { ...i, notes: e.target.value } : i))} className="w-36 p-1 rounded border text-[11px]" /></td>
+                    <td className="p-2 text-center"><button onClick={() => setSubcontractors((p) => p.filter((x) => x.id !== sb.id))} className="text-rose-500"><Trash2 className="w-4 h-4 mx-auto" /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
       </div>
     </div>
   );
