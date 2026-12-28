@@ -89,7 +89,8 @@ const SAUDI_CONSTRUCTION_MATERIALS = [
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
   
-  const [selectedReportId, setSelectedReportId] = useState('pnl_full');
+  const [selectedReportId, setSelectedReportId] = useState(() => sessionStorage.getItem('nas_rep_id') || 'pnl_full');
+  useEffect(() => { sessionStorage.setItem('nas_rep_id', selectedReportId); }, [selectedReportId]);
   const [reportProjectFilter, setReportProjectFilter] = useState('الكل');
   
   const [selectedCat, setSelectedCat] = useState('الكل');
@@ -105,7 +106,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
 
   const [reportSearch, setReportSearch] = useState('');
 
-  const [accTab, setAccTab] = useState('invoices');
+  const [accTab, setAccTab] = useState(() => sessionStorage.getItem('nas_acc_tab') || 'invoices');
+  useEffect(() => { sessionStorage.setItem('nas_acc_tab', accTab); }, [accTab]);
   const [invoices, setInvoices] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_invoices_v1')) || INIT_INVOICES; } catch { return INIT_INVOICES; } });
   const [bills, setBills] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_bills_v1')) || INIT_BILLS; } catch { return INIT_BILLS; } });
   const [vendors, setVendors] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_vendors_v1')) || INIT_VENDORS; } catch { return INIT_VENDORS; } });
