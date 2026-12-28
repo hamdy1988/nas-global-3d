@@ -5,7 +5,7 @@ const INIT_STAFF = [
   { id: 1, name: 'أحمد العتيبي', role: 'مدير مشاريع (إداري)', dept: 'الإدارة', site: 'المكتب الرئيسي - الخبر', iqama: '2458910234', expiry: '2027-05-15', basic: 8500, allowance: 1500, overtime: 0, deduction: 0 },
   { id: 2, name: 'محمود السيد', role: 'محاسب مالي (إداري)', dept: 'الإدارة', site: 'المكتب الرئيسي - الخبر', iqama: '2390128475', expiry: '2027-01-12', basic: 5500, allowance: 1000, overtime: 200, deduction: 0 },
   { id: 3, name: 'سارة القحطاني', role: 'منسقة عقود ومشتريات (إداري)', dept: 'الإدارة', site: 'المكتب الرئيسي - الخبر', iqama: '1089234712', expiry: '2029-08-20', basic: 6000, allowance: 1200, overtime: 0, deduction: 0 },
-  { id: 4, name: 'محمد خان', role: 'فورمان عام مواقع', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '2411223344', expiry: '2027-01-10', basic: 3200, allowance: 600, overtime: 450, deduction: 200 },
+  { id: 4, name: 'محمد خان', role: 'فورمان عام مواقع', dept: 'عمال المواقع', site: '', iqama: '2411223344', expiry: '2027-01-10', basic: 3200, allowance: 600, overtime: 450, deduction: 200 },
   { id: 5, name: 'راجيش كومار', role: 'نجار مسلح', dept: 'عمال المواقع', site: 'مشروع فيلا العزيزية - الخبر', iqama: '2455667788', expiry: '2026-12-20', basic: 2200, allowance: 400, overtime: 300, deduction: 0 },
   { id: 6, name: 'طارق حسين', role: 'حداد مسلح', dept: 'عمال المواقع', site: 'مشروع دوبلكسات الشاطئ - الدمام', iqama: '2499887766', expiry: '2027-06-18', basic: 2300, allowance: 400, overtime: 350, deduction: 150 }
 ];
@@ -112,7 +112,7 @@ export default function HRPortal({ onClose, companyName }) {
               <input type="text" required placeholder="الاسم الكامل" value={newEmp.name} onChange={(e) => setNewEmp({ ...newEmp, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <input type="text" placeholder="المهنة" value={newEmp.role} onChange={(e) => setNewEmp({ ...newEmp, role: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <select value={newEmp.dept} onChange={(e) => setNewEmp({ ...newEmp, dept: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50"><option value="عمال المواقع">عمال المواقع</option><option value="الإدارة">الإدارة</option></select>
-              <input type="text" placeholder="الموقع" value={newEmp.site} onChange={(e) => setNewEmp({ ...newEmp, site: e.target.value })} className="p-2 rounded-xl border font-bold" />
+              <select value={newEmp.site} onChange={(e) => setNewEmp({ ...newEmp, site: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50"><option value="">-- اختر المشروع / الموقع --</option><option value="المكتب الرئيسي">المكتب الرئيسي</option>{projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}</select>
               <input type="text" placeholder="رقم الإقامة" value={newEmp.iqama} onChange={(e) => setNewEmp({ ...newEmp, iqama: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <div className="flex gap-1"><input type="date" value={newEmp.expiry} onChange={(e) => setNewEmp({ ...newEmp, expiry: e.target.value })} className="p-2 rounded-xl border font-bold w-full" /><button type="submit" className="bg-blue-950 text-white px-3 rounded-xl font-bold">+ أضف</button></div>
             </form>
@@ -131,7 +131,7 @@ export default function HRPortal({ onClose, companyName }) {
                     return (
                       <tr key={emp.id}>
                         <td className="p-2"><div className="font-black">{emp.name}</div><div className="text-[10px] text-slate-500">{emp.role}</div></td>
-                        <td className="p-2"><input type="text" value={emp.site} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, site: e.target.value } : x))} className="w-32 p-1 rounded border text-[11px]" /></td>
+                        <td className="p-2"><select value={emp.site} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, site: e.target.value } : x))} className="w-36 p-1 rounded border text-[11px] font-bold bg-white"><option value="">بدون مشروع</option><option value="المكتب الرئيسي">المكتب الرئيسي</option>{projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}</select></td>
                         <td className="p-2 font-mono font-bold">{emp.iqama}</td>
                         <td className="p-2"><input type="date" value={emp.expiry} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, expiry: e.target.value } : x))} className="p-1 rounded border text-[11px] block mb-1" /><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${st.color}`}>{st.label}</span></td>
                         <td className="p-1.5 text-center"><input type="number" value={emp.basic} onChange={(e) => setStaff((p) => p.map((x) => x.id === emp.id ? { ...x, basic: Number(e.target.value) || 0 } : x))} className="w-16 p-1 text-center rounded border font-bold" /></td>
