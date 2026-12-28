@@ -1,3 +1,4 @@
+import CoaLedger from './CoaLedger';
 ﻿import React, { useState, useEffect } from 'react';
 import { FileText, ShoppingBag, Percent, TrendingUp, Plus, Trash2, Printer, Download, Building2, CheckCircle2 } from 'lucide-react';
 
@@ -815,6 +816,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           </div>
         );
       })()}
-    </div>
+    {accTab === 'coa' && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
+</div>
   );
 }
