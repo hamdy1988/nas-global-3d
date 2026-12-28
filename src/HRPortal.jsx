@@ -287,6 +287,7 @@ export default function HRPortal({ onClose, companyName }) {
             <button onClick={downloadBackup} className="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-black transition">📥 نسخة احتياطية (Backup)</button>
             <label className="bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">📂 استعادة نسخة<input type="file" accept=".json" onChange={restoreBackup} className="hidden" /></label>
             <button onClick={exportCSV} className="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1"><Download className="w-4 h-4" /> تصدير Excel</button>
+            <button onClick={() => { setIsUnlocked(false); setPinInput(''); }} className="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">🔒 قفل البوابة</button>
             <button onClick={onClose} className="bg-white/15 text-white px-4 py-2 rounded-xl text-xs font-bold">✕ العودة للموقع</button>
           </div>
         </div>
