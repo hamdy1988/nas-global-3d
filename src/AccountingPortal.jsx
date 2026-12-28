@@ -249,12 +249,13 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 bg-slate-100 p-2 rounded-2xl border">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5 bg-slate-100 p-2 rounded-2xl border">
         <button onClick={() => setAccTab('invoices')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'invoices' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🧾 فواتير العملاء الضريبية ({invoices.length})</button>
         <button onClick={() => setAccTab('bills')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'bills' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>📦 فواتير الموردين ({bills.length})</button>
         <button onClick={() => setAccTab('vendors')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vendors' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🏢 الموردون وكشوف الحساب ({vendors.length})</button>
         <button onClick={() => setAccTab('vat')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vat' ? 'bg-amber-500 text-slate-950 shadow' : 'bg-white text-slate-800'}`}>🏛️ إقرار ضريبة القيمة المضافة</button>
         <button onClick={() => setAccTab('pnl')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'pnl' ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-800'}`}>📈 قائمة الأرباح والخسائر</button>
+        <button onClick={() => setAccTab('reports')} className={`py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'reports' ? 'bg-indigo-700 text-white shadow' : 'bg-indigo-50 text-indigo-950 border border-indigo-200'}`}>🏛️ الميزانية والتقارير الشاملة</button>
       </div>
 
       {accTab === 'invoices' && (
@@ -535,6 +536,77 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               <tr className="bg-emerald-50 font-black text-sm"><td className="p-3 text-emerald-950">صافي الربح التشغيلي للشركة</td><td className="p-3 text-left text-emerald-800">{netCompanyProfit.toLocaleString()} ر.س</td></tr>
             </tbody>
           </table>
+        </div>
+      )}
+
+      {accTab === 'reports' && (
+        <div className="space-y-6">
+          <div className="bg-white p-6 rounded-3xl border shadow-sm space-y-4">
+            <div className="border-b pb-3 flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h3 className="text-base font-black text-blue-950">1. الميزانية العمومية (Balance Sheet)</h3>
+                <p className="text-xs text-slate-500">{companyName} — {new Date().toISOString().slice(0, 10)}</p>
+              </div>
+              <button onClick={() => window.print()} className="bg-blue-950 text-amber-300 px-4 py-2 rounded-xl text-xs font-bold">🖨️ طباعة PDF</button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="border rounded-2xl overflow-hidden">
+                <div className="bg-blue-950 text-white p-3 font-black">الأصول (Assets)</div>
+                <div className="p-3 space-y-2 divide-y">
+                  <div className="flex justify-between pt-1"><span>النقدية والأرصدة البنكية</span><b>{(totalSalesGross - totalUnpaidInvoices - totalAllPaidToVendors - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</b></div>
+                  <div className="flex justify-between pt-2"><span>ذمم العملاء (قيد التحصيل)</span><b className="text-amber-700">{totalUnpaidInvoices.toLocaleString()} ر.س</b></div>
+                  <div className="flex justify-between pt-2 bg-blue-50 p-2 rounded-lg font-black text-blue-950"><span>إجمالي الأصول</span><span>{(totalSalesGross - totalAllPaidToVendors - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</span></div>
+                </div>
+              </div>
+              <div className="border rounded-2xl overflow-hidden">
+                <div className="bg-slate-800 text-white p-3 font-black">الخصوم وحقوق الملكية (Liabilities & Equity)</div>
+                <div className="p-3 space-y-2 divide-y">
+                  <div className="flex justify-between pt-1"><span>ذمم الموردين الدائنة</span><b className="text-rose-700">{totalUnpaidBills.toLocaleString()} ر.س</b></div>
+                  <div className="flex justify-between pt-2"><span>مخصص ضريبة القيمة المضافة (15%)</span><b className="text-amber-700">{Math.max(0, netVatPayable).toLocaleString()} ر.س</b></div>
+                  <div className="flex justify-between pt-2 bg-emerald-50 p-2 rounded-lg font-black text-emerald-900"><span>صافي حقوق الملكية والأرباح</span><span>{netCompanyProfit.toLocaleString()} ر.س</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
+            <h3 className="text-base font-black text-blue-950">2. ميزان المراجعة العام (Trial Balance)</h3>
+            <table className="w-full text-xs text-right border-collapse">
+              <thead><tr className="bg-slate-100"><th className="p-2.5">اسم الحساب</th><th className="p-2.5 text-center">مدين (Debit)</th><th className="p-2.5 text-center">دائن (Credit)</th></tr></thead>
+              <tbody className="divide-y">
+                <tr><td className="p-2.5 font-bold">إيرادات المقاولات والمستخلصات</td><td className="p-2.5 text-center">-</td><td className="p-2.5 text-center font-bold text-blue-950">{totalSalesNet.toLocaleString()} ر.س</td></tr>
+                <tr><td className="p-2.5 font-bold">مشتريات المواد والموردين</td><td className="p-2.5 text-center font-bold text-rose-700">{totalBillsNet.toLocaleString()} ر.س</td><td className="p-2.5 text-center">-</td></tr>
+                <tr><td className="p-2.5 font-bold">أعمال مقاولي الباطن</td><td className="p-2.5 text-center font-bold text-rose-700">{Number(subsPaidTotal).toLocaleString()} ر.س</td><td className="p-2.5 text-center">-</td></tr>
+                <tr><td className="p-2.5 font-bold">الرواتب والأجور</td><td className="p-2.5 text-center font-bold text-rose-700">{Number(payrollTotal).toLocaleString()} ر.س</td><td className="p-2.5 text-center">-</td></tr>
+                <tr><td className="p-2.5 font-bold">ضريبة القيمة المضافة (صافي)</td><td className="p-2.5 text-center">{netVatPayable < 0 ? Math.abs(netVatPayable).toLocaleString() + ' ر.س' : '-'}</td><td className="p-2.5 text-center">{netVatPayable >= 0 ? netVatPayable.toLocaleString() + ' ر.س' : '-'}</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="bg-white p-6 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
+            <h3 className="text-base font-black text-blue-950">3. تقرير ربحية المشاريع (Project Profitability)</h3>
+            <table className="w-full text-xs text-right border-collapse">
+              <thead><tr className="bg-slate-100"><th className="p-2.5">المشروع</th><th className="p-2.5">العميل</th><th className="p-2.5 text-center">الإيرادات</th><th className="p-2.5 text-center">تكلفة المواد</th><th className="p-2.5 text-center">صافي الربح</th><th className="p-2.5 text-center">الهامش %</th></tr></thead>
+              <tbody className="divide-y">
+                {projects.map((p) => {
+                  const rev = invoices.filter((i) => i.project === p.name).reduce((a, b) => a + calcInvTotals(b).net, 0);
+                  const cost = bills.filter((b) => b.project === p.name).reduce((a, b) => a + Number(b.netAmount), 0);
+                  const profit = rev - cost;
+                  const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
+                  return (
+                    <tr key={p.id}>
+                      <td className="p-2.5 font-black text-blue-950">{p.name}</td>
+                      <td className="p-2.5">{p.client}</td>
+                      <td className="p-2.5 text-center font-bold text-blue-900">{rev.toLocaleString()} ر.س</td>
+                      <td className="p-2.5 text-center font-bold text-rose-700">{cost.toLocaleString()} ر.س</td>
+                      <td className="p-2.5 text-center font-black text-emerald-700">{profit.toLocaleString()} ر.س</td>
+                      <td className="p-2.5 text-center font-black">{margin}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
