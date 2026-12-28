@@ -140,6 +140,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             </div>
           )}
         </div>
-</div>
+      </div>
+    </div>
   );
 }
