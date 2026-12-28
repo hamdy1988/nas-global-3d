@@ -39,8 +39,21 @@ const INIT_EXP = [
 ];
 
 const INIT_SUBS = [
-  { id: 301, name: 'مؤسسة النور للكهرباء', trade: 'كهربائي', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 45000, paid: 25000, notes: 'تأسيس الدور الأرضي والأول' },
-  { id: 302, name: 'مقاول سباكة - أبو أحمد', trade: 'سباك', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 38000, paid: 20000, notes: 'تأسيس حراري ومجاري' }
+  {
+    id: 301, name: 'مؤسسة النور للكهرباء', trade: 'كهربائي', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 45000,
+    payments: [
+      { title: 'دفعة 1 (تأسيس الدور الأرضي)', date: '2026-11-15', amount: 15000, paid: true },
+      { title: 'دفعة 2 (تأسيس الدور الأول)', date: '2026-12-10', amount: 10000, paid: true },
+      { title: 'دفعة 3 (سحب الأسلاك والطبلون)', date: '2027-01-15', amount: 20000, paid: false }
+    ]
+  },
+  {
+    id: 302, name: 'مقاول سباكة - أبو أحمد', trade: 'سباك', site: 'مشروع فيلا العزيزية - الخبر', totalAgreed: 38000,
+    payments: [
+      { title: 'دفعة 1 (تأسيس الصرف والمجاري)', date: '2026-11-20', amount: 20000, paid: true },
+      { title: 'دفعة 2 (تمديد الحراري والاختبار)', date: '2027-01-20', amount: 18000, paid: false }
+    ]
+  }
 ];
 export default function HRPortal({ onClose, companyName }) {
   const [adminPin, setAdminPin] = useState(() => localStorage.getItem('nas_admin_pin') || '2026');
@@ -75,7 +88,8 @@ export default function HRPortal({ onClose, companyName }) {
   const totalContracts = projects.reduce((s, p) => s + Number(p.contractValue), 0);
   const totalCollected = projects.reduce((s, p) => s + (p.milestones || []).filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0), 0);
   const totalExpenses = expenses.reduce((s, x) => s + Number(x.amount), 0);
-  const totalSubsPaid = subs.reduce((s, x) => s + Number(x.paid), 0);
+  const getSubPaid = (sb) => sb.payments ? sb.payments.filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0) : Number(sb.paid || 0);
+  const totalSubsPaid = subs.reduce((s, x) => s + getSubPaid(x), 0);
 
   const exportCSV = () => {
     const h = ['الاسم', 'المهنة', 'القسم', 'المشروع', 'الإقامة', 'الانتهاء', 'الأساسي', 'البدلات', 'الإضافي', 'الخصم', 'الصافي'];
@@ -160,7 +174,7 @@ export default function HRPortal({ onClose, companyName }) {
               const pCollected = (p.milestones || []).filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0);
               const pRemaining = Number(p.contractValue) - pCollected;
               const pExpenses = expenses.filter((x) => x.site === p.name).reduce((a, b) => a + Number(b.amount), 0);
-              const pSubs = subs.filter((x) => x.site === p.name).reduce((a, b) => a + Number(b.paid), 0);
+              const pSubs = subs.filter((x) => x.site === p.name).reduce((a, b) => a + getSubPaid(b), 0);
               const pWorkersCount = staff.filter((x) => x.site === p.name).length;
               return (
                 <div key={p.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
@@ -277,8 +291,18 @@ export default function HRPortal({ onClose, companyName }) {
           </div>
         )}
         {activeTab === 'subs' && (
-          <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
-            <form onSubmit={(e) => { e.preventDefault(); if (!newSub.name.trim()) return; setSubs((p) => [{ ...newSub, id: Date.now() }, ...p]); setNewSub({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' }); }} className="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
+          <div className="space-y-4">
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (!newSub.name.trim()) return;
+              const v = Number(newSub.totalAgreed) || 0;
+              const p1 = Number(newSub.paid) || 0;
+              const payments = p1 > 0
+                ? [{ title: 'دفعة مقدمة / أولى', date: new Date().toISOString().slice(0, 10), amount: p1, paid: true }, { title: 'دفعة ثانية', date: '', amount: Math.max(0, v - p1), paid: false }]
+                : [{ title: 'دفعة 1', date: '', amount: v, paid: false }];
+              setSubs((p) => [{ id: Date.now(), name: newSub.name, trade: newSub.trade, site: newSub.site, totalAgreed: v, payments }, ...p]);
+              setNewSub({ name: '', trade: 'كهربائي', site: '', totalAgreed: 0, paid: 0, notes: '' });
+            }} className="bg-white p-4 rounded-3xl border shadow-sm grid grid-cols-1 md:grid-cols-5 gap-2 text-xs">
               <input type="text" required placeholder="اسم مقاول الباطن / المؤسسة" value={newSub.name} onChange={(e) => setNewSub({ ...newSub, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
               <select value={newSub.trade} onChange={(e) => setNewSub({ ...newSub, trade: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
                 <option value="كهربائي">كهربائي</option>
@@ -295,30 +319,51 @@ export default function HRPortal({ onClose, companyName }) {
                 <option value="">-- اختر المشروع --</option>
                 {projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name}</option>)}
               </select>
-              <input type="number" placeholder="قيمة الاتفاق (ر.س)" value={newSub.totalAgreed || ''} onChange={(e) => setNewSub({ ...newSub, totalAgreed: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
-              <input type="number" placeholder="المدفوع حاليا (ر.س)" value={newSub.paid || ''} onChange={(e) => setNewSub({ ...newSub, paid: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
-              <div className="flex gap-1">
-                <input type="text" placeholder="ملاحظات الدفعات" value={newSub.notes} onChange={(e) => setNewSub({ ...newSub, notes: e.target.value })} className="p-2 rounded-xl border font-bold w-full" />
-                <button type="submit" className="bg-blue-950 text-white px-3 rounded-xl font-bold shrink-0">+ فتح حساب</button>
-              </div>
+              <input type="number" required placeholder="إجمالي الاتفاق (ر.س)" value={newSub.totalAgreed || ''} onChange={(e) => setNewSub({ ...newSub, totalAgreed: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
+              <button type="submit" className="bg-blue-950 text-white rounded-xl font-bold p-2">+ فتح حساب مقاول باطن</button>
             </form>
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-100"><th className="p-2">مقاول الباطن</th><th className="p-2">التخصص</th><th className="p-2">المشروع</th><th className="p-2 text-center">إجمالي الاتفاق</th><th className="p-2 text-center">الدفعات المسددة</th><th className="p-2 text-center">المتبقي له</th><th className="p-2">ملاحظات</th><th className="p-2 text-center">حذف</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
-                {subs.map((sb) => (
-                  <tr key={sb.id}>
-                    <td className="p-2 font-black">{sb.name}</td>
-                    <td className="p-2 font-bold text-blue-900">{sb.trade}</td>
-                    <td className="p-2 text-slate-600 font-bold">{sb.site || 'عام'}</td>
-                    <td className="p-2 text-center font-bold">{Number(sb.totalAgreed).toLocaleString()} ر.س</td>
-                    <td className="p-2 text-center"><input type="number" value={sb.paid} onChange={(e) => setSubs((x) => x.map((i) => i.id === sb.id ? { ...i, paid: Number(e.target.value) || 0 } : i))} className="w-24 p-1 text-center rounded border bg-emerald-50 font-bold text-emerald-800" /></td>
-                    <td className="p-2 text-center font-black text-amber-700">{(Number(sb.totalAgreed) - Number(sb.paid)).toLocaleString()} ر.س</td>
-                    <td className="p-2"><input type="text" value={sb.notes} onChange={(e) => setSubs((x) => x.map((i) => i.id === sb.id ? { ...i, notes: e.target.value } : i))} className="w-36 p-1 rounded border text-[11px]" /></td>
-                    <td className="p-2 text-center"><button onClick={() => setSubs((p) => p.filter((x) => x.id !== sb.id))} className="text-rose-500"><Trash2 className="w-4 h-4 mx-auto" /></button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+            {subs.map((sb) => {
+              const sPaid = getSubPaid(sb);
+              const sRem = Number(sb.totalAgreed) - sPaid;
+              return (
+                <div key={sb.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                  <div className="flex flex-wrap justify-between items-start gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <span className="bg-amber-100 text-amber-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">التخصص: {sb.trade} • المشروع: {sb.site || 'عام'}</span>
+                      <h3 className="text-lg font-black text-blue-950 mt-1">{sb.name}</h3>
+                    </div>
+                    <button onClick={() => setSubs((list) => list.filter((it) => it.id !== sb.id))} className="text-rose-500 hover:text-rose-700"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-center text-xs">
+                    <div className="bg-slate-50 p-2.5 rounded-xl border"><div className="text-slate-500 text-[10px]">إجمالي قيمة الاتفاق</div><div className="font-black text-blue-950 mt-0.5">{Number(sb.totalAgreed).toLocaleString()} ر.س</div></div>
+                    <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200"><div className="text-emerald-700 text-[10px]">الدفعات المسددة للمقاول</div><div className="font-black text-emerald-800 mt-0.5">{sPaid.toLocaleString()} ر.س</div></div>
+                    <div className="bg-rose-50 p-2.5 rounded-xl border border-rose-200"><div className="text-rose-700 text-[10px]">المتبقي له في ذمة الشركة</div><div className="font-black text-rose-800 mt-0.5">{sRem.toLocaleString()} ر.س</div></div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs font-black text-slate-700">سجل دفعات المقاول (عدل المبلغ أو التاريخ واضغط لتأكيد الصرف):</span>
+                      <button type="button" onClick={() => setSubs((list) => list.map((it) => it.id === sb.id ? { ...it, payments: [...(it.payments || []), { title: 'دفعة جديدة', date: new Date().toISOString().slice(0, 10), amount: 0, paid: false }] } : it))} className="bg-blue-50 hover:bg-blue-100 text-blue-950 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-blue-200">+ إضافة دفعة</button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
+                      {(sb.payments || []).map((pm, idx) => (
+                        <div key={idx} className={`p-2.5 rounded-xl border space-y-1.5 ${pm.paid ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'}`}>
+                          <input type="text" value={pm.title} onChange={(e) => setSubs((list) => list.map((it) => it.id === sb.id ? { ...it, payments: it.payments.map((x, j) => j === idx ? { ...x, title: e.target.value } : x) } : it))} className="w-full p-1 rounded border text-[11px] font-bold bg-white" />
+                          <input type="date" value={pm.date || ''} onChange={(e) => setSubs((list) => list.map((it) => it.id === sb.id ? { ...it, payments: it.payments.map((x, j) => j === idx ? { ...x, date: e.target.value } : x) } : it))} className="w-full p-1 rounded border text-[10px] font-bold bg-white text-slate-600" />
+                          <div className="flex items-center gap-1">
+                            <input type="number" value={pm.amount} onChange={(e) => setSubs((list) => list.map((it) => it.id === sb.id ? { ...it, payments: it.payments.map((x, j) => j === idx ? { ...x, amount: Number(e.target.value) || 0 } : x) } : it))} className="w-full p-1 rounded border font-black text-blue-950 bg-white text-center" />
+                            <span className="text-[10px] font-bold text-slate-500">ر.س</span>
+                          </div>
+                          <button type="button" onClick={() => setSubs((list) => list.map((it) => it.id === sb.id ? { ...it, payments: it.payments.map((x, j) => j === idx ? { ...x, paid: !x.paid } : x) } : it))} className={`w-full py-1 rounded-lg text-[10px] font-bold ${pm.paid ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-900'}`}>{pm.paid ? '✓ تم الصرف' : '⏳ اضغط لتأكيد الصرف'}</button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
