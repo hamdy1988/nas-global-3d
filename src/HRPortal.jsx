@@ -148,7 +148,7 @@ export default function HRPortal({ onClose, companyName }) {
     const w = window.open('', '_blank');
     w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>مطالبة فرق سعر الحديد - ${steelClaim.clientName}</title>
     <style>
-      body{font-family:'Traditional Arabic','Times New Roman',Tahoma,Arial,sans-serif;padding:30px 36px;color:#000;line-height:1.75;font-size:15px}
+      body{font-family:'Traditional Arabic','Times New Roman',Tahoma,Arial,sans-serif;padding:30px 36px;color:#000;line-height:1.5;font-size:14px}
       .top-logo{text-align:left;margin-bottom:8px;min-height:48px}
       .date-line{text-align:right;font-weight:bold;font-size:15px;margin-bottom:6px}
       .center-title{text-align:center;font-weight:bold;font-size:17px;margin:6px 0 18px 0;line-height:1.6}
@@ -157,8 +157,8 @@ export default function HRPortal({ onClose, companyName }) {
       th{background:#f1f5f9;color:#000;font-weight:bold;padding:7px 4px;border:1px solid #000}
       td{padding:6px 4px;border:1px solid #000}
       .total-row{background:#f8fafc;font-weight:bold;font-size:14px}
-      .sig-block{display:flex;justify-content:space-between;margin-top:34px;font-weight:bold;font-size:15px}
-      @page{size:A4;margin:0}@media print{body{padding:24mm 20mm}}
+      .sig-block{display:flex;justify-content:space-between;margin-top:18px;font-weight:bold;font-size:14px;page-break-inside:avoid}
+      @page{size:A4;margin:0}@media print{body{padding:12mm 16mm}}
     </style></head><body>
     <div class="top-logo"><img src="/logo.png" onerror="this.style.display='none'" style="height:95px;object-fit:contain" /></div>
     <div class="date-line">التاريخ : &nbsp; ${steelClaim.date}</div>
