@@ -95,7 +95,7 @@ export default function HRPortal({ onClose, companyName }) {
   useEffect(() => { localStorage.setItem('nas_hr_projects_v2', JSON.stringify(projects)); }, [projects]);
   useEffect(() => { localStorage.setItem('nas_hr_expenses_v2', JSON.stringify(expenses)); }, [expenses]);
   useEffect(() => { localStorage.setItem('nas_hr_subs_v2', JSON.stringify(subs)); }, [subs]);
-  useEffect(() => { localStorage.setItem('nas_steel_claim_v1', JSON.stringify(steelClaim)); }, [steelClaim]);
+  useEffect(() => { localStorage.setItem('nas_steel_claim_v1', JSON.stringify(steelClaim)); if (steelClaim.project) { const m = JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}'); m[steelClaim.project] = steelClaim; localStorage.setItem('nas_steel_claims_map', JSON.stringify(m)); } }, [steelClaim]);
 
   const getIqamaStatus = (d) => {
     const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
@@ -128,7 +128,7 @@ export default function HRPortal({ onClose, companyName }) {
     const w = window.open('', '_blank');
     w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>مطالبة فرق سعر الحديد - ${steelClaim.clientName}</title>
     <style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#0f172a;line-height:1.6}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1e3a8a;padding-bottom:12px;margin-bottom:16px}.logo-badge{width:50px;height:50px;background:#1e3a8a;color:#fbbf24;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;text-align:center}th{background:#1e3a8a;color:#fff;padding:7px 4px;border:1px solid #cbd5e1}td{padding:6px 4px;border:1px solid #cbd5e1}.total-row{background:#fef3c7;font-weight:900}</style></head><body>
-    <div class="header"><div style="display:flex;align-items:center;gap:10px"><div class="logo-badge">NAS</div><div><div style="font-size:17px;font-weight:900;color:#1e3a8a">${companyName}</div><div style="font-size:11px;color:#475569">للمقاولات العامة والتطوير العقاري • المملكة العربية السعودية</div></div></div><div style="text-align:left;font-size:12px"><div><b>التاريخ:</b> ${steelClaim.date}</div></div></div>
+    <div class="header"><div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" onerror="this.style.display='none'" style="height:56px;object-fit:contain" /><div class="logo-badge">NAS</div><div><div style="font-size:17px;font-weight:900;color:#1e3a8a">${companyName}</div><div style="font-size:11px;color:#475569">للمقاولات العامة والتطوير العقاري • المملكة العربية السعودية</div></div></div><div style="text-align:left;font-size:12px"><div><b>التاريخ:</b> ${steelClaim.date}</div></div></div>
     <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:8px;margin-bottom:12px;font-size:13px"><div><b>المشروع:</b> ${steelClaim.project}</div><div style="color:#b45309;font-weight:bold">(${steelClaim.stage})</div></div>
     <p style="font-size:13px"><b>عناية المكرم / ${steelClaim.clientName} &nbsp;&nbsp; ............................................. المحترم</b><br/>تحية طيبة وبعد<br/>بالإشارة إلى المشروع الخاص بكم على <b>${steelClaim.landDetails}</b> تم تغيير أسعار الحديد المتفق عليها في العقد وهي كالتالي:</p>
     <table><thead><tr><th>قطر السيخ</th><th>الكمية</th><th>سعر التعاقد</th><th>الـ ${steelClaim.tolerancePct}% التغيير بالعقد</th><th>سعر التعاقد + ${steelClaim.tolerancePct}%</th><th>السعر الحالي للحديد</th><th>الفرق لصالح المؤسسة</th><th>الإجمالي بدون الضريبة</th><th>الإجمالي بعد الضريبة</th></tr></thead><tbody>${trs}<tr class="total-row"><td>الإجمالي</td><td>${sumQty}</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>${sumNoVat.toLocaleString()}</td><td>${sumWithVat.toLocaleString()} ر.س</td></tr></tbody></table>
@@ -472,6 +472,34 @@ export default function HRPortal({ onClose, companyName }) {
                 <p className="text-xs text-slate-500">يحسب الفرق تلقائيا بعد خصم نسبة التحمل التعاقدية ({steelClaim.tolerancePct}%) ويصدر خطابا رسميا بشعار الشركة للطباعة أو الحفظ PDF</p>
               </div>
               <button type="button" onClick={printSteelClaimPDF} className="bg-blue-950 hover:bg-blue-900 text-amber-300 px-5 py-2.5 rounded-xl text-xs font-black shadow">🖨️ طباعة / تصدير PDF بشعار الشركة</button>
+            </div>
+
+            <div className="bg-blue-50/70 p-3 rounded-2xl border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-black text-blue-950">اختر المشروع لتخصيص مطالبة الحديد له:</span>
+                <select
+                  value={steelClaim.project}
+                  onChange={(e) => {
+                    const selName = e.target.value;
+                    const found = projects.find((pr) => pr.name === selName);
+                    const savedAll = JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}');
+                    if (savedAll[selName]) {
+                      setSteelClaim(savedAll[selName]);
+                    } else {
+                      setSteelClaim({
+                        ...INIT_STEEL_CLAIM,
+                        project: selName,
+                        clientName: found ? found.client : steelClaim.clientName
+                      });
+                    }
+                  }}
+                  className="p-2 rounded-xl border border-blue-300 font-black bg-white text-blue-950"
+                >
+                  <option value="">-- اختر من مشاريع الشركة --</option>
+                  {projects.map((pr) => <option key={pr.id} value={pr.name}>{pr.name} ({pr.client})</option>)}
+                </select>
+              </div>
+              <span className="text-[11px] font-bold text-emerald-700">✓ يتم حفظ جدول الحديد لكل مشروع بشكل مستقل تلقائيا</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 text-xs">
