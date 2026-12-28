@@ -86,6 +86,23 @@ const SAUDI_CONSTRUCTION_MATERIALS = [
   'إيجار معدات (رافعة / بوكلين / رصاصة / مولد)'
 ];
 
+const INIT_COA = [
+  { code: '1101', name: 'الصندوق والنقدية بالخزينة', type: 'الأصول', balance: 50000 },
+  { code: '1102', name: 'البنك الأهلي / مصرف الراجحي (جاري)', type: 'الأصول', balance: 250000 },
+  { code: '1201', name: 'ذمم العملاء والمستخلصات قيد التحصيل', type: 'الأصول', balance: 0 },
+  { code: '1301', name: 'مخزون المواد بالمواقع', type: 'الأصول', balance: 0 },
+  { code: '2101', name: 'ذمم الموردين (حديد وخرسانة ومواد)', type: 'الخصوم', balance: 0 },
+  { code: '2102', name: 'مستحقات مقاولي الباطن', type: 'الخصوم', balance: 0 },
+  { code: '2201', name: 'ضريبة القيمة المضافة المستحقة (ZATCA 15%)', type: 'الخصوم', balance: 0 },
+  { code: '3101', name: 'رأس مال الشركة', type: 'حقوق الملكية', balance: 300000 },
+  { code: '4101', name: 'إيرادات عقود المقاولات والمستخلصات', type: 'الإيرادات', balance: 0 },
+  { code: '4102', name: 'إيرادات مطالبات فروق الأسعار', type: 'الإيرادات', balance: 0 },
+  { code: '5101', name: 'تكلفة مواد البناء المباشرة', type: 'المصروفات', balance: 0 },
+  { code: '5102', name: 'تكلفة مقاولي الباطن والمصنعيات', type: 'المصروفات', balance: 0 },
+  { code: '5201', name: 'رواتب وأجور المهندسين والعمالة', type: 'المصروفات', balance: 0 },
+  { code: '5202', name: 'رسوم الإقامات ورخص العمل والتأمينات', type: 'المصروفات', balance: 0 }
+];
+
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
   
@@ -111,6 +128,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [invoices, setInvoices] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_invoices_v1')) || INIT_INVOICES; } catch { return INIT_INVOICES; } });
   const [bills, setBills] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_bills_v1')) || INIT_BILLS; } catch { return INIT_BILLS; } });
   const [vendors, setVendors] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_vendors_v1')) || INIT_VENDORS; } catch { return INIT_VENDORS; } });
+  const [coa, setCoa] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_coa_v1')) || INIT_COA; } catch { return INIT_COA; } });
+  const [newAcc, setNewAcc] = useState({ code: '', name: '', type: 'الأصول', balance: 0 });
   const [selectedVendorFilter, setSelectedVendorFilter] = useState('الكل');
   const [newVendor, setNewVendor] = useState({ name: '', vat: '', phone: '', category: 'حديد تسليح' });
 
@@ -121,6 +140,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   useEffect(() => { localStorage.setItem('nas_acc_invoices_v1', JSON.stringify(invoices)); }, [invoices]);
   useEffect(() => { localStorage.setItem('nas_acc_bills_v1', JSON.stringify(bills)); }, [bills]);
   useEffect(() => { localStorage.setItem('nas_acc_vendors_v1', JSON.stringify(vendors)); }, [vendors]);
+  useEffect(() => { localStorage.setItem('nas_acc_coa_v1', JSON.stringify(coa)); }, [coa]);
 
   
   const [vendorPayments, setVendorPayments] = useState(() => {
@@ -134,6 +154,40 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     const w = window.open('', '_blank');
     w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>${pm.id}</title><style>@page{size:A4;margin:0}body{font-family:Tahoma,Arial,sans-serif;padding:22mm 18mm;color:#0f172a;font-size:14px;line-height:1.8}.box{border:2px solid #1e3a8a;border-radius:14px;padding:20px}</style></head><body><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:12px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" onerror="this.style.display='none'" style="height:70px"/><div><div style="font-size:18px;font-weight:900;color:#1e3a8a">${companyName}</div><div>${companyVat}</div></div></div><div style="text-align:center"><div style="font-size:18px;font-weight:900;color:#b91c1c">سند صرف دفعة مورد</div><div style="font-family:monospace;font-weight:bold">${pm.id}</div></div></div><div><b>التاريخ:</b> ${pm.date} | <b>الطريقة:</b> ${pm.method} ${pm.ref}</div><div style="background:#f8fafc;padding:14px;border-radius:10px;border:1px solid #cbd5e1;margin:14px 0"><div><b>المورد:</b> ${pm.vendor}</div><div><b>المبلغ:</b> <b>${Number(pm.amount).toLocaleString()} ر.س</b></div><div><b>المشروع:</b> ${pm.project || '-'}</div></div><div style="display:flex;justify-content:space-between;margin-top:40px;font-weight:bold"><div>المحاسب</div><div>المدير العام</div><div>المستلم</div></div></div><script>window.onload=function(){window.print();}</script></body></html>`);
     w.document.close();
+  };
+
+  
+  const exportCOAExcel = () => {
+    const rows = coa.map((c) => '<tr><td>' + c.code + '</td><td>' + c.name + '</td><td>' + c.type + '</td><td>' + Number(c.balance).toLocaleString() + '</td></tr>').join('');
+    const html = '<html dir="rtl"><head><meta charset="utf-8"/></head><body><h2>' + companyName + ' - شجرة الحسابات</h2><table border="1"><thead><tr><th>رقم الحساب</th><th>اسم الحساب</th><th>التصنيف</th><th>الرصيد الافتتاحي</th></tr></thead><tbody>' + rows + '</tbody></table></body></html>';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }));
+    a.download = 'Chart_Of_Accounts_' + new Date().toISOString().slice(0, 10) + '.xls';
+    a.click();
+  };
+
+  const importCOACSV = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const lines = String(ev.target.result).split(/\r?\n/).filter((l) => l.trim());
+      const parsed = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(/[;,\t]/).map((x) => x.replace(/^"|"$/g, '').trim());
+        if (cols[0] && cols[1]) {
+          parsed.push({ code: cols[0], name: cols[1], type: cols[2] || 'الأصول', balance: Number(cols[3]) || 0 });
+        }
+      }
+      if (parsed.length > 0) {
+        setCoa(parsed);
+        alert('✓ تم استيراد ' + parsed.length + ' حساب إلى شجرة الحسابات بنجاح!');
+      } else {
+        alert('تأكد أن الملف بصيغة CSV ويحتوي على: رقم الحساب اسم الحساب النوع الرصيد');
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+    e.target.value = '';
   };
 
   const calcInvTotals = (inv) => {
@@ -274,6 +328,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         <button onClick={() => setAccTab('vendors')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vendors' ? 'bg-blue-950 text-white shadow' : 'bg-white text-slate-800'}`}>🏢 الموردون وكشوف الحساب ({vendors.length})</button>
         <button onClick={() => setAccTab('vat')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'vat' ? 'bg-amber-500 text-slate-950 shadow' : 'bg-white text-slate-800'}`}>🏛️ إقرار ضريبة القيمة المضافة</button>
         <button onClick={() => setAccTab('reports')} className={`flex-1 min-w-[155px] flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'reports' ? 'bg-indigo-700 text-white shadow' : 'bg-indigo-50 text-indigo-950 border border-indigo-200'}`}>🏛️ الميزانية والتقارير الشاملة</button>
+        <button onClick={() => setAccTab('coa')} className={`flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black transition ${accTab === 'coa' ? 'bg-slate-900 text-amber-300 shadow' : 'bg-white text-slate-800'}`}>🌳 شجرة الحسابات ({coa.length})</button>
       </div>
 
       {accTab === 'invoices' && (
