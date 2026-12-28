@@ -611,7 +611,116 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   <button type="button" onClick={() => window.print()} className="bg-blue-950 text-amber-300 px-4 py-2 rounded-xl text-xs font-black">🖨️ PDF</button>
                 </div>
               </div>
-              {/* REPORT_BODY_SLOT */}
+              
+              {selectedReportId === 'pnl_full' && (
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100"><th className="p-3">البند ({reportProjectFilter})</th><th className="p-3 text-left">القيمة (ر.س)</th></tr></thead>
+                  <tbody className="divide-y">
+                    <tr><td className="p-3 font-bold text-blue-950">إجمالي الإيرادات والمستخلصات</td><td className="p-3 text-left font-black text-blue-950">{fSalesNet.toLocaleString()} ر.س</td></tr>
+                    <tr><td className="p-3 font-bold text-rose-700">(-) تكلفة المواد والموردين</td><td className="p-3 text-left font-bold text-rose-700">- {fBillsNet.toLocaleString()} ر.س</td></tr>
+                    {reportProjectFilter === 'الكل' && <tr><td className="p-3 font-bold text-rose-700">(-) دفعات مقاولي الباطن</td><td className="p-3 text-left font-bold text-rose-700">- {Number(subsPaidTotal).toLocaleString()} ر.س</td></tr>}
+                    {reportProjectFilter === 'الكل' && <tr><td className="p-3 font-bold text-rose-700">(-) مسير الرواتب والأجور</td><td className="p-3 text-left font-bold text-rose-700">- {Number(payrollTotal).toLocaleString()} ر.س</td></tr>}
+                    <tr className="bg-emerald-50 font-black text-sm"><td className="p-3 text-emerald-950">صافي الربح التشغيلي</td><td className="p-3 text-left text-emerald-800">{(fSalesNet - fBillsNet - (reportProjectFilter === 'الكل' ? Number(subsPaidTotal) + Number(payrollTotal) : 0)).toLocaleString()} ر.س</td></tr>
+                  </tbody>
+                </table>
+              )}
+
+              {selectedReportId === 'cashflow' && (
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100"><th className="p-3">حركة التدفقات النقدية</th><th className="p-3 text-left">المبلغ (ر.س)</th></tr></thead>
+                  <tbody className="divide-y">
+                    <tr><td className="p-3 font-bold text-emerald-800">(+) النقد الداخل من الفواتير المحصلة</td><td className="p-3 text-left font-black text-emerald-700">{(totalSalesGross - totalUnpaidInvoices).toLocaleString()} ر.س</td></tr>
+                    <tr><td className="p-3 font-bold text-rose-700">(-) سندات صرف الموردين</td><td className="p-3 text-left font-bold text-rose-700">- {totalAllPaidToVendors.toLocaleString()} ر.س</td></tr>
+                    <tr><td className="p-3 font-bold text-rose-700">(-) دفعات مقاولي الباطن</td><td className="p-3 text-left font-bold text-rose-700">- {Number(subsPaidTotal).toLocaleString()} ر.س</td></tr>
+                    <tr><td className="p-3 font-bold text-rose-700">(-) الرواتب والأجور</td><td className="p-3 text-left font-bold text-rose-700">- {Number(payrollTotal).toLocaleString()} ر.س</td></tr>
+                    <tr className="bg-blue-50 font-black text-sm"><td className="p-3 text-blue-950">صافي الرصيد النقدي المتاح</td><td className="p-3 text-left text-blue-950">{(totalSalesGross - totalUnpaidInvoices - totalAllPaidToVendors - Number(subsPaidTotal) - Number(payrollTotal)).toLocaleString()} ر.س</td></tr>
+                  </tbody>
+                </table>
+              )}
+
+              {selectedReportId === 'balance_sheet' && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="border rounded-2xl overflow-hidden">
+                    <div className="bg-blue-950 text-white p-3 font-black">الأصول (Assets)</div>
+                    <div className="p-3 space-y-2 divide-y">
+                      <div className="flex justify-between pt-1"><span>النقدية والأرصدة</span><b>{(totalSalesGross - totalUnpaidInvoices - totalAllPaidToVendors - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</b></div>
+                      <div className="flex justify-between pt-2"><span>ذمم العملاء قيد التحصيل</span><b className="text-amber-700">{totalUnpaidInvoices.toLocaleString()} ر.س</b></div>
+                      <div className="flex justify-between pt-2 bg-blue-50 p-2 rounded-lg font-black text-blue-950"><span>إجمالي الأصول</span><span>{(totalSalesGross - totalAllPaidToVendors - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</span></div>
+                    </div>
+                  </div>
+                  <div className="border rounded-2xl overflow-hidden">
+                    <div className="bg-slate-800 text-white p-3 font-black">الخصوم وحقوق الملكية</div>
+                    <div className="p-3 space-y-2 divide-y">
+                      <div className="flex justify-between pt-1"><span>ذمم الموردين الدائنة</span><b className="text-rose-700">{totalUnpaidBills.toLocaleString()} ر.س</b></div>
+                      <div className="flex justify-between pt-2"><span>مخصص الضريبة (15%)</span><b className="text-amber-700">{Math.max(0, netVatPayable).toLocaleString()} ر.س</b></div>
+                      <div className="flex justify-between pt-2 bg-emerald-50 p-2 rounded-lg font-black text-emerald-900"><span>صافي الأرباح وحقوق الملكية</span><span>{netCompanyProfit.toLocaleString()} ر.س</span></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              {selectedReportId === 'proj_profit' && (
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100"><th className="p-2.5">المشروع</th><th className="p-2.5">العميل</th><th className="p-2.5 text-center">إيرادات الفواتير</th><th className="p-2.5 text-center">مشتريات المواد</th><th className="p-2.5 text-center">صافي ربح المشروع</th><th className="p-2.5 text-center">هامش الربح %</th></tr></thead>
+                  <tbody className="divide-y">
+                    {projects.filter((p) => reportProjectFilter === 'الكل' || p.name === reportProjectFilter).map((p) => {
+                      const rev = invoices.filter((i) => i.project === p.name).reduce((a, b) => a + calcInvTotals(b).net, 0);
+                      const cost = bills.filter((b) => b.project === p.name).reduce((a, b) => a + Number(b.netAmount), 0);
+                      const prof = rev - cost;
+                      const mrg = rev > 0 ? Math.round((prof / rev) * 100) : 0;
+                      return (<tr key={p.id}><td className="p-2.5 font-black text-blue-950">{p.name}</td><td className="p-2.5">{p.client}</td><td className="p-2.5 text-center font-bold">{rev.toLocaleString()} ر.س</td><td className="p-2.5 text-center text-rose-700 font-bold">{cost.toLocaleString()} ر.س</td><td className="p-2.5 text-center font-black text-emerald-700">{prof.toLocaleString()} ر.س</td><td className="p-2.5 text-center font-black">{mrg}%</td></tr>);
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              {selectedReportId === 'proj_milestones' && (
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100"><th className="p-2.5">المشروع</th><th className="p-2.5">المالك</th><th className="p-2.5 text-center">قيمة العقد</th><th className="p-2.5 text-center">المحصل</th><th className="p-2.5 text-center">المتبقي</th><th className="p-2.5 text-center">الإنجاز %</th></tr></thead>
+                  <tbody className="divide-y">
+                    {projects.filter((p) => reportProjectFilter === 'الكل' || p.name === reportProjectFilter).map((p) => {
+                      const col = (p.milestones || []).filter((m) => m.paid).reduce((a, b) => a + Number(b.amount), 0);
+                      return (<tr key={p.id}><td className="p-2.5 font-black text-blue-950">{p.name}</td><td className="p-2.5">{p.client}</td><td className="p-2.5 text-center font-bold">{Number(p.contractValue).toLocaleString()} ر.س</td><td className="p-2.5 text-center font-bold text-emerald-700">{col.toLocaleString()} ر.س</td><td className="p-2.5 text-center font-bold text-amber-700">{(Number(p.contractValue) - col).toLocaleString()} ر.س</td><td className="p-2.5 text-center font-black">{p.progress}%</td></tr>);
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              {selectedReportId === 'ar_aging' && (
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100"><th className="p-2.5">رقم الفاتورة</th><th className="p-2.5">التاريخ</th><th className="p-2.5">العميل</th><th className="p-2.5">المشروع</th><th className="p-2.5 text-center">الإجمالي</th><th className="p-2.5 text-center">الحالة</th></tr></thead>
+                  <tbody className="divide-y">
+                    {fInvoices.map((inv) => {
+                      const t = calcInvTotals(inv);
+                      return (<tr key={inv.id}><td className="p-2.5 font-mono font-bold">{inv.id}</td><td className="p-2.5 font-mono">{inv.date}</td><td className="p-2.5 font-black">{inv.client}</td><td className="p-2.5">{inv.project || '-'}</td><td className="p-2.5 text-center font-black">{t.total.toLocaleString()} ر.س</td><td className="p-2.5 text-center font-bold">{inv.status}</td></tr>);
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              {selectedReportId === 'ap_summary' && (
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100"><th className="p-2.5">المورد</th><th className="p-2.5">التصنيف</th><th className="p-2.5 text-center">إجمالي الفواتير</th><th className="p-2.5 text-center">المسدد</th><th className="p-2.5 text-center">المتبقي له</th></tr></thead>
+                  <tbody className="divide-y">
+                    {vendors.map((v) => {
+                      const bTot = getVendorTotalBilled(v.name);
+                      const pTot = getVendorTotalPaid(v.name);
+                      return (<tr key={v.id}><td className="p-2.5 font-black text-blue-950">{v.name}</td><td className="p-2.5">{v.category}</td><td className="p-2.5 text-center font-bold">{bTot.toLocaleString()} ر.س</td><td className="p-2.5 text-center font-bold text-emerald-700">{pTot.toLocaleString()} ر.س</td><td className="p-2.5 text-center font-black text-rose-700">{Math.max(0, bTot - pTot).toLocaleString()} ر.س</td></tr>);
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              {selectedReportId === 'vat_detail' && (
+                <table className="w-full text-xs text-right border-collapse">
+                  <thead><tr className="bg-slate-100"><th className="p-3">البند الضريبي ({reportProjectFilter})</th><th className="p-3 text-center">المبلغ الأساسي</th><th className="p-3 text-left">الضريبة 15%</th></tr></thead>
+                  <tbody className="divide-y">
+                    <tr><td className="p-3 font-bold">ضريبة المخرجات (فواتير العملاء)</td><td className="p-3 text-center font-bold">{fSalesNet.toLocaleString()} ر.س</td><td className="p-3 text-left font-black text-blue-950">{fSalesVat.toLocaleString()} ر.س</td></tr>
+                    <tr><td className="p-3 font-bold">ضريبة المدخلات (فواتير الموردين)</td><td className="p-3 text-center font-bold">{fBillsNet.toLocaleString()} ر.س</td><td className="p-3 text-left font-black text-emerald-700">- {fBillsVat.toLocaleString()} ر.س</td></tr>
+                    <tr className="bg-amber-50 font-black text-sm"><td className="p-3 text-blue-950">صافي الضريبة المستحقة</td><td className="p-3 text-center">-</td><td className="p-3 text-left text-amber-800">{(fSalesVat - fBillsVat).toLocaleString()} ر.س</td></tr>
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         );
