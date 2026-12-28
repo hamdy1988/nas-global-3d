@@ -88,6 +88,23 @@ const SAUDI_CONSTRUCTION_MATERIALS = [
 
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
+  
+  const [selectedReportId, setSelectedReportId] = useState('pnl_full');
+  const [reportProjectFilter, setReportProjectFilter] = useState('الكل');
+  
+  const [selectedCat, setSelectedCat] = useState('الكل');
+  const exportCurrentReportExcel = () => {
+    const tbl = document.getElementById('zoho-active-report-table');
+    if (!tbl) return window.print();
+    const html = '<html dir="rtl"><head><meta charset="utf-8"/></head><body><h2>' + companyName + '</h2>' + tbl.outerHTML + '</body></html>';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }));
+    a.download = 'Report_' + selectedReportId + '_' + new Date().toISOString().slice(0, 10) + '.xls';
+    a.click();
+  };
+
+  const [reportSearch, setReportSearch] = useState('');
+
   const [accTab, setAccTab] = useState('invoices');
   const [invoices, setInvoices] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_invoices_v1')) || INIT_INVOICES; } catch { return INIT_INVOICES; } });
   const [bills, setBills] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_bills_v1')) || INIT_BILLS; } catch { return INIT_BILLS; } });
@@ -539,76 +556,66 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         </div>
       )}
 
-      {accTab === 'reports' && (
-        <div className="space-y-6">
-          <div className="bg-white p-6 rounded-3xl border shadow-sm space-y-4">
-            <div className="border-b pb-3 flex flex-wrap justify-between items-center gap-2">
-              <div>
-                <h3 className="text-base font-black text-blue-950">1. الميزانية العمومية (Balance Sheet)</h3>
-                <p className="text-xs text-slate-500">{companyName} — {new Date().toISOString().slice(0, 10)}</p>
+            {accTab === 'reports' && (() => {
+        const REPORT_CATALOG = [
+          { id: 'pnl_full', cat: 'نظرة عامة على الأعمال', title: 'قائمة الأرباح والخسائر (Profit & Loss)', desc: 'تحليل الإيرادات والمصروفات وصافي الربح' },
+          { id: 'cashflow', cat: 'نظرة عامة على الأعمال', title: 'قائمة التدفقات النقدية (Cash Flow)', desc: 'حركة النقد الداخل والخارج والرصيد المتاح' },
+          { id: 'balance_sheet', cat: 'نظرة عامة على الأعمال', title: 'الميزانية العمومية (Balance Sheet)', desc: 'الأصول والخصوم وحقوق الملكية حتى اليوم' },
+          { id: 'proj_profit', cat: 'المشاريع والمقاولات', title: 'تقرير ربحية المشاريع (Project Profitability)', desc: 'إيرادات وتكاليف وصافي ربح كل مشروع' },
+          { id: 'proj_milestones', cat: 'المشاريع والمقاولات', title: 'حالة العقود والمستخلصات لكل مشروع', desc: 'قيمة العقد والمحصل والمتبقي والإنجاز' },
+          { id: 'ar_aging', cat: 'المبيعات والحسابات المدينة', title: 'ذمم العملاء والفواتير (Receivables)', desc: 'الفواتير المحصلة والمستحقة على العملاء' },
+          { id: 'ap_summary', cat: 'المشتريات والحسابات الدائنة', title: 'أرصدة الموردين وسندات الصرف (Payables)', desc: 'إجمالي مشتريات كل مورد والمسدد والمتبقي' },
+          { id: 'vat_detail', cat: 'الضرائب والزكاة (ZATCA)', title: 'إقرار ضريبة القيمة المضافة (15% VAT)', desc: 'ضريبة المخرجات والمدخلات وصافي المستحق' }
+        ];
+        const categories = ["الكل", ...Array.from(new Set(REPORT_CATALOG.map((x) => x.cat)))];
+        const filteredCatalog = REPORT_CATALOG.filter((r) => (selectedCat === "الكل" || r.cat === selectedCat) && (r.title.includes(reportSearch) || r.cat.includes(reportSearch)));
+        const activeMeta = REPORT_CATALOG.find((r) => r.id === selectedReportId) || REPORT_CATALOG[0];
+        const fInvoices = reportProjectFilter === 'الكل' ? invoices : invoices.filter((i) => i.project === reportProjectFilter);
+        const fBills = reportProjectFilter === 'الكل' ? bills : bills.filter((b) => b.project === reportProjectFilter);
+        const fSalesNet = fInvoices.reduce((a, b) => a + calcInvTotals(b).net, 0);
+        const fSalesVat = fInvoices.reduce((a, b) => a + calcInvTotals(b).vat, 0);
+        const fBillsNet = fBills.reduce((a, b) => a + Number(b.netAmount), 0);
+        const fBillsVat = fBills.reduce((a, b) => a + Number(b.vatAmount), 0);
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm space-y-3 h-fit">
+              <div className="flex items-center justify-between border-b pb-2">
+                <span className="font-black text-blue-950 text-sm">📊 Reports Center</span>
+                <span className="bg-blue-100 text-blue-950 text-[10px] font-black px-2 py-0.5 rounded-full">{REPORT_CATALOG.length}</span>
               </div>
-              <button onClick={() => window.print()} className="bg-blue-950 text-amber-300 px-4 py-2 rounded-xl text-xs font-bold">🖨️ طباعة PDF</button>
+              <div className="flex flex-wrap gap-1">{categories.map((c) => <button key={c} type="button" onClick={() => setSelectedCat(c)} className={`px-2 py-1 rounded-lg text-[10px] font-bold ${selectedCat === c ? "bg-blue-950 text-white" : "bg-slate-100 text-slate-700"}`}>{c}</button>)}</div>
+              <input type="text" placeholder="ابحث في التقارير..." value={reportSearch} onChange={(e) => setReportSearch(e.target.value)} className="w-full p-2 rounded-xl border text-xs font-bold bg-slate-50" />
+              <div className="space-y-1.5">
+                {filteredCatalog.map((rep) => (
+                  <button key={rep.id} type="button" onClick={() => setSelectedReportId(rep.id)} className={`w-full text-right p-2.5 rounded-2xl border transition block ${selectedReportId === rep.id ? 'bg-blue-950 text-white border-blue-950 shadow' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-100'}`}>
+                    <div className={`text-[10px] font-bold ${selectedReportId === rep.id ? 'text-amber-300' : 'text-blue-700'}`}>{rep.cat}</div>
+                    <div className="text-xs font-black mt-0.5">{rep.title}</div>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="border rounded-2xl overflow-hidden">
-                <div className="bg-blue-950 text-white p-3 font-black">الأصول (Assets)</div>
-                <div className="p-3 space-y-2 divide-y">
-                  <div className="flex justify-between pt-1"><span>النقدية والأرصدة البنكية</span><b>{(totalSalesGross - totalUnpaidInvoices - totalAllPaidToVendors - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</b></div>
-                  <div className="flex justify-between pt-2"><span>ذمم العملاء (قيد التحصيل)</span><b className="text-amber-700">{totalUnpaidInvoices.toLocaleString()} ر.س</b></div>
-                  <div className="flex justify-between pt-2 bg-blue-50 p-2 rounded-lg font-black text-blue-950"><span>إجمالي الأصول</span><span>{(totalSalesGross - totalAllPaidToVendors - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</span></div>
+            <div id="zoho-active-report-table" className="lg:col-span-3 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+              <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <span className="text-[11px] font-bold text-blue-700">{activeMeta.cat}</span>
+                  <h3 className="text-lg font-black text-blue-950">{activeMeta.title}</h3>
+                  <p className="text-xs text-slate-500">{activeMeta.desc}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select value={reportProjectFilter} onChange={(e) => setReportProjectFilter(e.target.value)} className="p-2 rounded-xl border border-blue-200 bg-blue-50 text-xs font-black text-blue-950">
+                    <option value="الكل">جميع المشاريع</option>
+                    {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                  </select>
+                  <button type="button" onClick={exportCurrentReportExcel} className="bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-black">📊 Excel</button>
+                  <button type="button" onClick={() => window.print()} className="bg-blue-950 text-amber-300 px-4 py-2 rounded-xl text-xs font-black">🖨️ PDF</button>
                 </div>
               </div>
-              <div className="border rounded-2xl overflow-hidden">
-                <div className="bg-slate-800 text-white p-3 font-black">الخصوم وحقوق الملكية (Liabilities & Equity)</div>
-                <div className="p-3 space-y-2 divide-y">
-                  <div className="flex justify-between pt-1"><span>ذمم الموردين الدائنة</span><b className="text-rose-700">{totalUnpaidBills.toLocaleString()} ر.س</b></div>
-                  <div className="flex justify-between pt-2"><span>مخصص ضريبة القيمة المضافة (15%)</span><b className="text-amber-700">{Math.max(0, netVatPayable).toLocaleString()} ر.س</b></div>
-                  <div className="flex justify-between pt-2 bg-emerald-50 p-2 rounded-lg font-black text-emerald-900"><span>صافي حقوق الملكية والأرباح</span><span>{netCompanyProfit.toLocaleString()} ر.س</span></div>
-                </div>
-              </div>
+              {/* REPORT_BODY_SLOT */}
             </div>
           </div>
-
-          <div className="bg-white p-6 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
-            <h3 className="text-base font-black text-blue-950">2. ميزان المراجعة العام (Trial Balance)</h3>
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-100"><th className="p-2.5">اسم الحساب</th><th className="p-2.5 text-center">مدين (Debit)</th><th className="p-2.5 text-center">دائن (Credit)</th></tr></thead>
-              <tbody className="divide-y">
-                <tr><td className="p-2.5 font-bold">إيرادات المقاولات والمستخلصات</td><td className="p-2.5 text-center">-</td><td className="p-2.5 text-center font-bold text-blue-950">{totalSalesNet.toLocaleString()} ر.س</td></tr>
-                <tr><td className="p-2.5 font-bold">مشتريات المواد والموردين</td><td className="p-2.5 text-center font-bold text-rose-700">{totalBillsNet.toLocaleString()} ر.س</td><td className="p-2.5 text-center">-</td></tr>
-                <tr><td className="p-2.5 font-bold">أعمال مقاولي الباطن</td><td className="p-2.5 text-center font-bold text-rose-700">{Number(subsPaidTotal).toLocaleString()} ر.س</td><td className="p-2.5 text-center">-</td></tr>
-                <tr><td className="p-2.5 font-bold">الرواتب والأجور</td><td className="p-2.5 text-center font-bold text-rose-700">{Number(payrollTotal).toLocaleString()} ر.س</td><td className="p-2.5 text-center">-</td></tr>
-                <tr><td className="p-2.5 font-bold">ضريبة القيمة المضافة (صافي)</td><td className="p-2.5 text-center">{netVatPayable < 0 ? Math.abs(netVatPayable).toLocaleString() + ' ر.س' : '-'}</td><td className="p-2.5 text-center">{netVatPayable >= 0 ? netVatPayable.toLocaleString() + ' ر.س' : '-'}</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div className="bg-white p-6 rounded-3xl border shadow-sm space-y-3 overflow-x-auto">
-            <h3 className="text-base font-black text-blue-950">3. تقرير ربحية المشاريع (Project Profitability)</h3>
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-100"><th className="p-2.5">المشروع</th><th className="p-2.5">العميل</th><th className="p-2.5 text-center">الإيرادات</th><th className="p-2.5 text-center">تكلفة المواد</th><th className="p-2.5 text-center">صافي الربح</th><th className="p-2.5 text-center">الهامش %</th></tr></thead>
-              <tbody className="divide-y">
-                {projects.map((p) => {
-                  const rev = invoices.filter((i) => i.project === p.name).reduce((a, b) => a + calcInvTotals(b).net, 0);
-                  const cost = bills.filter((b) => b.project === p.name).reduce((a, b) => a + Number(b.netAmount), 0);
-                  const profit = rev - cost;
-                  const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
-                  return (
-                    <tr key={p.id}>
-                      <td className="p-2.5 font-black text-blue-950">{p.name}</td>
-                      <td className="p-2.5">{p.client}</td>
-                      <td className="p-2.5 text-center font-bold text-blue-900">{rev.toLocaleString()} ر.س</td>
-                      <td className="p-2.5 text-center font-bold text-rose-700">{cost.toLocaleString()} ر.س</td>
-                      <td className="p-2.5 text-center font-black text-emerald-700">{profit.toLocaleString()} ر.س</td>
-                      <td className="p-2.5 text-center font-black">{margin}%</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
