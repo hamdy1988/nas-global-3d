@@ -16,7 +16,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [journals, setJournals] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_journals_v1')) || []; } catch { return []; } });
   const [coaCostFilter, setCoaCostFilter] = useState('All');
   const [selectedReportId, setSelectedReportId] = useState('pnl');
-  const [newInv, setNewInv] = useState({ date: new Date().toISOString().slice(0, 10), project: '', client: '', status: 'Paid', desc: '', price: 0 });
+  const [newInv, setNewInv] = useState({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), invNo: '', orderNo: '', terms: 'المستحق عند الاستلام', project: '', client: '', status: 'مدفوعة', discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
   const [newBill, setNewBill] = useState({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), billNo: '', terms: 'المستحق عند الاستلام', project: '', supplier: '', discountPct: 0, attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
   const [newVendor, setNewVendor] = useState({ name: '', vat: '', phone: '' });
   const [newPay, setNewPay] = useState({ date: new Date().toISOString().slice(0, 10), vendor: '', project: '', amount: 0, ref: '' });
@@ -145,7 +145,51 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-sm">+ إضافة سجل جديد</h3><button onClick={() => setShowNewModal(false)}><X className="w-4 h-4" /></button></div>
-            {accTab === 'invoices' && <form onSubmit={(e) => { e.preventDefault(); setInvoices((p) => [{ id: `INV-${Date.now().toString().slice(-4)}`, ...newInv, items: [{ desc: newInv.desc || 'مستخلص', qty: 1, price: Number(newInv.price) }] }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><select value={newInv.project} onChange={(e) => setNewInv({ ...newInv, project: e.target.value })} className="w-full p-2.5 rounded-xl border"><option value="">-- اختر المشروع --</option>{projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}</select><input type="text" required placeholder="اسم العميل" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" required placeholder="البيان" value={newInv.desc} onChange={(e) => setNewInv({ ...newInv, desc: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="number" required placeholder="المبلغ قبل الضريبة" value={newInv.price || ''} onChange={(e) => setNewInv({ ...newInv, price: Number(e.target.value) })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ الفاتورة</button></form>}
+            {accTab === 'invoices' && (
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const disc = (Number(newInv.discountPct) || 0) / 100;
+                const cleanItems = newInv.items.map((it) => ({ desc: it.desc || 'دفعة أعمال', qty: Number(it.qty) || 1, price: +((Number(it.price) || 0) * (1 - disc)).toFixed(2) }));
+                const autoId = newInv.invNo.trim() || `INV-${String(invoices.length + 1).padStart(6, '0')}`;
+                setInvoices((p) => [{ id: autoId, date: newInv.date, dueDate: newInv.dueDate, orderNo: newInv.orderNo, terms: newInv.terms, project: newInv.project, client: newInv.client, status: newInv.status, notes: newInv.notes, attachmentName: newInv.attachmentName, attachmentData: newInv.attachmentData, items: cleanItems }, ...p]);
+                setNewInv({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), invNo: '', orderNo: '', terms: 'المستحق عند الاستلام', project: '', client: '', status: 'مدفوعة', discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
+                setShowNewModal(false);
+              }} className="space-y-3 text-xs max-h-[75vh] overflow-y-auto px-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <div><label className="font-bold text-slate-600 block mb-1">اسم العميل *</label><input type="text" required placeholder="اسم العميل أو المالك" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+                  <div><label className="font-bold text-slate-600 block mb-1">رقم الفاتورة</label><input type="text" placeholder={`INV-${String(invoices.length + 1).padStart(6, '0')}`} value={newInv.invNo} onChange={(e) => setNewInv({ ...newInv, invNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" /></div>
+                  <div><label className="font-bold text-slate-600 block mb-1">رقم الطلب / الدفعة</label><input type="text" placeholder="مثال: دفعة رقم 6 سقف الأرضي" value={newInv.orderNo} onChange={(e) => setNewInv({ ...newInv, orderNo: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+                  <div><label className="font-bold text-slate-600 block mb-1">المشروع</label><select value={newInv.project} onChange={(e) => { const f = projects.find((x) => x.name === e.target.value); setNewInv({ ...newInv, project: e.target.value, client: f ? f.client : newInv.client }); }} className="w-full p-2 rounded-xl border font-bold bg-white"><option value="">-- اختر المشروع --</option>{projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}</select></div>
+                  <div><label className="font-bold text-slate-600 block mb-1">تاريخ الفاتورة</label><input type="date" value={newInv.date} onChange={(e) => setNewInv({ ...newInv, date: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+                  <div><label className="font-bold text-slate-600 block mb-1">تاريخ الاستحقاق</label><input type="date" value={newInv.dueDate} onChange={(e) => setNewInv({ ...newInv, dueDate: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+                </div>
+                <div className="border rounded-2xl overflow-hidden">
+                  <div className="bg-slate-100 px-3 py-2 font-black flex justify-between items-center"><span>جدول العنصر</span><button type="button" onClick={() => setNewInv({ ...newInv, items: [...newInv.items, { desc: '', qty: 1, price: 0 }] })} className="text-blue-700 font-black">+ Add New Row</button></div>
+                  <div className="p-2 space-y-2 bg-slate-50">
+                    {newInv.items.map((it, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                        <input type="text" required placeholder="تفاصيل العنصر" value={it.desc} onChange={(e) => { const a = [...newInv.items]; a[idx].desc = e.target.value; setNewInv({ ...newInv, items: a }); }} className="col-span-6 p-1.5 rounded-lg border bg-white font-bold" />
+                        <input type="number" step="0.01" required placeholder="الكمية" value={it.qty} onChange={(e) => { const a = [...newInv.items]; a[idx].qty = Number(e.target.value); setNewInv({ ...newInv, items: a }); }} className="col-span-2 p-1.5 rounded-lg border bg-white text-center font-bold" />
+                        <input type="number" step="0.01" required placeholder="السعر" value={it.price || ''} onChange={(e) => { const a = [...newInv.items]; a[idx].price = Number(e.target.value); setNewInv({ ...newInv, items: a }); }} className="col-span-3 p-1.5 rounded-lg border bg-white text-center font-bold" />
+                        <button type="button" onClick={() => newInv.items.length > 1 && setNewInv({ ...newInv, items: newInv.items.filter((_, j) => j !== idx) })} className="col-span-1 text-rose-500 font-black text-center">X</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center bg-blue-50/60 p-3 rounded-2xl border border-blue-100">
+                  <div>
+                    <label className="font-black text-blue-950 block mb-1">إرفاق ملف الفاتورة (PDF / صورة)</label>
+                    <input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setNewInv((pv) => ({ ...pv, attachmentName: f.name, attachmentData: String(r.result) })); r.readAsDataURL(f); }} className="text-[11px] w-full" />
+                  </div>
+                  <div className="space-y-1 text-left">
+                    <div className="flex justify-between"><span>المجموع الفرعي:</span><b>{newInv.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0).toLocaleString()} SAR</b></div>
+                    <div className="flex justify-between items-center"><span>خصم %:</span><input type="number" min="0" max="100" value={newInv.discountPct} onChange={(e) => setNewInv({ ...newInv, discountPct: Number(e.target.value) })} className="w-16 p-1 rounded border text-center bg-white font-bold" /></div>
+                    <div className="flex justify-between text-sm font-black text-emerald-800 border-t pt-1"><span>الإجمالي:</span><span>{+(newInv.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0) * (1 - (Number(newInv.discountPct) || 0) / 100) * 1.15).toFixed(2).toLocaleString()} SAR</span></div>
+                  </div>
+                </div>
+                <button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ وإصدار الفاتورة</button>
+              </form>
+            )}
             {accTab === 'bills' && (
               <form onSubmit={(e) => {
                 e.preventDefault();
