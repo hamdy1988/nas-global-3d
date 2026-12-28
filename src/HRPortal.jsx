@@ -166,6 +166,58 @@ export default function HRPortal({ onClose, companyName }) {
     w.document.close();
   };
 
+  
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const handleManualSave = () => {
+    localStorage.setItem('nas_hr_staff_v2', JSON.stringify(staff));
+    localStorage.setItem('nas_hr_projects_v2', JSON.stringify(projects));
+    localStorage.setItem('nas_hr_expenses_v2', JSON.stringify(expenses));
+    localStorage.setItem('nas_hr_subs_v2', JSON.stringify(subs));
+    localStorage.setItem('nas_steel_claim_v1', JSON.stringify(steelClaim));
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2500);
+  };
+
+  const downloadBackup = () => {
+    const data = {
+      version: '1.0',
+      exportedAt: new Date().toISOString(),
+      staff,
+      projects,
+      expenses,
+      subs,
+      steelClaim,
+      steelClaimsMap: JSON.parse(localStorage.getItem('nas_steel_claims_map') || '{}')
+    };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = `نسخة_احتياطية_${companyName}_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+
+  const restoreBackup = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const d = JSON.parse(ev.target.result);
+        if (d.staff) setStaff(d.staff);
+        if (d.projects) setProjects(d.projects);
+        if (d.expenses) setExpenses(d.expenses);
+        if (d.subs) setSubs(d.subs);
+        if (d.steelClaim) setSteelClaim(d.steelClaim);
+        if (d.steelClaimsMap) localStorage.setItem('nas_steel_claims_map', JSON.stringify(d.steelClaimsMap));
+        alert('✓ تم استعادة جميع بيانات الشركة والمشاريع والموظفين بنجاح!');
+      } catch {
+        alert('ملف النسخة الاحتياطية غير صالح.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   const exportCSV = () => {
     const staffRows = staff.map((e) => {
       const net = Number(e.basic) + Number(e.allowance) + Number(e.overtime) - Number(e.deduction);
@@ -231,6 +283,9 @@ export default function HRPortal({ onClose, companyName }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => { const p = prompt('الرقم السري الجديد:', adminPin); if (p && p.trim().length >= 4) { setAdminPin(p.trim()); localStorage.setItem('nas_admin_pin', p.trim()); alert('تم التحديث!'); } }} className="bg-white/10 text-amber-300 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1"><KeyRound className="w-4 h-4" /> تغيير الرمز</button>
+            <button onClick={handleManualSave} className="bg-sky-500 hover:bg-sky-600 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-black transition">{savedNotice ? '✓ تم الحفظ (Saved)' : '💾 Save حفظ'}</button>
+            <button onClick={downloadBackup} className="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-black transition">📥 نسخة احتياطية (Backup)</button>
+            <label className="bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">📂 استعادة نسخة<input type="file" accept=".json" onChange={restoreBackup} className="hidden" /></label>
             <button onClick={exportCSV} className="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1"><Download className="w-4 h-4" /> تصدير Excel</button>
             <button onClick={onClose} className="bg-white/15 text-white px-4 py-2 rounded-xl text-xs font-bold">✕ العودة للموقع</button>
           </div>
