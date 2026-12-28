@@ -63,6 +63,29 @@ const INIT_VENDORS = [
   { id: 2, name: 'خرسانة الشرقية الجاهزة', vat: '300998877600003', phone: '0559876543', category: 'خرسانة جاهزة' }
 ];
 
+const SAUDI_CONSTRUCTION_MATERIALS = [
+  'حديد تسليح (8 - 25 ملم)',
+  'خرسانة جاهزة (نظافة / 30 / 35 / 40 نيوتن)',
+  'أسمنت بورتلاندي عادي / مقاوم للكبريتات',
+  'رمل أحمر / بطحاء / صلوخ (بحص)',
+  'دفان نظيف / صبيز (تربة إحلال)',
+  'مبيد النمل الأبيض ونايلون عزل',
+  'أخشاب شدات (بليود / مرابيع / قمط)',
+  'بلوك بركاني معزول / بلوك أسمنتي (15-20 سم)',
+  'عزل مائي (لفائف بيتومين / دهان مطاطي)',
+  'عزل حراري (ألواح بولسترين / جفالي)',
+  'مواد لياسة (شبك حديد / زوايا / طرطشة)',
+  'مواد سباكة (مواسير حراري PPR / صرف UPVC)',
+  'مواد كهرباء (أسلاك / كابلات / علب / طبلونات)',
+  'جبس بورد وألواح أسمنتية واكسسواراتها',
+  'بورسلان / سيراميك / رخام / غراء وترويبة',
+  'دهانات داخلية وخارجية وبروفايل (جوتن / الجزيرة)',
+  'أبواب خشب / WPC / حديد وشبابيك ألمنيوم',
+  'أدوات صحية وخلاطات وسخانات',
+  'وحدات تكييف ودكتات وتأسيس نحاس',
+  'إيجار معدات (رافعة / بوكلين / رصاصة / مولد)'
+];
+
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
   const [accTab, setAccTab] = useState('invoices');
@@ -313,7 +336,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             </select>
             <select required value={newBill.supplier} onChange={(e) => { const vName = e.target.value; const found = vendors.find((v) => v.name === vName); setNewBill({ ...newBill, supplier: vName, supplierVat: found ? found.vat : newBill.supplierVat }); }} className="p-2 rounded-xl border font-bold bg-white"><option value="">-- اختر المورد --</option>{vendors.map((v) => <option key={v.id} value={v.name}>{v.name}</option>)}</select>
             <input type="text" placeholder="الرقم الضريبي للمورد" value={newBill.supplierVat} onChange={(e) => setNewBill({ ...newBill, supplierVat: e.target.value })} className="p-2 rounded-xl border font-bold" />
-            <input type="text" required placeholder="بيان المشتريات" value={newBill.desc} onChange={(e) => setNewBill({ ...newBill, desc: e.target.value })} className="p-2 rounded-xl border font-bold" />
+            <><input type="text" list="saudi-materials-list" required placeholder="اختر أو اكتب المادة..." value={newBill.desc} onChange={(e) => setNewBill({ ...newBill, desc: e.target.value })} className="p-2 rounded-xl border font-bold" /><datalist id="saudi-materials-list">{SAUDI_CONSTRUCTION_MATERIALS.map((m, idx) => <option key={idx} value={m} />)}</datalist></>
             <input type="number" required placeholder="المبلغ قبل الضريبة" value={newBill.netAmount || ''} onChange={(e) => setNewBill({ ...newBill, netAmount: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
             <label className="flex items-center justify-center gap-1.5 font-bold bg-white border rounded-xl px-2"><input type="checkbox" checked={newBill.includeVat} onChange={(e) => setNewBill({ ...newBill, includeVat: e.target.checked })} /> شاملة 15% VAT</label>
             <button type="submit" className="bg-blue-950 text-white rounded-xl font-black p-2">+ تسجيل فاتورة مورد</button>
@@ -357,12 +380,19 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <select value={newVendor.category} onChange={(e) => setNewVendor({ ...newVendor, category: e.target.value })} className="p-2 rounded-xl border font-bold bg-slate-50">
               <option value="حديد تسليح">حديد تسليح</option>
               <option value="خرسانة جاهزة">خرسانة جاهزة</option>
-              <option value="بلوك وأسمنت">بلوك وأسمنت</option>
-              <option value="مواد كهرباء">مواد كهرباء</option>
-              <option value="مواد سباكة">مواد سباكة</option>
-              <option value="بلاط ورخام وتشطيبات">بلاط ورخام وتشطيبات</option>
-              <option value="إيجار معدات">إيجار معدات</option>
-              <option value="مورد عام">مورد عام</option>
+              <option value="أسمنت ورمل ودفان">أسمنت ورمل ودفان</option>
+              <option value="بلوك معزول وأسمنتي">بلوك معزول وأسمنتي</option>
+              <option value="عزل مائي وحراري">عزل مائي وحراري</option>
+              <option value="أخشاب ومواد شدات">أخشاب ومواد شدات</option>
+              <option value="مواد لياسة وبناء">مواد لياسة وبناء</option>
+              <option value="مواد كهرباء وكابلات">مواد كهرباء وكابلات</option>
+              <option value="مواد سباكة ومواسير">مواد سباكة ومواسير</option>
+              <option value="جبس بورد وديكور">جبس بورد وديكور</option>
+              <option value="بلاط وبورسلان ورخام">بلاط وبورسلان ورخام</option>
+              <option value="دهانات وبروفايل">دهانات وبروفايل</option>
+              <option value="ألمنيوم وأبواب">ألمنيوم وأبواب</option>
+              <option value="تكييف وتبريد">تكييف وتبريد</option>
+              <option value="إيجار معدات وآليات">إيجار معدات وآليات</option>
             </select>
             <input type="text" placeholder="الرقم الضريبي للمورد (15 رقم)" value={newVendor.vat} onChange={(e) => setNewVendor({ ...newVendor, vat: e.target.value })} className="p-2 rounded-xl border font-bold" />
             <input type="text" placeholder="رقم جوال المندوب / المبيعات" value={newVendor.phone} onChange={(e) => setNewVendor({ ...newVendor, phone: e.target.value })} className="p-2 rounded-xl border font-bold" />
