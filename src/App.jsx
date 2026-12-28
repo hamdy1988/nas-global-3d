@@ -1171,7 +1171,9 @@ export default function App() {
         </section>
       </main>
 
-    { showSbcCert && (
+    {showHRPortal && <HRPortal onClose={() => setShowHRPortal(false)} companyName={officeName} />}
+
+      {showSbcCert && (
       <div className="fixed inset-0 z-[150] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border-2 border-blue-950 space-y-5">
           <div className="flex justify-between items-start border-b border-slate-200 pb-4">
