@@ -138,11 +138,31 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                     const list = rows.map((c, i) => ({ id: Date.now() + i, sku: pick(c, ['SKU', 'Code', 'الرمز']) || 'SKU-' + (100 + i), name: pick(c, ['Item Name', 'Name', 'اسم الصنف', 'العنصر']) || c[0], warehouse: 'المستودع الرئيسي', costPrice: parseFloat(pick(c, ['Purchase', 'Cost', 'الشراء']).replace(/,/g, '')) || 0, rate: parseFloat(pick(c, ['Rate', 'Price', 'Selling', 'البيع', 'السعر']).replace(/,/g, '')) || 0, openingQty: parseFloat(pick(c, ['Stock', 'Qty', 'الكمية']).replace(/,/g, '')) || 0, reorderLevel: 5 })).filter((x) => x.name);
                     setCatalogItems((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' صنف بنجاح!');
                   } else if (accTab === 'invoices') {
-                    const list = rows.map((c, i) => { const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0; const net = +(tot / 1.15).toFixed(2); return { id: pick(c, ['Invoice Number', 'Invoice#', 'رقم الفاتورة']) || 'INV-' + (1000 + i), date: (pick(c, ['Invoice Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: 'مستورد', client: pick(c, ['Customer Name', 'Customer', 'العميل']) || 'عميل مستورد', status: pick(c, ['Status', 'الحالة']).toLowerCase().includes('paid') ? 'مدفوعة' : 'غير مدفوعة', items: [{ desc: pick(c, ['Item Name', 'Description', 'البيان']) || 'مبيعات مستوردة', qty: 1, price: net }] }; });
-                    setInvoices((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات بنجاح!');
+                    const map = new Map();
+                    rows.forEach((c, i) => {
+                      const id = pick(c, ['Invoice Number', 'Invoice#', 'رقم الفاتورة']) || 'INV-' + (1000 + i);
+                      const tot = parseFloat(pick(c, ['Total', 'Item Total', 'SubTotal', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0;
+                      const net = +(tot / 1.15).toFixed(2);
+                      const proj = pick(c, ['Project Name', 'Project', 'المشروع', 'مركز التكلفة', 'Branch', 'الفرع']) || 'عام';
+                      const clName = pick(c, ['Customer Name', 'Display Name', 'اسم العميل', 'العميل']) || 'عميل';
+                      const itemDesc = pick(c, ['Item Name', 'Description', 'البيان', 'الوصف']) || 'بند مبيعات';
+                      if (map.has(id)) {
+                        map.get(id).items.push({ desc: itemDesc, qty: 1, price: net });
+                      } else {
+                        map.set(id, { id, date: (pick(c, ['Invoice Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: proj, client: clName, status: pick(c, ['Invoice Status', 'Status', 'الحالة']).toLowerCase().includes('paid') ? 'مدفوعة' : 'غير مدفوعة', items: [{ desc: itemDesc, qty: 1, price: net }] });
+                      }
+                    });
+                    const list = Array.from(map.values());
+                    setInvoices((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات مع أسماء المشاريع والعملاء!');
                   } else if (accTab === 'bills') {
-                    const list = rows.map((c, i) => { const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0; const net = +(tot / 1.15).toFixed(2); return { id: pick(c, ['Bill Number', 'Bill#', 'رقم الفاتورة']) || 'BILL-' + (1000 + i), date: (pick(c, ['Bill Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: 'مستورد', supplier: pick(c, ['Vendor Name', 'Vendor', 'المورد', 'البائع']) || 'مورد مستورد', desc: pick(c, ['Description', 'Notes', 'البيان']) || 'مشتريات مستوردة', netAmount: net, vatAmount: +(tot - net).toFixed(2) }; });
-                    setBills((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة شراء بنجاح!');
+                    const list = rows.map((c, i) => {
+                      const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0;
+                      const net = +(tot / 1.15).toFixed(2);
+                      const proj = pick(c, ['Project Name', 'Project', 'المشروع', 'مركز التكلفة', 'Branch', 'الفرع']) || 'عام';
+                      const supName = pick(c, ['Vendor Name', 'Display Name', 'اسم المورد', 'المورد', 'البائع']) || 'مورد';
+                      return { id: pick(c, ['Bill Number', 'Bill#', 'رقم الفاتورة']) || 'BILL-' + (1000 + i), date: (pick(c, ['Bill Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: proj, supplier: supName, desc: pick(c, ['Item Name', 'Description', 'Notes', 'البيان']) || 'مشتريات', netAmount: net, vatAmount: +(tot - net).toFixed(2) };
+                    });
+                    setBills((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة شراء مع أسماء المشاريع والموردين!');
                   } else if (accTab === 'estimates') {
                     const list = rows.map((c, i) => { const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي']).replace(/,/g, '')) || 0; return { id: pick(c, ['Estimate Number', 'رقم']) || 'EST-' + (1000 + i), date: (pick(c, ['Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), client: pick(c, ['Customer', 'العميل']) || 'عميل', items: [{ desc: pick(c, ['Description', 'البيان']) || 'عرض سعر مستورد', qty: 1, price: +(tot / 1.15).toFixed(2) }] }; });
                     setEstimates((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' تقدير بنجاح!');
