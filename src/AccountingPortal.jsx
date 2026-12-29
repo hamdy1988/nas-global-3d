@@ -1,3 +1,4 @@
+import ReportsCenter from './ReportsCenter';
 import ReceivablesModule from './ReceivablesModule';
 import ZohoImporter from './ZohoImporter';
 import OrgSettings from './OrgSettings';
@@ -178,15 +179,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyVat={companyVat} setCompanyVat={setCompanyVat} setCoa={setCoa} />}
           
           {accTab === 'coa' && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
-          {accTab === 'reports' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2 border-b pb-3">{[{ id: 'pnl', name: 'Profit & Loss' }, { id: 'bs', name: 'Balance Sheet' }, { id: 'proj', name: 'Project Profit' }, { id: 'vat', name: 'VAT 15%' }].map((r) => (<button key={r.id} onClick={() => setSelectedReportId(r.id)} className={`px-3.5 py-2 rounded-lg text-xs font-black ${selectedReportId === r.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{r.name}</button>))}</div>
-              {selectedReportId === 'pnl' && <div className="p-4 border rounded-2xl text-sm space-y-2"><div>Revenue: <b>{totalSalesNet.toLocaleString()} SAR</b></div><div>Bills: <b>-{totalBillsNet.toLocaleString()} SAR</b></div><div>Payroll & Subs: <b>-{(Number(payrollTotal) + Number(subsPaidTotal)).toLocaleString()} SAR</b></div><div className="text-emerald-700 font-black">Net Profit: {netCompanyProfit.toLocaleString()} SAR</div></div>}
-              {selectedReportId === 'bs' && <div className="p-4 border rounded-2xl text-sm space-y-2"><div>Receivables: <b>{totalUnpaidInvoices.toLocaleString()} SAR</b></div><div>Payables: <b>{totalUnpaidBills.toLocaleString()} SAR</b></div><div className="text-blue-900 font-black">Retained Earnings: {netCompanyProfit.toLocaleString()} SAR</div></div>}
-              {selectedReportId === 'proj' && <table className="w-full text-xs text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2">Project</th><th className="p-2">Revenue</th><th className="p-2">Cost</th><th className="p-2">Profit</th></tr></thead><tbody>{projects.map((p) => { const r = invoices.filter((i) => i.project === p.name).reduce((a, b) => a + calcInvTotals(b).net, 0); const c = bills.filter((b) => b.project === p.name).reduce((a, b) => a + Number(b.netAmount), 0); return (<tr key={p.id}><td className="p-2 font-bold">{p.name}</td><td className="p-2">{r.toLocaleString()}</td><td className="p-2">{c.toLocaleString()}</td><td className="p-2 font-black text-emerald-700">{(r - c).toLocaleString()}</td></tr>); })}</tbody></table>}
-              {selectedReportId === 'vat' && <div className="p-4 border rounded-2xl text-sm space-y-2"><div>Output VAT: <b>{totalSalesVat.toLocaleString()} SAR</b></div><div>Input VAT: <b>-{totalBillsVat.toLocaleString()} SAR</b></div><div className="text-amber-700 font-black">Net VAT: {netVatPayable.toLocaleString()} SAR</div></div>}
-            </div>
-          )}
+          {accTab === 'reports' && <ReportsCenter orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} coa={coa} getAccountStats={getAccountStats} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} projects={projects} payrollTotal={payrollTotal} subsPaidTotal={subsPaidTotal} calcInvTotals={calcInvTotals} />}
         </div>
       </div>
       {showNewModal && (
