@@ -538,7 +538,6 @@ export default function App() {
     const msg = `مرحباً مهندسي ${officeName} (${officeLicense})، أرغب بمناقشة تنفيذ مشروعي:\n- المدينة: ${city}\n- أبعاد الأرض: ${landWidth}×${landDepth}م (${landArea} م²)\n- مسطحات البناء: ${totalBuiltArea} م²\n- التكلفة التقديرية: ${subTotal.toLocaleString()} ر.س (شامل الضريبة: ${finalTotalWithVat.toLocaleString()} ر.س)`;
     window.open(`https://wa.me{encodeURIComponent(msg)}`, '_blank');
   };
-  if (isSaasOpen) return <SaasPortalGate onBackToMain={() => setIsSaasOpen(false)} />;
   return (
     <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-50 text-slate-800 font-sans">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm print:hidden">
