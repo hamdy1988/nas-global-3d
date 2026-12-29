@@ -1,5 +1,4 @@
 import SaasPortalGate from './SaasPortalGate';
-import SaasPortalGate from './SaasPortalGate';
 import HRPortal from './HRPortal';
 ﻿import React, { useState, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
