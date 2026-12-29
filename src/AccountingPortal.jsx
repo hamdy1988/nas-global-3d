@@ -111,7 +111,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   ];
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
-    <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col lg:flex-row lg:h-[calc(100vh-76px)] min-h-[650px]">
+    <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col lg:flex-row lg:h-[calc(100vh-96px)] min-h-[650px]">
       <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); sessionStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
       <div className="flex-1 flex flex-col bg-white min-w-0 lg:h-full lg:overflow-hidden">
         <header className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
@@ -258,7 +258,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 setInvoices((p) => [{ id: autoId, date: newInv.date, dueDate: newInv.dueDate, orderNo: newInv.orderNo, terms: newInv.terms, project: newInv.project, client: newInv.client, status: newInv.status, notes: newInv.notes, attachmentName: newInv.attachmentName, attachmentData: newInv.attachmentData, items: cleanItems }, ...p]);
                 setNewInv({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), invNo: '', orderNo: '', terms: 'المستحق عند الاستلام', project: '', client: '', status: 'مدفوعة', discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
                 setShowNewModal(false);
-              }} className="space-y-3 text-xs max-h-[75vh] overflow-y-auto px-1">
+              }} className="space-y-3 text-xs max-h-[75vh] overflow-hidden px-1">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   <div><label className="font-bold text-slate-600 block mb-1">اسم العميل *</label><input type="text" required placeholder="اسم العميل أو المالك" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
                   <div><label className="font-bold text-slate-600 block mb-1">رقم الفاتورة</label><input type="text" placeholder={`INV-${String(invoices.length + 1).padStart(6, '0')}`} value={newInv.invNo} onChange={(e) => setNewInv({ ...newInv, invNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" /></div>
@@ -317,7 +317,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 }, ...p]);
                 setNewBill({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), billNo: '', terms: 'المستحق عند الاستلام', project: '', supplier: '', discountPct: 0, attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
                 setShowNewModal(false);
-              }} className="space-y-3 text-xs max-h-[75vh] overflow-y-auto px-1">
+              }} className="space-y-3 text-xs max-h-[75vh] overflow-hidden px-1">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">اسم المورد *</label>
