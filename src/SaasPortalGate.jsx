@@ -1,3 +1,4 @@
+import { ALL_INDUSTRIES } from './OrgSettings';
 ﻿import React, { useState, useEffect } from 'react';
 import { Building2, LogOut, Shield, CheckCircle2 } from 'lucide-react';
 import AccountingPortal from './AccountingPortal';
@@ -23,6 +24,10 @@ export default function SaasPortalGate({ onBackToMain }) {
     if (mode === 'signup') {
       const created = { id: 't-' + Date.now(), company: form.company, email: form.email, industry: form.industry, vat: form.vat || '310000000000003', plan: 'pro', status: 'تجريبي (14 يوم)' };
       setTenants((p) => [created, ...p]);
+      const preset = ALL_INDUSTRIES[form.industry] || ALL_INDUSTRIES.trading;
+      localStorage.setItem('nas_company_vat', created.vat);
+      localStorage.setItem('nas_org_profile_v1', JSON.stringify({ name: created.company, industry: form.industry, costCenterLabel: preset.costCenterLabel, address: 'المملكة العربية السعودية', logo: '' }));
+      localStorage.setItem('nas_acc_coa_v1', JSON.stringify(preset.coa));
       setCurrentUser(created);
     } else {
       const found = tenants.find((t) => t.email.toLowerCase() === form.email.trim().toLowerCase());
@@ -71,7 +76,7 @@ export default function SaasPortalGate({ onBackToMain }) {
         {mode === 'signup' && (
           <>
             <input type="text" required placeholder="اسم الشركة أو المؤسسة *" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className="w-full p-2.5 rounded-xl border font-bold" />
-            <select value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} className="w-full p-2.5 rounded-xl border font-bold bg-white"><option value="trading">🛒 التجارة والتجزئة والمعارض</option><option value="services">🏢 الخدمات والاستشارات</option><option value="contracting">🏗️ المقاولات والإنشاءات</option></select>
+            <select value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} className="w-full p-2.5 rounded-xl border font-bold bg-white">{Object.entries(ALL_INDUSTRIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
             <input type="text" maxLength={15} placeholder="الرقم الضريبي (15 رقم)" value={form.vat} onChange={(e) => setForm({ ...form, vat: e.target.value })} className="w-full p-2.5 rounded-xl border font-mono" />
           </>
         )}
