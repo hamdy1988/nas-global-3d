@@ -1,3 +1,4 @@
+import ReceivablesModule from './ReceivablesModule';
 import ZohoImporter from './ZohoImporter';
 import OrgSettings from './OrgSettings';
 ﻿import React, { useState, useEffect } from 'react';
@@ -16,6 +17,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [vendors, setVendors] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_vendors_v1')) || []; } catch { return []; } });
   const [customers, setCustomers] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_customers_v1')) || []; } catch { return []; } });
   const [estimates, setEstimates] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_estimates_v1')) || []; } catch { return []; } });
+  const [receipts, setReceipts] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_receipts_v1')) || []; } catch { return []; } });
+  const [creditNotes, setCreditNotes] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_credits_v1')) || []; } catch { return []; } });
   const [catalogItems, setCatalogItems] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_items_v1')) || []; } catch { return []; } });
   const [newCust, setNewCust] = useState({ name: '', company: '', phone: '', email: '', vat: '' });
   const [newEst, setNewEst] = useState({ date: new Date().toISOString().slice(0, 10), client: '', project: '', desc: '', amount: 0 });
@@ -37,6 +40,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   useEffect(() => { localStorage.setItem('nas_acc_vendors_v1', JSON.stringify(vendors)); }, [vendors]);
   useEffect(() => { localStorage.setItem('nas_acc_customers_v1', JSON.stringify(customers)); }, [customers]);
   useEffect(() => { localStorage.setItem('nas_acc_estimates_v1', JSON.stringify(estimates)); }, [estimates]);
+  useEffect(() => { localStorage.setItem('nas_acc_receipts_v1', JSON.stringify(receipts)); }, [receipts]);
+  useEffect(() => { localStorage.setItem('nas_acc_credits_v1', JSON.stringify(creditNotes)); }, [creditNotes]);
   useEffect(() => { localStorage.setItem('nas_acc_items_v1', JSON.stringify(catalogItems)); }, [catalogItems]);
   useEffect(() => { localStorage.setItem('nas_vendor_payments_v1', JSON.stringify(vendorPayments)); }, [vendorPayments]);
   useEffect(() => { localStorage.setItem('nas_acc_coa_v1', JSON.stringify(coa)); }, [coa]);
@@ -85,6 +90,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     { id: 'items', label: `العناصر والأصناف (${catalogItems.length})`, icon: Briefcase },
     { id: 'customers', label: `المبيعات: العملاء (${customers.length})`, icon: Users },
     { id: 'estimates', label: `المبيعات: التقديرات (${estimates.length})`, icon: FileText },
+    { id: 'receipts', label: `المبيعات: القبض والمرتجعات (${receipts.length})`, icon: FileText },
     { id: 'invoices', label: `المبيعات (${invoices.length})`, icon: FileText },
     { id: 'bills', label: `المشتريات (${bills.length})`, icon: Briefcase },
     { id: 'vendors', label: `الموردون (${vendors.length})`, icon: Users },
@@ -125,6 +131,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               <tbody className="divide-y">{customers.filter((c) => c.name.includes(searchQuery)).map((c) => { const due = invoices.filter((i) => i.client === c.name && i.status !== 'مدفوعة').reduce((a, b) => a + calcInvTotals(b).total, 0); return (<tr key={c.id} className="hover:bg-blue-50/40"><td className="p-3 font-bold text-blue-700">{c.name}</td><td className="p-3">{c.company || '-'}</td><td className="p-3 font-mono">{c.phone || '-'}</td><td className="p-3 font-mono">{c.vat || '-'}</td><td className="p-3 text-center font-black">{due.toLocaleString()} SAR</td></tr>); })}</tbody>
             </table>
           )}
+          {accTab === 'receipts' && <ReceivablesModule orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} invoices={invoices} customers={customers} projects={projects} receipts={receipts} setReceipts={setReceipts} creditNotes={creditNotes} setCreditNotes={setCreditNotes} />}
           {accTab === 'estimates' && (
             <table className="w-full text-xs text-right border-collapse">
               <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">التاريخ</th><th className="p-3">رقم التقدير</th><th className="p-3">العميل</th><th className="p-3">البيان</th><th className="p-3 text-center">المبلغ</th><th className="p-3 text-center">تحويل لفاتورة</th></tr></thead>
