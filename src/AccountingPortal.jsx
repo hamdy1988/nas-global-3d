@@ -115,7 +115,46 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
       <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); sessionStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
       <div className="flex-1 flex flex-col bg-white min-w-0">
         <header className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2>{accTab === 'vendors' && (<label className="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-black cursor-pointer">📥 استيراد من ملف CSV (CSV)<input type="file" accept=".csv,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { const lines = String(ev.target.result).split(/\r?\n/).map((l) => l.trim()).filter(Boolean); if (lines.length < 2) return; const h = lines[0].split(/[;,\t]/).map((x) => x.replace(/^"|"$/g, '').trim()); const nI = h.findIndex((x) => x.includes('اسم المورد') || x.includes('اسم البائع') || x.includes('Display Name') || x.includes('Vendor Name')); const vI = h.findIndex((x) => x.includes('الضريبي') || x.includes('VAT') || x.includes('Tax')); const pI = h.findIndex((x) => x.includes('الجوال') || x.includes('الهاتف') || x.includes('Phone') || x.includes('Mobile')); const parsed = lines.slice(1).map((line, i) => { const c = line.split(/[;,\t]/).map((x) => x.replace(/^"|"$/g, '').trim()); const nm = nI !== -1 ? c[nI] : c[0]; return nm ? { id: Date.now() + i, name: nm, vat: vI !== -1 ? (c[vI] || '') : '', phone: pI !== -1 ? (c[pI] || '') : '' } : null; }).filter(Boolean); if (parsed.length) { setVendors((prev) => [...parsed, ...prev]); alert('✓ تم استيراد ' + parsed.length + ' مورد من النظام المحاسبي بنجاح!'); } }; r.readAsText(f, 'UTF-8'); e.target.value = ''; }} className="hidden" /></label>)} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-44" />}</div>
+          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2>{['vendors', 'customers', 'invoices', 'bills', 'items', 'estimates', 'receipts'].includes(accTab) && (
+            <label className="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-black cursor-pointer shadow-xs">
+              📥 استيراد من ملف CSV (CSV)
+              <input type="file" accept=".csv,.txt" onChange={(e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                const r = new FileReader();
+                r.onload = (ev) => {
+                  const lines = String(ev.target.result).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                  if (lines.length < 2) return alert('الملف فارغ');
+                  const splitL = (row) => { const res = []; let cur = ''; let q = false; for (let i = 0; i < row.length; i++) { const c = row[i]; if (c === '"') q = !q; else if ((c === ',' || c === ';' || c === '\t') && !q) { res.push(cur.trim()); cur = ''; } else cur += c; } res.push(cur.trim()); return res; };
+                  const h = splitL(lines[0]);
+                  const pick = (cols, keys) => { const idx = h.findIndex((x) => keys.some((k) => x.toLowerCase().includes(k.toLowerCase()))); return idx !== -1 ? (cols[idx] || '') : ''; };
+                  const rows = lines.slice(1).map(splitL);
+                  if (accTab === 'vendors') {
+                    const list = rows.map((c, i) => ({ id: Date.now() + i, name: pick(c, ['Display Name', 'Vendor Name', 'اسم المورد', 'البائع']) || c[0], vat: pick(c, ['Tax', 'VAT', 'الضريبي']), phone: pick(c, ['Phone', 'Mobile', 'الجوال']) })).filter((x) => x.name);
+                    setVendors((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' مورد بنجاح!');
+                  } else if (accTab === 'customers') {
+                    const list = rows.map((c, i) => ({ id: Date.now() + i, name: pick(c, ['Display Name', 'Customer Name', 'اسم العميل', 'الاسم']) || c[0], company: pick(c, ['Company', 'الشركة']), vat: pick(c, ['Tax', 'VAT', 'الضريبي']), phone: pick(c, ['Phone', 'Mobile', 'الجوال']) })).filter((x) => x.name);
+                    setCustomers((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' عميل بنجاح!');
+                  } else if (accTab === 'items') {
+                    const list = rows.map((c, i) => ({ id: Date.now() + i, sku: pick(c, ['SKU', 'Code', 'الرمز']) || 'SKU-' + (100 + i), name: pick(c, ['Item Name', 'Name', 'اسم الصنف', 'العنصر']) || c[0], warehouse: 'المستودع الرئيسي', costPrice: parseFloat(pick(c, ['Purchase', 'Cost', 'الشراء']).replace(/,/g, '')) || 0, rate: parseFloat(pick(c, ['Rate', 'Price', 'Selling', 'البيع', 'السعر']).replace(/,/g, '')) || 0, openingQty: parseFloat(pick(c, ['Stock', 'Qty', 'الكمية']).replace(/,/g, '')) || 0, reorderLevel: 5 })).filter((x) => x.name);
+                    setCatalogItems((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' صنف بنجاح!');
+                  } else if (accTab === 'invoices') {
+                    const list = rows.map((c, i) => { const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0; const net = +(tot / 1.15).toFixed(2); return { id: pick(c, ['Invoice Number', 'Invoice#', 'رقم الفاتورة']) || 'INV-' + (1000 + i), date: (pick(c, ['Invoice Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: 'مستورد', client: pick(c, ['Customer Name', 'Customer', 'العميل']) || 'عميل مستورد', status: pick(c, ['Status', 'الحالة']).toLowerCase().includes('paid') ? 'مدفوعة' : 'غير مدفوعة', items: [{ desc: pick(c, ['Item Name', 'Description', 'البيان']) || 'مبيعات مستوردة', qty: 1, price: net }] }; });
+                    setInvoices((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات بنجاح!');
+                  } else if (accTab === 'bills') {
+                    const list = rows.map((c, i) => { const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0; const net = +(tot / 1.15).toFixed(2); return { id: pick(c, ['Bill Number', 'Bill#', 'رقم الفاتورة']) || 'BILL-' + (1000 + i), date: (pick(c, ['Bill Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: 'مستورد', supplier: pick(c, ['Vendor Name', 'Vendor', 'المورد', 'البائع']) || 'مورد مستورد', desc: pick(c, ['Description', 'Notes', 'البيان']) || 'مشتريات مستوردة', netAmount: net, vatAmount: +(tot - net).toFixed(2) }; });
+                    setBills((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة شراء بنجاح!');
+                  } else if (accTab === 'estimates') {
+                    const list = rows.map((c, i) => { const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي']).replace(/,/g, '')) || 0; return { id: pick(c, ['Estimate Number', 'رقم']) || 'EST-' + (1000 + i), date: (pick(c, ['Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), client: pick(c, ['Customer', 'العميل']) || 'عميل', items: [{ desc: pick(c, ['Description', 'البيان']) || 'عرض سعر مستورد', qty: 1, price: +(tot / 1.15).toFixed(2) }] }; });
+                    setEstimates((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' تقدير بنجاح!');
+                  } else if (accTab === 'receipts') {
+                    const list = rows.map((c, i) => ({ id: pick(c, ['Payment Number', 'المرجع']) || 'REC-' + (1000 + i), date: (pick(c, ['Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), client: pick(c, ['Customer', 'العميل']) || 'عميل', method: pick(c, ['Mode', 'الطريقة']) || 'تحويل بنكي', amount: parseFloat(pick(c, ['Amount', 'المبلغ']).replace(/,/g, '')) || 0 }));
+                    setReceipts((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' دفعة مستلمة بنجاح!');
+                  }
+                };
+                r.readAsText(f, 'UTF-8'); e.target.value = '';
+              }} className="hidden" />
+            </label>
+          )} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-44" />}</div>
           <div className="flex items-center gap-2 relative">
             {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => setShowNewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
