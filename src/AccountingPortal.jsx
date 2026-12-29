@@ -115,7 +115,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
       <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); sessionStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
       <div className="flex-1 flex flex-col bg-white min-w-0">
         <header className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2>{['vendors', 'customers', 'invoices', 'bills', 'items', 'estimates', 'receipts'].includes(accTab) && (
+          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2>{['vendors', 'customers', 'invoices', 'bills', 'items', 'estimates', 'receipts', 'sector_ops'].includes(accTab) && (
             <label className="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-black cursor-pointer shadow-xs">
               📥 استيراد من ملف CSV (CSV)
               <input type="file" accept=".csv,.txt" onChange={(e) => {
