@@ -1,6 +1,6 @@
 ﻿import React, { useState } from 'react';
 
-export default function SectorOperations({ industry = 'trading', catalogItems = [], setCatalogItems = () => {}, setInvoices = () => {}, setBills = () => {} }) {
+export default function SectorOperations({ industry = 'trading', catalogItems = [], invoices = [], bills = [], setCatalogItems = () => {}, setInvoices = () => {}, setBills = () => {} }) {
   const [sub, setSub] = useState('tab1');
   const [cart, setCart] = useState([]);
   const [orderType, setOrderType] = useState('محلي (صالة)');
@@ -14,6 +14,7 @@ export default function SectorOperations({ industry = 'trading', catalogItems = 
   const [truckForm, setTruckForm] = useState({ plate: '', driver: '', expiry: '' });
   const [tripForm, setTripForm] = useState({ truck: '', route: '', client: '', revenue: 0, fuel: 0 });
   const [contracts, setContracts] = useState([]);
+  const [selectedProj, setSelectedProj] = useState(null);
   const [ctForm, setCtForm] = useState({ client: '', service: '', cycle: 'شهري', amount: 0, hours: 10 });
 
   const items = Array.isArray(catalogItems) ? catalogItems : [];
@@ -75,6 +76,25 @@ export default function SectorOperations({ industry = 'trading', catalogItems = 
           <button type="submit" className="bg-blue-600 text-white rounded-lg font-black p-2">+ حجز وفاتورة</button>
         </form>
         <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2">الملف</th><th className="p-2">المريض</th><th className="p-2">العيادة والموعد</th><th className="p-2">التأمين</th><th className="p-2">حصة المريض</th><th className="p-2">مطالبة التأمين</th></tr></thead><tbody className="divide-y">{patients.map((pt) => (<tr key={pt.id}><td className="p-2 font-mono">{pt.fileNo}</td><td className="p-2 font-bold">{pt.name}</td><td className="p-2">{pt.doctor} ({pt.apptDate})</td><td className="p-2">{pt.insurance} ({pt.coverage}%)</td><td className="p-2 font-black text-emerald-700">{pt.patientShare} ر.س</td><td className="p-2 font-black text-blue-700">{pt.insShare} ر.س</td></tr>))}</tbody></table>
+            {selectedProj && (() => {
+        const pInvs = (invoices || []).filter((x) => (x.project || '').includes(selectedProj.name) || selectedProj.name.includes(x.project || '___'));
+        const pBills = (bills || []).filter((x) => (x.project || '').includes(selectedProj.name) || selectedProj.name.includes(x.project || '___'));
+        const rev = pInvs.reduce((s, i) => s + (i.items || []).reduce((a, b) => a + Number(b.qty) * Number(b.price), 0), 0);
+        const cost = pBills.reduce((s, b) => s + Number(b.netAmount || 0), 0);
+        return (
+          <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3 mt-3">
+            <div className="flex justify-between items-center border-b border-blue-200 pb-2">
+              <div className="font-black text-sm text-blue-950">📊 المركز المالي للمشروع: {selectedProj.name}</div>
+              <button type="button" onClick={() => setSelectedProj(null)} className="text-xs font-black text-rose-600">✕ إغلاق</button>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="bg-white p-2.5 rounded-xl border"><span className="text-[10px] text-slate-500 block">إيرادات المشروع ({pInvs.length} فاتورة)</span><b className="text-emerald-700 text-sm">{rev.toLocaleString()} ر.س</b></div>
+              <div className="bg-white p-2.5 rounded-xl border"><span className="text-[10px] text-slate-500 block">تكاليف ومشتريات ({pBills.length} فاتورة)</span><b className="text-rose-700 text-sm">{cost.toLocaleString()} ر.س</b></div>
+              <div className="bg-white p-2.5 rounded-xl border"><span className="text-[10px] text-slate-500 block">صافي ربح المشروع</span><b className="text-blue-900 text-sm">{(rev - cost).toLocaleString()} ر.س</b></div>
+            </div>
+          </div>
+        );
+      })()}
       </div>
     );
   }
@@ -132,7 +152,7 @@ export default function SectorOperations({ industry = 'trading', catalogItems = 
             <div className="flex justify-between items-center"><div className="font-black text-sm text-slate-900">المشاريع ومراكز التكلفة ({imp.length})</div><label className="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer">📥 رفع ملف المشاريع (CSV)<input type="file" accept=".csv,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { const lines = String(ev.target.result).split(/\r?\n/).map((l) => l.trim()).filter(Boolean); if (lines.length < 2) return; const h = lines[0].split(/[;,\t]/).map((x) => x.replace(/^"|"$/g, '').trim()); const nI = h.findIndex((x) => /project|name|مشروع|اسم/i.test(x)); const cI = h.findIndex((x) => /customer|client|عميل/i.test(x)); const bI = h.findIndex((x) => /budget|cost|amount|قيمة|ميزانية/i.test(x)); const list = lines.slice(1).map((ln, i) => { const cols = ln.split(/[;,\t]/).map((x) => x.replace(/^"|"$/g, '').trim()); return { id: Date.now() + i, name: (nI !== -1 ? cols[nI] : cols[0]) || '', client: cI !== -1 ? (cols[cI] || '-') : '-', budget: bI !== -1 ? (parseFloat((cols[bI] || '0').replace(/,/g, '')) || 0) : 0, status: 'نشط' }; }).filter((x) => x.name); const prev = JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]'); localStorage.setItem('nas_imported_projects_v1', JSON.stringify([...list, ...prev])); alert('✓ تم استيراد ' + list.length + ' مشروع بنجاح!'); setContracts((c) => [...c]); }; r.readAsText(f, 'UTF-8'); e.target.value = ''; }} className="hidden" /></label></div>
             <table className="w-full text-right border-collapse">
               <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-2.5">اسم المشروع</th><th className="p-2.5">العميل</th><th className="p-2.5 text-center">الميزانية / القيمة</th><th className="p-2.5 text-center">الحالة</th></tr></thead>
-              <tbody className="divide-y">{imp.map((pr, idx) => (<tr key={pr.id || idx} className="hover:bg-blue-50/40"><td className="p-2.5 font-bold text-slate-900">{pr.name}</td><td className="p-2.5 text-slate-600">{pr.client || '-'}</td><td className="p-2.5 text-center font-black text-blue-800">{Number(pr.budget || 0).toLocaleString()} ر.س</td><td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-bold">{pr.status || 'نشط'}</span></td></tr>))}</tbody>
+              <tbody className="divide-y">{imp.map((pr, idx) => (<tr key={pr.id || idx} className="hover:bg-blue-50/40"><td className="p-2.5 font-bold text-blue-700 underline cursor-pointer" onClick={() => setSelectedProj(pr)}>{pr.name}</td><td className="p-2.5 text-slate-600">{pr.client || '-'}</td><td className="p-2.5 text-center font-black text-blue-800">{Number(pr.budget || 0).toLocaleString()} ر.س</td><td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-bold">{pr.status || 'نشط'}</span></td></tr>))}</tbody>
             </table>
           </div>
         );
