@@ -1,6 +1,6 @@
 ﻿import React, { useState } from 'react';
 
-export default function SectorOperations({ industry, orgName, companyVat, catalogItems, setCatalogItems, setInvoices, setBills }) {
+export default function SectorOperations({ industry = "trading", orgName = "", companyVat = "", catalogItems = [], setCatalogItems = () => {}, setInvoices = () => {}, setBills = () => {} }) {
   const [cart, setCart] = useState([]);
   const [orderType, setOrderType] = useState('محلي (صالة)');
   const [posSearch, setPosSearch] = useState('');
@@ -37,7 +37,7 @@ export default function SectorOperations({ industry, orgName, companyVat, catalo
           </div>
           <input type="text" placeholder="ابحث بالاسم أو امسح الباركود SKU..." value={posSearch} onChange={(e) => setPosSearch(e.target.value)} className="w-full p-2.5 rounded-xl border bg-white font-bold" />
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-            {catalogItems.filter((i) => i.name.includes(posSearch) || (i.sku || '').includes(posSearch)).map((it) => (
+            {(catalogItems || []).filter((i) => i.name.includes(posSearch) || (i.sku || '').includes(posSearch)).map((it) => (
               <button key={it.id} type="button" onClick={() => addToCart(it)} className="p-3 bg-white hover:bg-blue-50 border rounded-2xl text-right space-y-1 shadow-sm">
                 <div className="font-black text-slate-900">{it.name}</div>
                 <div className="text-blue-700 font-black">{Number(it.rate).toLocaleString()} ر.س</div>
@@ -78,9 +78,9 @@ export default function SectorOperations({ industry, orgName, companyVat, catalo
       <div className="space-y-4 text-xs">
         <h3 className="font-black text-sm">🏭 أوامر التصنيع والإنتاج (تحويل الخامات إلى منتج تام)</h3>
         <form onSubmit={(e) => { e.preventDefault(); setCatalogItems((items) => items.map((it) => it.name === mfgForm.rawItem ? { ...it, openingQty: Number(it.openingQty || 0) - Number(mfgForm.rawQty) } : it.name === mfgForm.prodItem ? { ...it, openingQty: Number(it.openingQty || 0) + Number(mfgForm.prodQty) } : it)); alert('✓ تم تنفيذ أمر التصنيع وتحديث أرصدة الخامات والمنتج التام!'); }} className="grid grid-cols-1 md:grid-cols-5 gap-2 bg-amber-50 p-3 rounded-2xl border">
-          <select required value={mfgForm.rawItem} onChange={(e) => setMfgForm({ ...mfgForm, rawItem: e.target.value })} className="p-2 rounded-lg border bg-white font-bold"><option value="">-- المادة الخام المستهلكة --</option>{catalogItems.map((i) => <option key={i.id} value={i.name}>{i.name}</option>)}</select>
+          <select required value={mfgForm.rawItem} onChange={(e) => setMfgForm({ ...mfgForm, rawItem: e.target.value })} className="p-2 rounded-lg border bg-white font-bold"><option value="">-- المادة الخام المستهلكة --</option>{(catalogItems || []).map((i) => <option key={i.id} value={i.name}>{i.name}</option>)}</select>
           <input type="number" step="0.01" placeholder="كمية الخام" value={mfgForm.rawQty} onChange={(e) => setMfgForm({ ...mfgForm, rawQty: Number(e.target.value) })} className="p-2 rounded-lg border bg-white text-center font-bold" />
-          <select required value={mfgForm.prodItem} onChange={(e) => setMfgForm({ ...mfgForm, prodItem: e.target.value })} className="p-2 rounded-lg border bg-white font-bold"><option value="">-- المنتج التام المصنع --</option>{catalogItems.map((i) => <option key={i.id} value={i.name}>{i.name}</option>)}</select>
+          <select required value={mfgForm.prodItem} onChange={(e) => setMfgForm({ ...mfgForm, prodItem: e.target.value })} className="p-2 rounded-lg border bg-white font-bold"><option value="">-- المنتج التام المصنع --</option>{(catalogItems || []).map((i) => <option key={i.id} value={i.name}>{i.name}</option>)}</select>
           <input type="number" step="0.01" placeholder="الكمية المنتجة" value={mfgForm.prodQty} onChange={(e) => setMfgForm({ ...mfgForm, prodQty: Number(e.target.value) })} className="p-2 rounded-lg border bg-white text-center font-bold" />
           <button type="submit" className="bg-slate-900 text-amber-400 rounded-lg font-black p-2">⚙️ تنفيذ أمر التصنيع</button>
         </form>
