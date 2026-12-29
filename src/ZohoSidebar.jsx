@@ -62,7 +62,7 @@ export default function ZohoSidebar({ orgProfile, companyVat, accTab, setAccTab,
   ];
 
   return (
-    <aside className="w-full lg:w-64 bg-[#f7f8fa] border-l border-slate-200 text-slate-700 flex flex-col justify-between p-2.5 shrink-0 select-none h-[calc(100vh-88px)] overflow-y-auto">
+    <aside className="w-full lg:w-64 bg-[#f7f8fa] border-l border-slate-200 text-slate-700 flex flex-col justify-between p-2.5 shrink-0 select-none ">
       <div className="space-y-1">
         <div className="flex items-center justify-between px-2.5 py-2 border-b border-slate-200 mb-1.5">
           <span className="font-black text-slate-900 text-xs truncate">{orgProfile?.name || 'المنظومة السحابية'}</span>
