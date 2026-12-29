@@ -1,3 +1,4 @@
+import ZohoImporter from './ZohoImporter';
 import OrgSettings from './OrgSettings';
 ﻿import React, { useState, useEffect } from 'react';
 import { Plus, MoreVertical, Search, Printer, Trash2, FileText, Users, Briefcase, BarChart3, BookOpen, Home, X } from 'lucide-react';
@@ -88,7 +89,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     { id: 'bills', label: `المشتريات (${bills.length})`, icon: Briefcase },
     { id: 'vendors', label: `الموردون (${vendors.length})`, icon: Users },
     { id: 'coa', label: `مخطط الحسابات (${coa.length})`, icon: BookOpen },
-    { id: 'reports', label: 'التقارير', icon: BarChart3 }
+    { id: 'reports', label: 'التقارير', icon: BarChart3 },
+    { id: 'settings', label: 'إعدادات المنشأة', icon: Home }
   ];
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
@@ -110,6 +112,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           </div>
         </header>
         <div className="p-5 flex-1 overflow-x-auto space-y-5">
+          {accTab === 'home' && (<div className="space-y-4"><ZohoImporter importCOACSV={importCOACSV} /></div>)}
           {accTab === 'home' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="border rounded-2xl p-4 space-y-2"><div className="flex justify-between font-black text-sm"><span>إجمالي المستحقات (العملاء)</span><button onClick={() => { setAccTab('invoices'); setShowNewModal(true); }} className="text-xs text-blue-600">+ جديد</button></div><div className="text-2xl font-black text-blue-700">{totalUnpaidInvoices.toLocaleString()} SAR</div></div>
@@ -165,6 +168,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               </table>
             </div>
           )}
+          {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyVat={companyVat} setCompanyVat={setCompanyVat} setCoa={setCoa} />}
           {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyVat={companyVat} setCompanyVat={setCompanyVat} setCoa={setCoa} />}
           {accTab === 'coa' && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
           {accTab === 'reports' && (
