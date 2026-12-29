@@ -1,3 +1,4 @@
+import { buildAutoJournals } from './autoJournal';
 import ProDashboard from './ProDashboard';
 import SectorOperations from './SectorOperations';
 import UsersAndRoles from './UsersAndRoles';
@@ -63,13 +64,14 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const netCompanyProfit = +(totalSalesNet - totalBillsNet - Number(payrollTotal) - Number(subsPaidTotal)).toFixed(2);
   const getVendorTotalBilled = (vName) => bills.filter((b) => b.supplier === vName).reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
   const getVendorTotalPaid = (vName) => vendorPayments.filter((p) => p.vendor === vName).reduce((a, p) => a + Number(p.amount), 0);
+  const allJournals = [...buildAutoJournals({ invoices, bills, receipts, vendorPayments, creditNotes, calcInvTotals }), ...journals];
   const getAccountStats = (code) => {
     const base = coa.find((c) => c.code === code) || { balance: 0, type: 'الأصول' };
     let debit = 0, credit = 0;
     const matchCC = (cc) => coaCostFilter === 'All' || coaCostFilter === 'الكل' || (cc || 'الإدارة العامة') === coaCostFilter;
     if (code === '4101') invoices.filter((i) => matchCC(i.project)).forEach((i) => { credit += calcInvTotals(i).net; });
     if (code === '5101') bills.filter((b) => matchCC(b.project)).forEach((b) => { debit += Number(b.netAmount); });
-    journals.filter((j) => matchCC(j.costCenter)).forEach((j) => { if (j.debitCode === code) debit += Number(j.amount); if (j.creditCode === code) credit += Number(j.amount); });
+    allJournals.filter((j) => matchCC(j.costCenter)).forEach((j) => { if (j.debitCode === code) debit += Number(j.amount); if (j.creditCode === code) credit += Number(j.amount); });
     const isDebit = base.type === 'الأصول' || base.type === 'المصروفات';
     return { debit: +debit.toFixed(2), credit: +credit.toFixed(2), closing: +((coaCostFilter === 'All' || coaCostFilter === 'الكل' ? Number(base.balance) : 0) + (isDebit ? debit - credit : credit - debit)).toFixed(2) };
   };
