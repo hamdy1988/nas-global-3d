@@ -537,6 +537,7 @@ export default function App() {
     const msg = `مرحباً مهندسي ${officeName} (${officeLicense})، أرغب بمناقشة تنفيذ مشروعي:\n- المدينة: ${city}\n- أبعاد الأرض: ${landWidth}×${landDepth}م (${landArea} م²)\n- مسطحات البناء: ${totalBuiltArea} م²\n- التكلفة التقديرية: ${subTotal.toLocaleString()} ر.س (شامل الضريبة: ${finalTotalWithVat.toLocaleString()} ر.س)`;
     window.open(`https://wa.me{encodeURIComponent(msg)}`, '_blank');
   };
+  if (isSaasOpen) return <SaasPortalGate onBackToMain={() => setIsSaasOpen(false)} />;
   return (
     <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-50 text-slate-800 font-sans">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm print:hidden">
@@ -555,6 +556,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <button onClick={copyClientShareLink} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow transition">{copiedLink ? '✓ تم نسخ الرابط' : '🔗 رابط عرض للعميل'}
 </button>
+            <button type="button" onClick={() => setIsSaasOpen(!isSaasOpen)} className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-black shadow transition">☁️ منصة الشركات (ERP)</button>
             <button onClick={() => setShowHRPortal(true)} className="bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400/40 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow transition">🔐 بوابة الإدارة والموظفين</button>
             <button onClick={() => setShowSbcCert(true)} className="bg-blue-950 hover:bg-blue-900 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition">
               <Award className="w-4 h-4 text-amber-400" /> شهادة الكود السعودي SBC
