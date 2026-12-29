@@ -1,3 +1,4 @@
+import UsersAndRoles from './UsersAndRoles';
 import ReportsCenter from './ReportsCenter';
 import ReceivablesModule from './ReceivablesModule';
 import ZohoImporter from './ZohoImporter';
@@ -97,6 +98,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     { id: 'vendors', label: `الموردون (${vendors.length})`, icon: Users },
     { id: 'coa', label: `مخطط الحسابات (${coa.length})`, icon: BookOpen },
     { id: 'reports', label: 'التقارير', icon: BarChart3 },
+    { id: 'users', label: 'المستخدمون والباقات', icon: Users },
     { id: 'settings', label: 'إعدادات المنشأة', icon: Home }
   ];
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
@@ -176,6 +178,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               </table>
             </div>
           )}
+          {accTab === 'users' && <UsersAndRoles orgProfile={orgProfile} setOrgProfile={setOrgProfile} />}
           {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyVat={companyVat} setCompanyVat={setCompanyVat} setCoa={setCoa} />}
           
           {accTab === 'coa' && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
