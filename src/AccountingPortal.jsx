@@ -1,9 +1,10 @@
+import SectorOperations from './SectorOperations';
 import UsersAndRoles from './UsersAndRoles';
 import ReportsCenter from './ReportsCenter';
 import ReceivablesModule from './ReceivablesModule';
 import ZohoImporter from './ZohoImporter';
 import OrgSettings from './OrgSettings';
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, MoreVertical, Search, Printer, Trash2, FileText, Users, Briefcase, BarChart3, BookOpen, Home, X } from 'lucide-react';
 import CoaLedger from './CoaLedger';
 
