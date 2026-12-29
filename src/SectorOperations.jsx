@@ -122,6 +122,21 @@ export default function SectorOperations({ industry = 'trading', catalogItems = 
           <div className="space-y-2">{contracts.map((ct) => (<div key={ct.id} className="p-3 border rounded-2xl flex justify-between items-center bg-white"><div><b>{ct.client}</b> — {ct.service} ({ct.cycle}: {Number(ct.amount).toLocaleString()} ر.س)</div><button type="button" onClick={() => { setInvoices((p) => [{ id: `REC-${Date.now().toString().slice(-4)}`, date: new Date().toISOString().slice(0, 10), project: ct.service, client: ct.client, status: 'غير مدفوعة', items: [{ desc: `${ct.service} (${ct.cycle})`, qty: 1, price: Number(ct.amount) }] }, ...p]); alert('✓ تم إصدار فاتورة الدورة!'); }} className="bg-emerald-600 text-white px-3 py-1.5 rounded-xl font-black">إصدار فاتورة الآن</button></div>))}</div>
         </div>
       )}
+
+      {(() => {
+        let imp = [];
+        try { imp = JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]'); } catch {}
+        if (!imp.length) return null;
+        return (
+          <div className="bg-white border rounded-2xl p-4 space-y-2 mt-4">
+            <div className="font-black text-sm text-slate-900">المشاريع ومراكز التكلفة المستوردة ({imp.length})</div>
+            <table className="w-full text-right border-collapse">
+              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-2.5">اسم المشروع</th><th className="p-2.5">العميل</th><th className="p-2.5 text-center">الميزانية / القيمة</th><th className="p-2.5 text-center">الحالة</th></tr></thead>
+              <tbody className="divide-y">{imp.map((pr, idx) => (<tr key={pr.id || idx} className="hover:bg-blue-50/40"><td className="p-2.5 font-bold text-slate-900">{pr.name}</td><td className="p-2.5 text-slate-600">{pr.client || '-'}</td><td className="p-2.5 text-center font-black text-blue-800">{Number(pr.budget || 0).toLocaleString()} ر.س</td><td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-bold">{pr.status || 'نشط'}</span></td></tr>))}</tbody>
+            </table>
+          </div>
+        );
+      })()}
     </div>
   );
 }
