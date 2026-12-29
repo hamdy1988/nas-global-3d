@@ -1,3 +1,4 @@
+import ProDashboard from './ProDashboard';
 import SectorOperations from './SectorOperations';
 import UsersAndRoles from './UsersAndRoles';
 import ReportsCenter from './ReportsCenter';
@@ -89,8 +90,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const exportCOAExcel = () => { const rows = coa.map((c) => `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.type}</td><td>${getAccountStats(c.code).closing}</td></tr>`).join(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html dir="rtl"><meta charset="utf-8"/><body><table border="1">${rows}</table></body></html>`], { type: 'application/vnd.ms-excel' })); a.download = 'Zoho_Export.xls'; a.click(); };
   const printTaxInvoice = (inv) => { const { vat, total } = calcInvTotals(inv); const enc = new TextEncoder(); const fields = [[1, companyName], [2, companyVat], [3, `${inv.date}T12:00:00Z`], [4, total.toFixed(2)], [5, vat.toFixed(2)]]; const chunks = []; for (const [t, v] of fields) { const b = enc.encode(String(v)); chunks.push(t, b.length, ...b); } let bin = ''; for (const x of chunks) bin += String.fromCharCode(x); const qr = `https://qrserver.com{encodeURIComponent(btoa(bin))}`; const w = window.open('', '_blank'); w.document.write(`<html dir="rtl"><body style="font-family:Tahoma;padding:15mm"><h2>${companyName} (${companyVat})</h2><img src="${qr}"/><p>${inv.id} - ${inv.client} - ${total} SAR</p><script>window.onload=function(){window.print();}</script></body></html>`); w.document.close(); };
   const NAV = [
-    { id: 'sector_ops', label: '🖥️ شاشة التشغيل التخصصية', icon: Briefcase },
-    { id: 'home', label: 'الرئيسية (Home)', icon: Home },
+    { id: 'sector_ops', label: 'وحدة التشغيل التخصصية', icon: Briefcase },
+    { id: 'home', label: 'لوحة المعلومات (Dashboard)', icon: Home },
     { id: 'items', label: `العناصر والأصناف (${catalogItems.length})`, icon: Briefcase },
     { id: 'customers', label: `المبيعات: العملاء (${customers.length})`, icon: Users },
     { id: 'estimates', label: `المبيعات: التقديرات (${estimates.length})`, icon: FileText },
@@ -123,13 +124,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           </div>
         </header>
         <div className="p-5 flex-1 overflow-x-auto space-y-5">
-          {accTab === 'home' && (<div className="space-y-4"><ZohoImporter importCOACSV={importCOACSV} /></div>)}
-          {accTab === 'home' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="border rounded-2xl p-4 space-y-2"><div className="flex justify-between font-black text-sm"><span>إجمالي المستحقات (العملاء)</span><button onClick={() => { setAccTab('invoices'); setShowNewModal(true); }} className="text-xs text-blue-600">+ جديد</button></div><div className="text-2xl font-black text-blue-700">{totalUnpaidInvoices.toLocaleString()} SAR</div></div>
-              <div className="border rounded-2xl p-4 space-y-2"><div className="flex justify-between font-black text-sm"><span>إجمالي الذمم الدائنة (الموردون)</span><button onClick={() => { setAccTab('bills'); setShowNewModal(true); }} className="text-xs text-blue-600">+ جديد</button></div><div className="text-2xl font-black text-amber-600">{totalUnpaidBills.toLocaleString()} SAR</div></div>
-            </div>
-          )}
+          {accTab === 'home' && (<div className="space-y-5"><ProDashboard orgProfile={orgProfile} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} calcInvTotals={calcInvTotals} onNavigate={(t) => setAccTab(t)} onNewAction={(t) => { setAccTab(t); setShowNewModal(true); }} /><ZohoImporter importCOACSV={importCOACSV} /></div>)}
+          
           {accTab === 'customers' && (
             <table className="w-full text-xs text-right border-collapse">
               <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">اسم العميل</th><th className="p-3">اسم الشركة</th><th className="p-3">الهاتف</th><th className="p-3">الرقم الضريبي</th><th className="p-3 text-center">المستحق</th></tr></thead>
