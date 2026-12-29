@@ -28,6 +28,7 @@ export default function SaasPortalGate({ onBackToMain }) {
       localStorage.setItem('nas_company_vat', created.vat);
       localStorage.setItem('nas_org_profile_v1', JSON.stringify({ name: created.company, industry: form.industry, costCenterLabel: preset.costCenterLabel, address: 'المملكة العربية السعودية', logo: '' }));
       localStorage.setItem('nas_acc_coa_v1', JSON.stringify(preset.coa));
+      ['nas_acc_invoices_v1','nas_acc_bills_v1','nas_acc_vendors_v1','nas_acc_vpayments_v1','nas_acc_journals_v1','nas_acc_customers_v1','nas_acc_estimates_v1','nas_acc_receipts_v1','nas_acc_credits_v1','nas_acc_items_v1'].forEach((k) => localStorage.setItem(k, '[]'));
       setCurrentUser(created);
     } else {
       const found = tenants.find((t) => t.email.toLowerCase() === form.email.trim().toLowerCase());
