@@ -1,66 +1,82 @@
 ﻿import React from 'react';
-import { TrendingUp, TrendingDown, Wallet, Receipt, PlusCircle, FileText, Users, Package } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 export default function ProDashboard({ orgProfile, invoices, bills, receipts, vendorPayments, creditNotes, calcInvTotals, onNavigate, onNewAction }) {
   const salesTotal = invoices.reduce((s, i) => s + calcInvTotals(i).total, 0);
   const creditsTotal = creditNotes.reduce((s, c) => s + Number(c.netAmount || 0) + Number(c.vatAmount || 0), 0);
-  const billsTotal = bills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0);
   const collected = receipts.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const unpaidRec = Math.max(0, salesTotal - creditsTotal - collected);
+
+  const billsTotal = bills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0);
   const paidOut = vendorPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
-  const netCash = collected - paidOut;
-  const maxBar = Math.max(salesTotal, billsTotal, collected, 1);
+  const unpaidPay = Math.max(0, billsTotal - paidOut);
+
+  const openingCash = 0;
+  const endingCash = openingCash + collected - paidOut;
 
   return (
-    <div className="space-y-6 text-xs">
-      <div className="flex flex-wrap justify-between items-center gap-3 bg-gradient-to-l from-slate-900 to-blue-950 text-white p-5 rounded-3xl shadow-sm">
+    <div className="space-y-5 text-xs">
+      <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
         <div>
-          <span className="text-[11px] text-blue-300 font-bold">لوحة القيادة المالية والتشغيلية</span>
-          <h2 className="text-lg font-black mt-0.5">{orgProfile?.name || 'منشأتك'} — نظرة عامة حية</h2>
+          <h2 className="text-base font-black text-slate-900">مرحبا {orgProfile?.name || 'إدارة المنشأة'}</h2>
+          <p className="text-[11px] text-slate-500">نظرة عامة على الأداء المالي والتدفقات النقدية</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => onNewAction('invoices')} className="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5"><PlusCircle className="w-4 h-4" /> فاتورة ضريبية</button>
-          <button type="button" onClick={() => onNavigate('receipts')} className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5"><Receipt className="w-4 h-4" /> سند قبض</button>
-          <button type="button" onClick={() => onNavigate('reports')} className="bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5"><FileText className="w-4 h-4" /> ميزان المراجعة</button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5">
-          <div className="flex justify-between text-slate-500 font-bold"><span>إجمالي المبيعات (شامل الضريبة)</span><TrendingUp className="w-4 h-4 text-blue-600" /></div>
-          <div className="text-xl font-black text-slate-900">{(salesTotal - creditsTotal).toLocaleString()} <span className="text-xs font-bold text-slate-400">ر.س</span></div>
-          <div className="text-[11px] text-blue-600 font-bold">{invoices.length} فاتورة مصدرة</div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5">
-          <div className="flex justify-between text-slate-500 font-bold"><span>المتحصلات النقدية والبنكية</span><Wallet className="w-4 h-4 text-emerald-600" /></div>
-          <div className="text-xl font-black text-emerald-700">{collected.toLocaleString()} <span className="text-xs font-bold text-slate-400">ر.س</span></div>
-          <div className="text-[11px] text-emerald-600 font-bold">الذمم المتبقية: {Math.max(0, salesTotal - creditsTotal - collected).toLocaleString()} ر.س</div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5">
-          <div className="flex justify-between text-slate-500 font-bold"><span>إجمالي المشتريات والمصروفات</span><TrendingDown className="w-4 h-4 text-rose-600" /></div>
-          <div className="text-xl font-black text-rose-700">{billsTotal.toLocaleString()} <span className="text-xs font-bold text-slate-400">ر.س</span></div>
-          <div className="text-[11px] text-slate-500 font-bold">{bills.length} فاتورة شراء مسجلة</div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5">
-          <div className="flex justify-between text-slate-500 font-bold"><span>صافي التدفق النقدي</span><Package className="w-4 h-4 text-amber-600" /></div>
-          <div className={`text-xl font-black ${netCash >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>{netCash.toLocaleString()} <span className="text-xs font-bold text-slate-400">ر.س</span></div>
-          <div className="text-[11px] text-amber-700 font-bold">متوافق مع متطلبات ZATCA</div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => onNavigate('reports')} className="px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-50 font-bold text-slate-700">مركز التقارير</button>
+          <button type="button" onClick={() => onNavigate('sector_ops')} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold">وحدة التشغيل</button>
         </div>
       </div>
 
-      <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-        <div className="font-black text-sm text-slate-900">التحليل البياني للتدفقات المالية (الإيرادات مقابل التحصيل والمصروفات)</div>
-        <div className="space-y-3">
-          {[
-            { label: 'صافي المبيعات المفوترة', val: Math.max(0, salesTotal - creditsTotal), color: 'bg-blue-600' },
-            { label: 'التحصيل الفعلي من العملاء', val: collected, color: 'bg-emerald-500' },
-            { label: 'إجمالي فواتير المشتريات', val: billsTotal, color: 'bg-amber-500' },
-            { label: 'المدفوعات للموردين', val: paidOut, color: 'bg-rose-500' }
-          ].map((b) => (
-            <div key={b.label} className="space-y-1">
-              <div className="flex justify-between font-bold text-slate-700"><span>{b.label}</span><span>{b.val.toLocaleString()} ر.س</span></div>
-              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div className={`h-full ${b.color} rounded-full transition-all duration-500`} style={{ width: `${Math.min(100, Math.round((b.val / maxBar) * 100))}%` }} /></div>
-            </div>
-          ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
+            <span className="font-black text-sm text-slate-800">إجمالي الحسابات المدينة</span>
+            <button type="button" onClick={() => onNewAction('invoices')} className="text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> جديد</button>
+          </div>
+          <div className="text-[11px] text-slate-500">إجمالي الفواتير غير المدفوعة: <b className="text-slate-900 text-sm mr-1">SAR {unpaidRec.toLocaleString()}</b></div>
+          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-amber-400 rounded-full" style={{ width: unpaidRec > 0 ? '65%' : '0%' }} /></div>
+          <div className="grid grid-cols-2 pt-1 border-t border-slate-100 text-[11px]">
+            <div><span className="text-blue-600 font-bold block">حالي</span><b className="text-slate-900">SAR {unpaidRec.toLocaleString()}</b></div>
+            <div className="border-r pr-3"><span className="text-rose-600 font-bold block">متأخر</span><b className="text-slate-900">SAR 0.00</b></div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
+            <span className="font-black text-sm text-slate-800">إجمالي الحسابات الدائنة</span>
+            <button type="button" onClick={() => onNewAction('bills')} className="text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> جديد</button>
+          </div>
+          <div className="text-[11px] text-slate-500">إجمالي فواتير الشراء غير المدفوعة: <b className="text-slate-900 text-sm mr-1">SAR {unpaidPay.toLocaleString()}</b></div>
+          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-orange-500 rounded-full" style={{ width: unpaidPay > 0 ? '70%' : '0%' }} /></div>
+          <div className="grid grid-cols-2 pt-1 border-t border-slate-100 text-[11px]">
+            <div><span className="text-blue-600 font-bold block">حالي</span><b className="text-slate-900">SAR {unpaidPay.toLocaleString()}</b></div>
+            <div className="border-r pr-3"><span className="text-rose-600 font-bold block">متأخر</span><b className="text-slate-900">SAR 0.00</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div className="flex justify-between items-center border-b border-slate-100 pb-2.5">
+          <span className="font-black text-sm text-slate-800">تدفق النقد (Cash Flow)</span>
+          <span className="text-[11px] text-slate-500 font-bold">السنة المالية الحالية 2026</span>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-center">
+          <div className="lg:col-span-3 bg-slate-50/70 rounded-xl p-4 border border-slate-100">
+            <svg viewBox="0 0 600 160" className="w-full h-40 overflow-visible">
+              <line x1="0" y1="130" x2="600" y2="130" stroke="#e2e8f0" strokeWidth="1" />
+              <line x1="0" y1="80" x2="600" y2="80" stroke="#e2e8f0" strokeDasharray="4" strokeWidth="1" />
+              <line x1="0" y1="30" x2="600" y2="30" stroke="#e2e8f0" strokeDasharray="4" strokeWidth="1" />
+              <path d="M 10 115 Q 110 105, 200 85 T 390 45 T 590 55" fill="none" stroke="#2563eb" strokeWidth="3" />
+              {[10, 110, 200, 300, 390, 490, 590].map((cx, idx) => (<circle key={idx} cx={cx} cy={[115, 108, 85, 70, 45, 52, 55][idx]} r="4" fill="#ffffff" stroke="#2563eb" strokeWidth="2.5" />))}
+            </svg>
+            <div className="flex justify-between text-[10px] text-slate-400 font-bold pt-1"><span>يناير</span><span>مارس</span><span>مايو</span><span>يوليو</span><span>سبتمبر</span><span>نوفمبر</span><span>ديسمبر</span></div>
+          </div>
+          <div className="space-y-3 border-r pr-4 text-left">
+            <div><span className="text-[11px] text-slate-500 block">النقد الافتتاحي</span><b className="text-sm text-slate-900">SAR {openingCash.toLocaleString()}</b></div>
+            <div><span className="text-[11px] text-emerald-600 font-bold block">وارد (+)</span><b className="text-sm text-slate-900">SAR {collected.toLocaleString()}</b></div>
+            <div><span className="text-[11px] text-rose-600 font-bold block">صادر (-)</span><b className="text-sm text-slate-900">SAR {paidOut.toLocaleString()}</b></div>
+            <div className="border-t pt-2"><span className="text-[11px] text-blue-600 font-bold block">النقد الختامي (=)</span><b className="text-base text-slate-900">SAR {endingCash.toLocaleString()}</b></div>
+          </div>
         </div>
       </div>
     </div>

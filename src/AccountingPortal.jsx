@@ -1,3 +1,4 @@
+import BankingAndDocs from './BankingAndDocs';
 import ZohoSidebar from './ZohoSidebar';
 import { buildAutoJournals } from './autoJournal';
 import ProDashboard from './ProDashboard';
@@ -90,7 +91,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     };
     r.readAsText(f, 'UTF-8'); e.target.value = '';
   };
-  const exportCOAExcel = () => { const rows = coa.map((c) => `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.type}</td><td>${getAccountStats(c.code).closing}</td></tr>`).join(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html dir="rtl"><meta charset="utf-8"/><body><table border="1">${rows}</table></body></html>`], { type: 'application/vnd.ms-excel' })); a.download = 'Zoho_Export.xls'; a.click(); };
+  const exportCOAExcel = () => { const rows = coa.map((c) => `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.type}</td><td>${getAccountStats(c.code).closing}</td></tr>`).join(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html dir="rtl"><meta charset="utf-8"/><body><table border="1">${rows}</table></body></html>`], { type: 'application/vnd.ms-excel' })); a.download = 'ERP_Export.xls'; a.click(); };
   const printTaxInvoice = (inv) => { const { vat, total } = calcInvTotals(inv); const enc = new TextEncoder(); const fields = [[1, companyName], [2, companyVat], [3, `${inv.date}T12:00:00Z`], [4, total.toFixed(2)], [5, vat.toFixed(2)]]; const chunks = []; for (const [t, v] of fields) { const b = enc.encode(String(v)); chunks.push(t, b.length, ...b); } let bin = ''; for (const x of chunks) bin += String.fromCharCode(x); const qr = `https://qrserver.com{encodeURIComponent(btoa(bin))}`; const w = window.open('', '_blank'); w.document.write(`<html dir="rtl"><body style="font-family:Tahoma;padding:15mm"><h2>${companyName} (${companyVat})</h2><img src="${qr}"/><p>${inv.id} - ${inv.client} - ${total} SAR</p><script>window.onload=function(){window.print();}</script></body></html>`); w.document.close(); };
   const NAV = [
     { id: 'sector_ops', label: 'وحدة التشغيل التخصصية', icon: Briefcase },
@@ -178,6 +179,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyVat={companyVat} setCompanyVat={setCompanyVat} setCoa={setCoa} />}
           
           {accTab === 'coa' && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
+          {accTab === 'banking' && <BankingAndDocs mode="banking" />}
+          {accTab === 'documents' && <BankingAndDocs mode="documents" />}
           {accTab === 'reports' && <ReportsCenter orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} coa={coa} getAccountStats={getAccountStats} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} projects={projects} payrollTotal={payrollTotal} subsPaidTotal={subsPaidTotal} calcInvTotals={calcInvTotals} />}
         </div>
       </div>
