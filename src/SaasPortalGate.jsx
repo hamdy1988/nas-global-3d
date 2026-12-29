@@ -1,3 +1,4 @@
+import { syncTenantToCloud, fetchAllTenantsFromCloud } from './cloudSync';
 import { ALL_INDUSTRIES } from './OrgSettings';
 ﻿import React, { useState, useEffect } from 'react';
 import { Building2, LogOut, Shield, CheckCircle2 } from 'lucide-react';
@@ -13,6 +14,7 @@ export default function SaasPortalGate({ onBackToMain }) {
   const [form, setForm] = useState({ company: '', email: '', password: '', industry: 'trading', vat: '' });
 
   useEffect(() => { localStorage.setItem('nas_saas_tenants_v1', JSON.stringify(tenants)); }, [tenants]);
+  useEffect(() => { fetchAllTenantsFromCloud().then((list) => { if (list && list.length) setTenants(list); }); }, []);
   useEffect(() => { if (currentUser) sessionStorage.setItem('nas_saas_session', JSON.stringify(currentUser)); else sessionStorage.removeItem('nas_saas_session'); }, [currentUser]);
 
   const handleAuth = (e) => {
@@ -24,6 +26,7 @@ export default function SaasPortalGate({ onBackToMain }) {
     if (mode === 'signup') {
       const created = { id: 't-' + Date.now(), company: form.company, email: form.email, industry: form.industry, vat: form.vat || '310000000000003', plan: 'pro', status: 'تجريبي (14 يوم)' };
       setTenants((p) => [created, ...p]);
+      syncTenantToCloud(created);
       const preset = ALL_INDUSTRIES[form.industry] || ALL_INDUSTRIES.trading;
       localStorage.setItem('nas_company_vat', created.vat);
       localStorage.setItem('nas_org_profile_v1', JSON.stringify({ name: created.company, industry: form.industry, costCenterLabel: preset.costCenterLabel, address: 'المملكة العربية السعودية', logo: '' }));
@@ -45,7 +48,7 @@ export default function SaasPortalGate({ onBackToMain }) {
         </div>
         <table className="w-full text-right border-collapse bg-white rounded-2xl overflow-hidden border">
           <thead><tr className="bg-slate-100 border-b"><th className="p-3">اسم المنشأة</th><th className="p-3">البريد الإلكتروني</th><th className="p-3">النشاط</th><th className="p-3">الباقة</th><th className="p-3">الحالة</th><th className="p-3 text-center">إجراء</th></tr></thead>
-          <tbody className="divide-y">{tenants.map((t) => (<tr key={t.id}><td className="p-3 font-bold">{t.company}</td><td className="p-3 font-mono">{t.email}</td><td className="p-3">{t.industry}</td><td className="p-3 font-bold text-blue-700">{t.plan}</td><td className="p-3 font-bold text-emerald-700">{t.status}</td><td className="p-3 text-center"><button onClick={() => setTenants((l) => l.map((x) => x.id === t.id ? { ...x, status: x.status.includes('مفعل') ? 'موقوف' : 'مفعل (مدفوع)' } : x))} className="bg-slate-900 text-white px-2.5 py-1 rounded-lg font-black">تبديل الحالة</button></td></tr>))}</tbody>
+          <tbody className="divide-y">{tenants.map((t) => (<tr key={t.id}><td className="p-3 font-bold">{t.company}</td><td className="p-3 font-mono">{t.email}</td><td className="p-3">{t.industry}</td><td className="p-3 font-bold text-blue-700">{t.plan}</td><td className="p-3 font-bold text-emerald-700">{t.status}</td><td className="p-3 text-center"><button onClick={() => setTenants((l) => l.map((x) => { if (x.id !== t.id) return x; const updated = { ...x, status: x.status.includes('مفعل') ? 'موقوف' : 'مفعل (مدفوع)' }; syncTenantToCloud(updated); return updated; }))} className="bg-slate-900 text-white px-2.5 py-1 rounded-lg font-black">تبديل الحالة</button></td></tr>))}</tbody>
         </table>
       </div>
     );

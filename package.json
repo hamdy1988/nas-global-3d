@@ -13,6 +13,7 @@
     "vite": "^8.4.5"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.4.0",
     "dxf-parser": "^1.1.2",
