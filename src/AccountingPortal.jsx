@@ -1,9 +1,11 @@
+import OrgSettings from './OrgSettings';
 ﻿import React, { useState, useEffect } from 'react';
 import { Plus, MoreVertical, Search, Printer, Trash2, FileText, Users, Briefcase, BarChart3, BookOpen, Home, X } from 'lucide-react';
 import CoaLedger from './CoaLedger';
 
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
+  const [orgProfile, setOrgProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_org_profile_v1')) || { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر - المنطقة الشرقية', logo: '' }; } catch { return { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر', logo: '' }; } });
   const [accTab, setAccTab] = useState(() => sessionStorage.getItem('nas_acc_tab') || 'home');
   const [showNewModal, setShowNewModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -28,6 +30,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [newPay, setNewPay] = useState({ date: new Date().toISOString().slice(0, 10), vendor: '', project: '', amount: 0, ref: '' });
   useEffect(() => { sessionStorage.setItem('nas_acc_tab', accTab); setShowNewModal(false); setShowMoreMenu(false); setSearchQuery(''); }, [accTab]);
   useEffect(() => { localStorage.setItem('nas_company_vat', companyVat); }, [companyVat]);
+  useEffect(() => { localStorage.setItem('nas_org_profile_v1', JSON.stringify(orgProfile)); }, [orgProfile]);
   useEffect(() => { localStorage.setItem('nas_acc_invoices_v1', JSON.stringify(invoices)); }, [invoices]);
   useEffect(() => { localStorage.setItem('nas_acc_bills_v1', JSON.stringify(bills)); }, [bills]);
   useEffect(() => { localStorage.setItem('nas_acc_vendors_v1', JSON.stringify(vendors)); }, [vendors]);
@@ -133,7 +136,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           )}
           {accTab === 'invoices' && (
             <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">التاريخ</th><th className="p-3">رقم الفاتورة</th><th className="p-3">العميل</th><th className="p-3">المشروع</th><th className="p-3 text-center">الإجمالي</th><th className="p-3 text-center">QR PDF</th><th className="p-3 text-center">حذف</th></tr></thead>
+              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">التاريخ</th><th className="p-3">رقم الفاتورة</th><th className="p-3">العميل</th><th className="p-3">{orgProfile.costCenterLabel}</th><th className="p-3 text-center">الإجمالي</th><th className="p-3 text-center">QR PDF</th><th className="p-3 text-center">حذف</th></tr></thead>
               <tbody className="divide-y">{invoices.filter((i) => i.client.includes(searchQuery) || i.id.includes(searchQuery)).map((inv) => { const t = calcInvTotals(inv); return (<tr key={inv.id} className="hover:bg-blue-50/40"><td className="p-3 font-mono">{inv.date}</td><td className="p-3 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-3 font-bold">{inv.client}</td><td className="p-3">{inv.project || '-'} {inv.attachmentData && <a href={inv.attachmentData} download={inv.attachmentName || 'invoice'} className="mr-1.5 inline-block bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-black text-[10px]">📎 تحميل</a>}</td><td className="p-3 text-center font-black">{t.total.toLocaleString()} SAR</td><td className="p-3 text-center"><button onClick={() => printTaxInvoice(inv)} className="text-blue-700"><Printer className="w-4 h-4 mx-auto" /></button></td><td className="p-3 text-center flex justify-center gap-2"><label title="إرفاق أو استبدال ملف الفاتورة" className="cursor-pointer text-blue-700 font-black text-xs">📎<input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setInvoices((l) => l.map((x) => x.id === inv.id ? { ...x, attachmentName: f.name, attachmentData: String(r.result) } : x)); r.readAsDataURL(f); }} className="hidden" /></label><button title="حذف الفاتورة" onClick={() => { if (window.confirm('هل تريد حذف هذه الفاتورة')) setInvoices((l) => l.filter((x) => x.id !== inv.id)); }} className="text-rose-500"><Trash2 className="w-4 h-4" /></button></td></tr>); })}</tbody>
             </table>
           )}
@@ -162,6 +165,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               </table>
             </div>
           )}
+          {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyVat={companyVat} setCompanyVat={setCompanyVat} setCoa={setCoa} />}
           {accTab === 'coa' && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
           {accTab === 'reports' && (
             <div className="space-y-4">
