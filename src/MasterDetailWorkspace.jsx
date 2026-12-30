@@ -79,7 +79,11 @@ export default function MasterDetailWorkspace({
                 <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                   <div className="flex items-center gap-2.5"><div className="p-2 rounded-xl bg-blue-100 text-blue-700"><User className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] text-slate-500">{selected.company || selected.name}</span></div></div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={onNew} className="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold">+ معاملة جديدة</button>
+                    <div className="flex flex-wrap gap-1.5">
+    <button type="button" onClick={() => onNew('invoices', selected.name)} className="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-lg font-bold">+ فاتورة</button>
+    <button type="button" onClick={() => onNew('estimates', selected.name)} className="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1.5 rounded-lg font-bold">+ تقدير</button>
+    <button type="button" onClick={() => onNew('receipts', selected.name)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold">+ سند قبض</button>
+  </div>
                     <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>

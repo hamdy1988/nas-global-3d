@@ -248,7 +248,14 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 if (accTab === 'invoices') setInvoices((p) => p.filter((x) => x.id !== id));
                 if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
               }}
-              onNew={() => setShowNewModal(true)}
+              onNew={(targetTab, prefillParty) => {
+    if (targetTab) {
+      setAccTab(targetTab);
+      if (prefillParty && targetTab === 'invoices') setNewInv((p) => ({ ...p, client: prefillParty }));
+      if (prefillParty && targetTab === 'estimates') setNewEst((p) => ({ ...p, client: prefillParty }));
+    }
+    setShowNewModal(true);
+  }}
               companyName={companyName} companyVat={companyVat}
               invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments}
               calcInvTotals={calcInvTotals} printTaxInvoice={printTaxInvoice}
@@ -265,6 +272,27 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-sm">+ إضافة سجل جديد</h3><button onClick={() => setShowNewModal(false)}><X className="w-4 h-4" /></button></div>
+            {accTab === 'customers' && (
+              <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.target); setCustomers((p) => [{ id: Date.now(), name: fd.get('name'), company: fd.get('company') || fd.get('name'), vat: fd.get('vat') || '', phone: fd.get('phone') || '' }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs">
+                <input name="name" required placeholder="اسم العميل *" className="w-full p-2.5 rounded-xl border font-bold" />
+                <input name="company" placeholder="اسم الشركة / المؤسسة" className="w-full p-2.5 rounded-xl border" />
+                <input name="vat" placeholder="الرقم الضريبي (15 رقم)" className="w-full p-2.5 rounded-xl border font-mono" />
+                <input name="phone" placeholder="رقم الجوال" className="w-full p-2.5 rounded-xl border font-mono" />
+                <button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ العميل</button>
+              </form>
+            )}
+            {accTab === 'items' && (
+              <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.target); setCatalogItems((p) => [{ id: Date.now(), sku: fd.get('sku') || 'SKU-' + Date.now().toString().slice(-4), name: fd.get('name'), warehouse: 'المستودع الرئيسي', costPrice: Number(fd.get('cost')) || 0, rate: Number(fd.get('rate')) || 0, openingQty: Number(fd.get('qty')) || 0, reorderLevel: 5 }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs">
+                <input name="name" required placeholder="اسم الصنف / الخدمة *" className="w-full p-2.5 rounded-xl border font-bold" />
+                <input name="sku" placeholder="رمز الصنف SKU" className="w-full p-2.5 rounded-xl border font-mono" />
+                <div className="grid grid-cols-3 gap-2">
+                  <input name="rate" type="number" step="0.01" required placeholder="سعر البيع *" className="p-2.5 rounded-xl border font-bold" />
+                  <input name="cost" type="number" step="0.01" placeholder="سعر التكلفة" className="p-2.5 rounded-xl border" />
+                  <input name="qty" type="number" placeholder="الرصيد الافتتاحي" className="p-2.5 rounded-xl border" />
+                </div>
+                <button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ الصنف</button>
+              </form>
+            )}
             {accTab === 'bills' && (
               <form onSubmit={(e) => {
                 e.preventDefault();
