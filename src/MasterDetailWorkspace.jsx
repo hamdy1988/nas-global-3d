@@ -139,3 +139,45 @@ export default function MasterDetailWorkspace({
               </div>
             );
           }
+          if (tab === 'invoices') {
+            const totals = calcInvTotals(selected);
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+                  <div><span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">{selected.status}</span><h3 className="text-base font-black text-slate-900 mt-1">فاتورة ضريبية #{selected.id}</h3></div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => printTaxInvoice(selected)} className="bg-blue-600 text-white px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> طباعة PDF / QR</button>
+                    <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                </div>
+                <div className="border rounded-2xl p-5 bg-[#fcfcfd] space-y-4">
+                  <div className="flex justify-between border-b pb-3">
+                    <div><div className="font-black text-sm">{companyName}</div><div className="font-mono text-slate-500">VAT: {companyVat}</div></div>
+                    <div className="text-left"><div>العميل: <b>{selected.client}</b></div><div>المشروع: <b>{selected.project || 'عام'}</b></div><div>التاريخ: <b className="font-mono">{selected.date}</b></div></div>
+                  </div>
+                  <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-100 border-y"><th className="p-2">البند</th><th className="p-2 text-center">الكمية</th><th className="p-2 text-center">السعر</th><th className="p-2 text-center">الإجمالي</th></tr></thead><tbody className="divide-y">{(selected.items || []).map((it, idx) => (<tr key={idx}><td className="p-2 font-bold">{it.desc}</td><td className="p-2 text-center">{it.qty}</td><td className="p-2 text-center">{Number(it.price).toLocaleString()}</td><td className="p-2 text-center font-black">{(Number(it.qty) * Number(it.price)).toLocaleString()}</td></tr>))}</tbody></table>
+                  <div className="flex justify-end"><div className="w-56 space-y-1 border-t pt-2"><div className="flex justify-between"><span>الصافي:</span><b>SAR {totals.net.toLocaleString()}</b></div><div className="flex justify-between"><span>الضريبة 15%:</span><b>SAR {totals.vat.toLocaleString()}</b></div><div className="flex justify-between text-sm font-black text-blue-900 border-t pt-1"><span>الإجمالي:</span><span>SAR {totals.total.toLocaleString()}</span></div></div></div>
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-4">
+              <div className="flex justify-between items-center border-b pb-3">
+                <div className="flex items-center gap-2"><FileText className="w-5 h-5 text-rose-600" /><h3 className="text-base font-black">فاتورة شراء #{selected.id}</h3></div>
+                <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-2xl border space-y-2">
+                <div>المورد: <b>{selected.supplier}</b> | التاريخ: <b className="font-mono">{selected.date}</b></div>
+                <div>المشروع: <b>{selected.project || 'عام'}</b></div>
+                <div>البيان: <b>{selected.desc}</b></div>
+                <div className="pt-2 border-t font-black text-sm text-rose-700">الإجمالي شامل الضريبة: SAR {(Number(selected.netAmount || 0) + Number(selected.vatAmount || 0)).toLocaleString()}</div>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+    </div>
+  );
+}
