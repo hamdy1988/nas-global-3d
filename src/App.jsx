@@ -121,7 +121,8 @@ export default function App() {
   const [officeLicense, setOfficeLicense] = useState('س.ت: 2051248910');
   const [engineerName, setEngineerName] = useState('إدارة المشاريع والتنفيذ');
   const [showHRPortal, setShowHRPortal] = useState(() => sessionStorage.getItem('nas_hr_open') === '1');
-  const [isSaasOpen, setIsSaasOpen] = useState(false);
+  const [isSaasOpen, setIsSaasOpen] = useState(() => sessionStorage.getItem('nas_is_saas_open') === '1');
+  useEffect(() => { sessionStorage.setItem('nas_is_saas_open', isSaasOpen ? '1' : '0'); }, [isSaasOpen]);
   useEffect(() => { sessionStorage.setItem('nas_hr_open', showHRPortal ? '1' : '0'); }, [showHRPortal]);
   const [baseSteelRate, setBaseSteelRate] = useState(2850);
 
