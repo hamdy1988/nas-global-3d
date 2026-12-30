@@ -257,7 +257,7 @@ export default function MasterDetailWorkspace({
             return (
               <div className="space-y-4">
                 <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
-                  <div><span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">{selected.status}</span><h3 className="text-base font-black text-slate-900 mt-1">فاتورة ضريبية #{selected.id}</h3><button type="button" onClick={() => onEdit && onEdit(selected)} className="mt-1 bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1 rounded-lg font-black text-xs">✏️ تحرير الفاتورة</button></div>
+                  <div><span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">{selected.status}</span><h3 className="text-base font-black text-slate-900 mt-1">فاتورة ضريبية #{selected.id}</h3><button type="button" onClick={() => onEdit && onEdit(selected)} className="mt-1 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1 rounded-lg font-black text-xs">✏️ تحرير</button></div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => onEdit && onEdit(selected)} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg font-black">✏️ تحرير</button><button type="button" onClick={() => printTaxInvoice(selected)} className="bg-blue-600 text-white px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> طباعة PDF / QR</button>
                     <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
@@ -278,7 +278,7 @@ export default function MasterDetailWorkspace({
           return (
             <div className="space-y-4">
               <div className="flex justify-between items-center border-b pb-3">
-                <div className="flex items-center gap-2"><FileText className="w-5 h-5 text-rose-600" /><h3 className="text-base font-black">فاتورة شراء #{selected.id}</h3><button type="button" onClick={() => onEdit && onEdit(selected)} className="mr-3 bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1 rounded-lg font-black text-xs">✏️ تحرير الفاتورة</button></div>
+                <div className="flex items-center gap-2"><FileText className="w-5 h-5 text-rose-600" /><h3 className="text-base font-black">فاتورة شراء #{selected.id}</h3><button type="button" onClick={() => onEdit && onEdit(selected)} className="mr-3 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1 rounded-lg font-black text-xs">✏️ تحرير</button></div>
                 <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
               </div>
               <div className="bg-slate-50 p-4 rounded-2xl border space-y-2">
