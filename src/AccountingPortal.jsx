@@ -1,4 +1,4 @@
-import FullInvoiceBuilder from './FullInvoiceBuilder';
+﻿import FullInvoiceBuilder from './FullInvoiceBuilder';
 import MasterDetailWorkspace from './MasterDetailWorkspace';
 import FullErpSubModules from './FullErpSubModules';
 import BankingAndDocs from './BankingAndDocs';
@@ -417,3 +417,4 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     </div>
   );
 }
+
