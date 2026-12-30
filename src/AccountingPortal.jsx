@@ -1,3 +1,4 @@
+import MasterDetailWorkspace from './MasterDetailWorkspace';
 import FullErpSubModules from './FullErpSubModules';
 import BankingAndDocs from './BankingAndDocs';
 import ZohoSidebar from './ZohoSidebar';
@@ -200,46 +201,29 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             </table>
           )}
           {accTab === 'sector_ops' && <SectorOperations industry={orgProfile?.industry || 'trading'} orgName={orgProfile?.name || companyName} companyVat={companyVat} catalogItems={catalogItems} setCatalogItems={setCatalogItems} invoices={invoices} bills={bills} setInvoices={setInvoices} setBills={setBills} />}
-          {accTab === 'items' && (
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">اسم الصنف / البند</th><th className="p-3 text-center">الوحدة</th><th className="p-3 text-center">السعر (SAR)</th></tr></thead>
-              <tbody className="divide-y">{catalogItems.map((it) => (<tr key={it.id}><td className="p-3 font-bold">{it.name}</td><td className="p-3 text-center">{it.unit}</td><td className="p-3 text-center font-black">{Number(it.rate).toLocaleString()}</td></tr>))}</tbody>
-            </table>
+          {['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
+            <MasterDetailWorkspace
+              tab={accTab}
+              itemsList={
+                accTab === 'customers' ? customers.filter((c) => !searchQuery || c.name.includes(searchQuery)) :
+                accTab === 'vendors' ? vendors.filter((v) => !searchQuery || v.name.includes(searchQuery)) :
+                accTab === 'items' ? catalogItems.filter((i) => !searchQuery || i.name.includes(searchQuery) || (i.sku || '').includes(searchQuery)) :
+                accTab === 'invoices' ? invoices.filter((i) => !searchQuery || i.id.includes(searchQuery) || i.client.includes(searchQuery) || (i.project || '').includes(searchQuery)) :
+                bills.filter((b) => !searchQuery || b.id.includes(searchQuery) || b.supplier.includes(searchQuery) || (b.project || '').includes(searchQuery))
+              }
+              onDelete={(id) => {
+                if (accTab === 'customers') setCustomers((p) => p.filter((x) => x.id !== id));
+                if (accTab === 'vendors') setVendors((p) => p.filter((x) => x.id !== id));
+                if (accTab === 'items') setCatalogItems((p) => p.filter((x) => x.id !== id));
+                if (accTab === 'invoices') setInvoices((p) => p.filter((x) => x.id !== id));
+                if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
+              }}
+              onNew={() => setShowNewModal(true)}
+              companyName={companyName} companyVat={companyVat}
+              invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments}
+              calcInvTotals={calcInvTotals} printTaxInvoice={printTaxInvoice}
+            />
           )}
-          {accTab === 'invoices' && (
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">التاريخ</th><th className="p-3">رقم الفاتورة</th><th className="p-3">العميل</th><th className="p-3">{orgProfile.costCenterLabel}</th><th className="p-3 text-center">الإجمالي</th><th className="p-3 text-center">QR PDF</th><th className="p-3 text-center">حذف</th></tr></thead>
-              <tbody className="divide-y">{invoices.filter((i) => i.client.includes(searchQuery) || i.id.includes(searchQuery)).map((inv) => { const t = calcInvTotals(inv); return (<tr key={inv.id} className="hover:bg-blue-50/40"><td className="p-3 font-mono">{inv.date}</td><td className="p-3 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-3 font-bold">{inv.client}</td><td className="p-3">{inv.project || '-'} {inv.attachmentData && <a href={inv.attachmentData} download={inv.attachmentName || 'invoice'} className="mr-1.5 inline-block bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-black text-[10px]">📎 تحميل</a>}</td><td className="p-3 text-center font-black">{t.total.toLocaleString()} SAR</td><td className="p-3 text-center"><button onClick={() => printTaxInvoice(inv)} className="text-blue-700"><Printer className="w-4 h-4 mx-auto" /></button></td><td className="p-3 text-center flex justify-center gap-2"><label title="إرفاق أو استبدال ملف الفاتورة" className="cursor-pointer text-blue-700 font-black text-xs">📎<input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setInvoices((l) => l.map((x) => x.id === inv.id ? { ...x, attachmentName: f.name, attachmentData: String(r.result) } : x)); r.readAsDataURL(f); }} className="hidden" /></label><button title="حذف الفاتورة" onClick={() => { if (window.confirm('هل تريد حذف هذه الفاتورة')) setInvoices((l) => l.filter((x) => x.id !== inv.id)); }} className="text-rose-500"><Trash2 className="w-4 h-4" /></button></td></tr>); })}</tbody>
-            </table>
-          )}
-          {accTab === 'bills' && (
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">التاريخ</th><th className="p-3">الفاتورة#</th><th className="p-3">المورد</th><th className="p-3">المشروع</th><th className="p-3">البيان</th><th className="p-3 text-center">الإجمالي</th><th className="p-3 text-center">حذف</th></tr></thead>
-              <tbody className="divide-y">{bills.filter((b) => b.supplier.includes(searchQuery) || b.desc.includes(searchQuery)).map((b) => (<tr key={b.id} className="hover:bg-blue-50/40"><td className="p-3 font-mono">{b.date}</td><td className="p-3 font-mono font-bold text-blue-700">{b.id}</td><td className="p-3 font-bold">{b.supplier}</td><td className="p-3">{b.project || '-'}</td><td className="p-3">{b.desc} {b.attachmentData && <a href={b.attachmentData} download={b.attachmentName || "bill"} className="mr-1.5 inline-block bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-black text-[10px]">تحميل المرفق</a>}</td><td className="p-3 text-center font-black">{(Number(b.netAmount) + Number(b.vatAmount)).toLocaleString()} SAR</td><td className="p-3 text-center flex justify-center gap-2"><label title="استبدال/رفع ملف الفاتورة" className="cursor-pointer text-blue-700 font-black text-[11px]">📎<input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setBills((l) => l.map((x) => x.id === b.id ? { ...x, attachmentName: f.name, attachmentData: String(r.result) } : x)); r.readAsDataURL(f); }} className="hidden" /></label><button title="حذف الفاتورة" onClick={() => { if(window.confirm('حذف هذه الفاتورة')) setBills((l) => l.filter((x) => x.id !== b.id)); }} className="text-rose-500"><Trash2 className="w-4 h-4" /></button></td></tr>))}</tbody>
-            </table>
-          )}
-          {accTab === 'customers' && <form onSubmit={(e) => { e.preventDefault(); setCustomers((p) => [{ id: Date.now(), ...newCust }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><input type="text" required placeholder="اسم العميل" value={newCust.name} onChange={(e) => setNewCust({ ...newCust, name: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="اسم الشركة" value={newCust.company} onChange={(e) => setNewCust({ ...newCust, company: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="الهاتف" value={newCust.phone} onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="الرقم الضريبي" value={newCust.vat} onChange={(e) => setNewCust({ ...newCust, vat: e.target.value })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ العميل</button></form>}
-            {accTab === 'estimates' && <form onSubmit={(e) => { e.preventDefault(); setEstimates((p) => [{ id: `EST-${String(p.length + 1).padStart(4, '0')}`, ...newEst }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><input type="text" required placeholder="اسم العميل" value={newEst.client} onChange={(e) => setNewEst({ ...newEst, client: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" required placeholder="بيان عرض السعر" value={newEst.desc} onChange={(e) => setNewEst({ ...newEst, desc: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="number" required placeholder="المبلغ" value={newEst.amount || ''} onChange={(e) => setNewEst({ ...newEst, amount: Number(e.target.value) })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ التقدير</button></form>}
-            {accTab === 'items' && <form onSubmit={(e) => { e.preventDefault(); setCatalogItems((p) => [{ id: Date.now(), ...newCatItem }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><input type="text" required placeholder="اسم الصنف / البند" value={newCatItem.name} onChange={(e) => setNewCatItem({ ...newCatItem, name: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="الوحدة" value={newCatItem.unit} onChange={(e) => setNewCatItem({ ...newCatItem, unit: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="number" placeholder="السعر" value={newCatItem.rate || ''} onChange={(e) => setNewCatItem({ ...newCatItem, rate: Number(e.target.value) })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ الصنف</button></form>}
-            {accTab === 'vendors' && (
-            <div className="space-y-4">
-              <form onSubmit={(e) => { e.preventDefault(); if (!newPay.vendor || !newPay.amount) return; setVendorPayments((p) => [{ id: `PV-${Date.now().toString().slice(-4)}`, ...newPay, amount: Number(newPay.amount) }, ...p]); setNewPay({ date: new Date().toISOString().slice(0, 10), vendor: '', project: '', amount: 0, ref: '' }); }} className="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs bg-emerald-50 p-3 rounded-2xl border">
-                <input type="date" value={newPay.date} onChange={(e) => setNewPay({ ...newPay, date: e.target.value })} className="p-2 rounded-lg border bg-white" />
-                <select required value={newPay.vendor} onChange={(e) => setNewPay({ ...newPay, vendor: e.target.value })} className="p-2 rounded-lg border bg-white font-bold"><option value="">-- Vendor --</option>{vendors.map((v) => <option key={v.id} value={v.name}>{v.name}</option>)}</select>
-                <select value={newPay.project} onChange={(e) => setNewPay({ ...newPay, project: e.target.value })} className="p-2 rounded-lg border bg-white"><option value="">-- Project --</option>{projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}</select>
-                <input type="number" step="0.01" required placeholder="Amount" value={newPay.amount || ''} onChange={(e) => setNewPay({ ...newPay, amount: Number(e.target.value) || 0 })} className="p-2 rounded-lg border bg-white font-bold" />
-                <input type="text" placeholder="Ref#" value={newPay.ref} onChange={(e) => setNewPay({ ...newPay, ref: e.target.value })} className="p-2 rounded-lg border bg-white" />
-                <button type="submit" className="bg-emerald-600 text-white rounded-lg font-black p-2">+ Pay</button>
-              </form>
-              <table className="w-full text-xs text-right border-collapse">
-                <thead><tr className="bg-slate-50 border-y"><th className="p-3">Vendor</th><th className="p-3">VAT</th><th className="p-3 text-center">Billed</th><th className="p-3 text-center">Paid</th><th className="p-3 text-center">Balance</th></tr></thead>
-                <tbody className="divide-y">{vendors.filter((v) => v.name.includes(searchQuery)).map((v) => { const b = getVendorTotalBilled(v.name), p = getVendorTotalPaid(v.name); return (<tr key={v.id}><td className="p-3 font-bold text-blue-700">{v.name}</td><td className="p-3 font-mono">{v.vat || '-'}</td><td className="p-3 text-center">{b.toLocaleString()}</td><td className="p-3 text-center text-emerald-700">{p.toLocaleString()}</td><td className="p-3 text-center font-black text-rose-700">{Math.max(0, b - p).toLocaleString()} SAR</td></tr>); })}</tbody>
-              </table>
-            </div>
-          )}
-          {accTab === 'users' && <UsersAndRoles orgProfile={orgProfile} setOrgProfile={setOrgProfile} />}
-          {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyVat={companyVat} setCompanyVat={setCompanyVat} setCoa={setCoa} />}
-          
           {accTab === 'coa' && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
           <FullErpSubModules tab={accTab} orgName={orgProfile?.name || companyName} companyVat={companyVat} customers={customers} vendors={vendors} coa={coa} setInvoices={setInvoices} setBills={setBills} setVendorPayments={setVendorPayments} setJournals={setJournals} />
           {accTab === 'banking' && <BankingAndDocs mode="banking" />}
