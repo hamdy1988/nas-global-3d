@@ -232,7 +232,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               </select>
             )}
             <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-40" />
-          </div> onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-44" />}</div>
+          </div></div>
           <div className="flex items-center gap-2 relative">
             {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => setShowNewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
@@ -495,6 +495,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     </div>
   );
 }
+
 
 
 
