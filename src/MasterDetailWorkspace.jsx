@@ -100,7 +100,7 @@ export default function MasterDetailWorkspace({
     <button type="button" onClick={() => onNew('estimates', selected.name)} className="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1.5 rounded-lg font-bold">+ تقدير</button>
     <button type="button" onClick={() => onNew('receipts', selected.name)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold">+ سند قبض</button>
   </div>
-                    <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
+                    <div className="flex items-center gap-2"><button type="button" onClick={() => onEdit && onEdit(selected)} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg font-black text-xs">✏️ تحرير</button><button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button></div>
                   </div>
                 </div>
 
