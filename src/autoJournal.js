@@ -4,6 +4,7 @@
     const t = calcInvTotals(inv);
     entries.push({ id: `JE-${inv.id}`, date: inv.date, desc: `قيد مبيعات آلي - فاتورة ${inv.id} (${inv.client})`, debitAcc: '1201', creditAcc: '4101', amount: t.net, auto: true });
     if (t.vat > 0) entries.push({ id: `JEV-${inv.id}`, date: inv.date, desc: `ضريبة مخرجات 15% - ${inv.id}`, debitAcc: '1201', creditAcc: '2201', amount: t.vat, auto: true });
+    if (inv.status === 'مدفوعة') entries.push({ id: `JEP-INV-${inv.id}`, date: inv.date, desc: `تحصيل آلي لفاتورة مدفوعة - ${inv.id} (${inv.client})`, debitAcc: '1102', creditAcc: '1201', amount: t.total, auto: true });
   });
   bills.forEach((b) => {
     entries.push({ id: `JEB-${b.id}`, date: b.date, desc: `قيد مشتريات آلي - ${b.id} (${b.supplier})`, debitAcc: '5101', creditAcc: '2101', amount: Number(b.netAmount || 0), auto: true });

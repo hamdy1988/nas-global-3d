@@ -3,23 +3,23 @@ import { Plus } from 'lucide-react';
 
 export default function ProDashboard({ orgProfile, invoices, bills, receipts, vendorPayments, creditNotes, calcInvTotals, onNavigate, onNewAction }) {
   const salesTotal = invoices.reduce((s, i) => s + calcInvTotals(i).total, 0);
+  const paidInvoicesTotal = invoices.filter((i) => i.status === 'مدفوعة').reduce((s, i) => s + calcInvTotals(i).total, 0);
   const creditsTotal = creditNotes.reduce((s, c) => s + Number(c.netAmount || 0) + Number(c.vatAmount || 0), 0);
-  const collected = receipts.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const receiptsTotal = receipts.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const collected = Math.max(paidInvoicesTotal, receiptsTotal);
   const unpaidRec = Math.max(0, salesTotal - creditsTotal - collected);
 
   const billsTotal = bills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0);
   const paidOut = vendorPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
   const unpaidPay = Math.max(0, billsTotal - paidOut);
-
-  const openingCash = 0;
-  const endingCash = openingCash + collected - paidOut;
+  const endingCash = collected - paidOut;
 
   return (
     <div className="space-y-5 text-xs">
       <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
         <div>
           <h2 className="text-base font-black text-slate-900">مرحبا {orgProfile?.name || 'إدارة المنشأة'}</h2>
-          <p className="text-[11px] text-slate-500">نظرة عامة على الأداء المالي والتدفقات النقدية</p>
+          <p className="text-[11px] text-slate-500">نظرة عامة حية ومرحلة تلقائيا من الفواتير والقيود</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => onNavigate('reports')} className="px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-50 font-bold text-slate-700">مركز التقارير</button>
@@ -34,10 +34,10 @@ export default function ProDashboard({ orgProfile, invoices, bills, receipts, ve
             <button type="button" onClick={() => onNewAction('invoices')} className="text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> جديد</button>
           </div>
           <div className="text-[11px] text-slate-500">إجمالي الفواتير غير المدفوعة: <b className="text-slate-900 text-sm mr-1">SAR {unpaidRec.toLocaleString()}</b></div>
-          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-amber-400 rounded-full" style={{ width: unpaidRec > 0 ? '65%' : '0%' }} /></div>
+          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-amber-400 rounded-full" style={{ width: salesTotal > 0 ? `${Math.min(100, Math.round((unpaidRec / salesTotal) * 100))}%` : '0%' }} /></div>
           <div className="grid grid-cols-2 pt-1 border-t border-slate-100 text-[11px]">
-            <div><span className="text-blue-600 font-bold block">حالي</span><b className="text-slate-900">SAR {unpaidRec.toLocaleString()}</b></div>
-            <div className="border-r pr-3"><span className="text-rose-600 font-bold block">متأخر</span><b className="text-slate-900">SAR 0.00</b></div>
+            <div><span className="text-blue-600 font-bold block">حالي (غير محصل)</span><b className="text-slate-900">SAR {unpaidRec.toLocaleString()}</b></div>
+            <div className="border-r pr-3"><span className="text-emerald-600 font-bold block">محصل فعليا</span><b className="text-emerald-800">SAR {collected.toLocaleString()}</b></div>
           </div>
         </div>
 
@@ -47,10 +47,10 @@ export default function ProDashboard({ orgProfile, invoices, bills, receipts, ve
             <button type="button" onClick={() => onNewAction('bills')} className="text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> جديد</button>
           </div>
           <div className="text-[11px] text-slate-500">إجمالي فواتير الشراء غير المدفوعة: <b className="text-slate-900 text-sm mr-1">SAR {unpaidPay.toLocaleString()}</b></div>
-          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-orange-500 rounded-full" style={{ width: unpaidPay > 0 ? '70%' : '0%' }} /></div>
+          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-orange-500 rounded-full" style={{ width: billsTotal > 0 ? `${Math.min(100, Math.round((unpaidPay / billsTotal) * 100))}%` : '0%' }} /></div>
           <div className="grid grid-cols-2 pt-1 border-t border-slate-100 text-[11px]">
-            <div><span className="text-blue-600 font-bold block">حالي</span><b className="text-slate-900">SAR {unpaidPay.toLocaleString()}</b></div>
-            <div className="border-r pr-3"><span className="text-rose-600 font-bold block">متأخر</span><b className="text-slate-900">SAR 0.00</b></div>
+            <div><span className="text-blue-600 font-bold block">حالي (مستحق)</span><b className="text-slate-900">SAR {unpaidPay.toLocaleString()}</b></div>
+            <div className="border-r pr-3"><span className="text-emerald-600 font-bold block">مسدد للموردين</span><b className="text-emerald-800">SAR {paidOut.toLocaleString()}</b></div>
           </div>
         </div>
       </div>
@@ -72,9 +72,9 @@ export default function ProDashboard({ orgProfile, invoices, bills, receipts, ve
             <div className="flex justify-between text-[10px] text-slate-400 font-bold pt-1"><span>يناير</span><span>مارس</span><span>مايو</span><span>يوليو</span><span>سبتمبر</span><span>نوفمبر</span><span>ديسمبر</span></div>
           </div>
           <div className="space-y-3 border-r pr-4 text-left">
-            <div><span className="text-[11px] text-slate-500 block">النقد الافتتاحي</span><b className="text-sm text-slate-900">SAR {openingCash.toLocaleString()}</b></div>
-            <div><span className="text-[11px] text-emerald-600 font-bold block">وارد (+)</span><b className="text-sm text-slate-900">SAR {collected.toLocaleString()}</b></div>
-            <div><span className="text-[11px] text-rose-600 font-bold block">صادر (-)</span><b className="text-sm text-slate-900">SAR {paidOut.toLocaleString()}</b></div>
+            <div><span className="text-[11px] text-slate-500 block">النقد الافتتاحي</span><b className="text-sm text-slate-900">SAR 0</b></div>
+            <div><span className="text-[11px] text-emerald-600 font-bold block">وارد (+)</span><b className="text-sm text-emerald-700">SAR {collected.toLocaleString()}</b></div>
+            <div><span className="text-[11px] text-rose-600 font-bold block">صادر (-)</span><b className="text-sm text-rose-700">SAR {paidOut.toLocaleString()}</b></div>
             <div className="border-t pt-2"><span className="text-[11px] text-blue-600 font-bold block">النقد الختامي (=)</span><b className="text-base text-slate-900">SAR {endingCash.toLocaleString()}</b></div>
           </div>
         </div>
