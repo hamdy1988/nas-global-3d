@@ -167,66 +167,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
       <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); sessionStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} onQuickNew={(id) => { setAccTab(id); sessionStorage.setItem('nas_acc_tab', id); setShowNewModal(true); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
       <div className="flex-1 flex flex-col bg-white min-w-0 ">
         <header className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2>{['vendors', 'customers', 'invoices', 'bills', 'items', 'estimates', 'receipts', 'sector_ops'].includes(accTab) && (
-            <label className="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-black cursor-pointer shadow-xs">
-              📥 استيراد من ملف CSV (CSV)
-              <input type="file" accept=".csv,.txt" onChange={(e) => {
-                const f = e.target.files?.[0]; if (!f) return;
-                const r = new FileReader();
-                r.onload = (ev) => {
-                  const lines = String(ev.target.result).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                  if (lines.length < 2) return alert('الملف فارغ');
-                  const splitL = (row) => { const res = []; let cur = ''; let q = false; for (let i = 0; i < row.length; i++) { const c = row[i]; if (c === '"') q = !q; else if ((c === ',' || c === ';' || c === '\t') && !q) { res.push(cur.trim()); cur = ''; } else cur += c; } res.push(cur.trim()); return res; };
-                  const h = splitL(lines[0]);
-                  const pick = (cols, keys) => { const idx = h.findIndex((x) => keys.some((k) => x.toLowerCase().includes(k.toLowerCase()))); return idx !== -1 ? (cols[idx] || '') : ''; };
-                  const rows = lines.slice(1).map(splitL);
-                  if (accTab === 'vendors') {
-                    const list = rows.map((c, i) => ({ id: Date.now() + i, name: pick(c, ['Display Name', 'Vendor Name', 'اسم المورد', 'البائع']) || c[0], vat: pick(c, ['Tax', 'VAT', 'الضريبي']), phone: pick(c, ['Phone', 'Mobile', 'الجوال']) })).filter((x) => x.name);
-                    setVendors((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' مورد بنجاح!');
-                  } else if (accTab === 'customers') {
-                    const list = rows.map((c, i) => ({ id: Date.now() + i, name: pick(c, ['Display Name', 'Customer Name', 'اسم العميل', 'الاسم']) || c[0], company: pick(c, ['Company', 'الشركة']), vat: pick(c, ['Tax', 'VAT', 'الضريبي']), phone: pick(c, ['Phone', 'Mobile', 'الجوال']) })).filter((x) => x.name);
-                    setCustomers((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' عميل بنجاح!');
-                  } else if (accTab === 'items') {
-                    const list = rows.map((c, i) => ({ id: Date.now() + i, sku: pick(c, ['SKU', 'Code', 'الرمز']) || 'SKU-' + (100 + i), name: pick(c, ['Item Name', 'Name', 'اسم الصنف', 'العنصر']) || c[0], warehouse: 'المستودع الرئيسي', costPrice: parseFloat(pick(c, ['Purchase', 'Cost', 'الشراء']).replace(/,/g, '')) || 0, rate: parseFloat(pick(c, ['Rate', 'Price', 'Selling', 'البيع', 'السعر']).replace(/,/g, '')) || 0, openingQty: parseFloat(pick(c, ['Stock', 'Qty', 'الكمية']).replace(/,/g, '')) || 0, reorderLevel: 5 })).filter((x) => x.name);
-                    setCatalogItems((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' صنف بنجاح!');
-                  } else if (accTab === 'invoices') {
-                    const map = new Map();
-                    rows.forEach((c, i) => {
-                      const id = pick(c, ['Invoice Number', 'Invoice#', 'رقم الفاتورة']) || 'INV-' + (1000 + i);
-                      const tot = parseFloat(pick(c, ['Total', 'Item Total', 'SubTotal', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0;
-                      const net = +(tot / 1.15).toFixed(2);
-                      const proj = pick(c, ['Project Name', 'Project', 'المشروع', 'مركز التكلفة', 'Branch', 'الفرع']) || 'عام';
-                      const clName = pick(c, ['Customer Name', 'Display Name', 'اسم العميل', 'العميل']) || 'عميل';
-                      const itemDesc = pick(c, ['Item Name', 'Description', 'البيان', 'الوصف']) || 'بند مبيعات';
-                      if (map.has(id)) {
-                        map.get(id).items.push({ desc: itemDesc, qty: 1, price: net });
-                      } else {
-                        map.set(id, { id, date: (pick(c, ['Invoice Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: proj, client: clName, status: pick(c, ['Invoice Status', 'Status', 'الحالة']).toLowerCase().includes('paid') ? 'مدفوعة' : 'غير مدفوعة', items: [{ desc: itemDesc, qty: 1, price: net }] });
-                      }
-                    });
-                    const list = Array.from(map.values());
-                    setInvoices((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات مع أسماء المشاريع والعملاء!');
-                  } else if (accTab === 'bills') {
-                    const list = rows.map((c, i) => {
-                      const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0;
-                      const net = +(tot / 1.15).toFixed(2);
-                      const proj = pick(c, ['Project Name', 'Project', 'المشروع', 'مركز التكلفة', 'Branch', 'الفرع']) || 'عام';
-                      const supName = pick(c, ['Vendor Name', 'Display Name', 'اسم المورد', 'المورد', 'البائع']) || 'مورد';
-                      return { id: pick(c, ['Bill Number', 'Bill#', 'رقم الفاتورة']) || 'BILL-' + (1000 + i), date: (pick(c, ['Bill Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: proj, supplier: supName, desc: pick(c, ['Item Name', 'Description', 'Notes', 'البيان']) || 'مشتريات', netAmount: net, vatAmount: +(tot - net).toFixed(2) };
-                    });
-                    setBills((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' فاتورة شراء مع أسماء المشاريع والموردين!');
-                  } else if (accTab === 'estimates') {
-                    const list = rows.map((c, i) => { const tot = parseFloat(pick(c, ['Total', 'Amount', 'الإجمالي']).replace(/,/g, '')) || 0; return { id: pick(c, ['Estimate Number', 'رقم']) || 'EST-' + (1000 + i), date: (pick(c, ['Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), client: pick(c, ['Customer', 'العميل']) || 'عميل', items: [{ desc: pick(c, ['Description', 'البيان']) || 'عرض سعر مستورد', qty: 1, price: +(tot / 1.15).toFixed(2) }] }; });
-                    setEstimates((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' تقدير بنجاح!');
-                  } else if (accTab === 'receipts') {
-                    const list = rows.map((c, i) => ({ id: pick(c, ['Payment Number', 'المرجع']) || 'REC-' + (1000 + i), date: (pick(c, ['Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), client: pick(c, ['Customer', 'العميل']) || 'عميل', method: pick(c, ['Mode', 'الطريقة']) || 'تحويل بنكي', amount: parseFloat(pick(c, ['Amount', 'المبلغ']).replace(/,/g, '')) || 0 }));
-                    setReceipts((p) => [...list, ...p]); alert('✓ تم استيراد ' + list.length + ' دفعة مستلمة بنجاح!');
-                  }
-                };
-                r.readAsText(f, 'UTF-8'); e.target.value = '';
-              }} className="hidden" />
-            </label>
-          )} <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2> <div className="flex flex-wrap items-center gap-2">
             {['invoices', 'customers', 'estimates', 'receipts'].includes(accTab) && (
               <select value={filterParty} onChange={(e) => setFilterParty(e.target.value)} className="px-2.5 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none max-w-[170px]">
                 <option value="">كل العملاء ({customers.length})</option>
