@@ -147,6 +147,20 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     if (changed) setInvoices(updated);
   }, [receipts]);
 
+  
+  const getCleanProjectNames = () => {
+    let imp = [];
+    try { imp = JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]'); } catch {}
+    const fromImp = imp.map((x) => {
+      const n = String(x.name || '').trim();
+      const c = String(x.client || '').trim();
+      if (/^\d{8,}$/.test(n)) return (c && c !== '-' && !/^\d{8,}$/.test(c)) ? c : '';
+      return n;
+    });
+    const all = [...fromImp, ...projects.map((p) => p.name), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)];
+    return Array.from(new Set(all.map((v) => String(v || '').trim()).filter((v) => v && v !== 'عام' && v !== 'مستورد' && !/^\d{8,}$/.test(v))));
+  };
+
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
     <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm flex flex-col lg:flex-row  min-h-[650px]">
@@ -423,7 +437,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                     <label className="font-bold text-slate-600 block mb-1">المشروع / مركز التكلفة</label>
                     <select value={newInv.project} onChange={(e) => setNewInv({ ...newInv, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
                       <option value="">-- اختر المشروع --</option>
-                      {Array.from(new Set([...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))), ...projects.map((p) => p.name), ...invoices.map((i) => i.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^d{8,}$/.test(String(x).trim())))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
+                      {getCleanProjectNames().map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
                     </select>
                   </div>
                   <div>
