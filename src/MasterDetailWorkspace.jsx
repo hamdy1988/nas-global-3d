@@ -2,7 +2,7 @@
 import { Printer, Trash2, User, Building2, FileText, Package, Plus } from 'lucide-react';
 
 export default function MasterDetailWorkspace({
-  tab, itemsList = [], onDelete, onNew, onEdit, onEdit,
+  tab, itemsList = [], onDelete, onNew, onEdit,
   companyName, companyVat, invoices = [], bills = [], receipts = [], vendorPayments = [], calcInvTotals, printTaxInvoice
 }) {
   const [selectedId, setSelectedId] = useState(null);
@@ -294,3 +294,4 @@ export default function MasterDetailWorkspace({
     </div>
   );
 }
+
