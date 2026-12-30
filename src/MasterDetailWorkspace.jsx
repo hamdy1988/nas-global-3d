@@ -7,18 +7,17 @@ export default function MasterDetailWorkspace({
 }) {
   const [selectedId, setSelectedId] = useState(null);
   const [detailTab, setDetailTab] = useState('overview');
+  const [commentsMap, setCommentsMap] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_entity_comments_v1')) || {}; } catch { return {}; } });
+  const [commentText, setCommentText] = useState('');
 
   const selected = itemsList.find((x) => x.id === selectedId) || itemsList[0] || null;
 
-  const printStatement = (title, rows, opening = 0) => {
-    let bal = opening;
-    const trs = rows.map((r) => {
-      bal += (r.debit || 0) - (r.credit || 0);
-      return `<tr><td style="border:1px solid #ddd;padding:6px">${r.date}</td><td style="border:1px solid #ddd;padding:6px">${r.ref}</td><td style="border:1px solid #ddd;padding:6px">${r.desc}</td><td style="border:1px solid #ddd;padding:6px">${(r.debit || 0).toLocaleString()}</td><td style="border:1px solid #ddd;padding:6px">${(r.credit || 0).toLocaleString()}</td><td style="border:1px solid #ddd;padding:6px;font-weight:bold">${bal.toLocaleString()}</td></tr>`;
-    }).join('');
-    const w = window.open('', '_blank');
-    w.document.write(`<html dir="rtl"><body style="font-family:Tahoma;padding:15mm"><h2>${companyName} (${companyVat})</h2><h3>كشف حساب تفصيلي: ${title}</h3><table style="width:100%;border-collapse:collapse;text-align:right"><thead><tr style="background:#f3f4f6"><th style="border:1px solid #ddd;padding:6px">التاريخ</th><th style="border:1px solid #ddd;padding:6px">المرجع</th><th style="border:1px solid #ddd;padding:6px">البيان</th><th style="border:1px solid #ddd;padding:6px">مدين (+)</th><th style="border:1px solid #ddd;padding:6px">دائن (-)</th><th style="border:1px solid #ddd;padding:6px">الرصيد</th></tr></thead><tbody>${trs}</tbody></table><script>window.onload=function(){window.print();}</script></body></html>`);
-    w.document.close();
+  const getCustBalance = (custName) => {
+    const cInvs = invoices.filter((i) => (i.client || '').trim() === (custName || '').trim());
+    const cRecs = receipts.filter((r) => (r.client || '').trim() === (custName || '').trim());
+    const billed = cInvs.reduce((s, i) => s + calcInvTotals(i).total, 0);
+    const paid = cRecs.reduce((s, r) => s + Number(r.amount || 0), 0);
+    return { cInvs, cRecs, billed, paid, bal: Math.max(0, billed - paid) };
   };
 
   if (!itemsList.length) {
@@ -31,65 +30,162 @@ export default function MasterDetailWorkspace({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 border border-slate-200 rounded-2xl overflow-hidden bg-white min-h-[540px] text-xs">
-      {/* القائمة الجانبية المضغوطة (Right List Pane) */}
-      <div className="lg:col-span-4 border-l border-slate-200 bg-[#fbfcfd] divide-y divide-slate-100 max-h-[620px] overflow-y-auto">
+    <div className="grid grid-cols-1 lg:grid-cols-12 border border-slate-200 rounded-2xl overflow-hidden bg-white min-h-[600px] text-xs">
+      <div className="lg:col-span-3 border-l border-slate-200 bg-[#fbfcfd] divide-y divide-slate-100 max-h-[760px] overflow-y-auto">
         {itemsList.map((row) => {
           const isSel = selected?.id === row.id;
           const title = row.name || row.id;
-          const sub = tab === 'invoices' ? row.client : tab === 'bills' ? row.supplier : tab === 'items' ? `SKU: ${row.sku}` : (row.vat || row.phone || '-');
-          const amount = tab === 'invoices' ? calcInvTotals(row).total : tab === 'bills' ? (Number(row.netAmount || 0) + Number(row.vatAmount || 0)) : tab === 'items' ? Number(row.rate || 0) : null;
+          let rightBadge = null;
+          let sub = '';
+          if (tab === 'customers') {
+            const { bal } = getCustBalance(row.name);
+            sub = `SAR ${bal.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+          } else if (tab === 'invoices') {
+            sub = row.client;
+            rightBadge = `SAR ${calcInvTotals(row).total.toLocaleString()}`;
+          } else if (tab === 'bills') {
+            sub = row.supplier;
+            rightBadge = `SAR ${(Number(row.netAmount || 0) + Number(row.vatAmount || 0)).toLocaleString()}`;
+          } else if (tab === 'items') {
+            sub = `SKU: ${row.sku}`;
+            rightBadge = `SAR ${Number(row.rate || 0).toLocaleString()}`;
+          } else {
+            sub = row.vat || row.phone || '-';
+          }
           return (
-            <div key={row.id} onClick={() => { setSelectedId(row.id); setDetailTab('overview'); }} className={`p-3.5 cursor-pointer transition flex justify-between items-center ${isSel ? 'bg-blue-50 border-r-4 border-blue-600' : 'hover:bg-slate-100/70'}`}>
+            <div key={row.id} onClick={() => { setSelectedId(row.id); setDetailTab('overview'); }} className={`p-3 cursor-pointer transition flex justify-between items-center ${isSel ? 'bg-blue-50/90 border-r-4 border-blue-600' : 'hover:bg-slate-100/70'}`}>
               <div className="min-w-0">
                 <div className={`font-black truncate ${isSel ? 'text-blue-900' : 'text-slate-900'}`}>{title}</div>
-                <div className="text-[11px] text-slate-500 truncate mt-0.5">{sub}</div>
+                <div className="text-[11px] text-slate-500 font-mono mt-0.5 truncate">{sub}</div>
               </div>
-              {amount !== null && <div className="font-black text-slate-800 shrink-0 mr-2">SAR {amount.toLocaleString()}</div>}
+              {rightBadge && <div className="font-black text-slate-800 shrink-0 mr-2 text-[11px]">{rightBadge}</div>}
             </div>
           );
         })}
       </div>
 
-      {/* لوحة التفاصيل الكاملة (Left Detail Workspace) */}
-      <div className="lg:col-span-8 p-5 bg-white flex flex-col justify-between">
+      <div className="lg:col-span-9 p-5 bg-white">
         {selected && (() => {
           if (tab === 'customers') {
-            const cInvs = invoices.filter((i) => (i.client || '').trim() === (selected.name || '').trim());
-            const cRecs = receipts.filter((r) => (r.client || '').trim() === (selected.name || '').trim());
-            const billed = cInvs.reduce((s, i) => s + calcInvTotals(i).total, 0);
-            const paid = cRecs.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const { cInvs, cRecs, billed, paid, bal } = getCustBalance(selected.name);
+            const entComments = commentsMap[selected.id] || [];
             const stmtRows = [
               ...cInvs.map((i) => ({ date: i.date, ref: i.id, desc: `فاتورة مبيعات (${i.project || 'عام'})`, debit: calcInvTotals(i).total, credit: 0 })),
-              ...cRecs.map((r) => ({ date: r.date, ref: r.id, desc: `سند قبض (${r.method})`, debit: 0, credit: Number(r.amount || 0) }))
+              ...cRecs.map((r) => ({ date: r.date, ref: r.id, desc: `مدفوعات العميل (${r.method})`, debit: 0, credit: Number(r.amount || 0) }))
             ].sort((a, b) => a.date.localeCompare(b.date));
 
             return (
               <div className="space-y-4">
                 <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
-                  <div className="flex items-center gap-2.5"><div className="p-2.5 rounded-xl bg-blue-100 text-blue-700"><User className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] text-slate-500 font-mono">VAT: {selected.vat || 'غير مسجل'} | {selected.phone || '-'}</span></div></div>
+                  <div className="flex items-center gap-2.5"><div className="p-2 rounded-xl bg-blue-100 text-blue-700"><User className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] text-slate-500">{selected.company || selected.name}</span></div></div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => printStatement(selected.name, stmtRows)} className="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> طباعة كشف حساب</button>
+                    <button type="button" onClick={onNew} className="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold">+ معاملة جديدة</button>
                     <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
-                <div className="flex gap-2 border-b pb-2">
-                  {[{ id: 'overview', label: 'نظرة عامة' }, { id: 'tx', label: `المعاملات (${cInvs.length + cRecs.length})` }, { id: 'stmt', label: 'كشف الحساب' }].map((t) => (
-                    <button key={t.id} type="button" onClick={() => setDetailTab(t.id)} className={`px-3 py-1.5 rounded-lg font-black ${detailTab === t.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t.label}</button>
+
+                <div className="flex flex-wrap gap-4 border-b border-slate-200 text-xs font-black">
+                  {[{ id: 'overview', label: 'نظرة عامة' }, { id: 'comments', label: `تعليقات (${entComments.length})` }, { id: 'tx', label: 'المعاملات' }, { id: 'stmt', label: 'كشف حساب' }].map((t) => (
+                    <button key={t.id} type="button" onClick={() => setDetailTab(t.id)} className={`pb-2.5 px-1 border-b-2 transition ${detailTab === t.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{t.label}</button>
                   ))}
                 </div>
+
                 {detailTab === 'overview' && (
-                  <div className="grid grid-cols-3 gap-3 text-center">
-                    <div className="bg-slate-50 p-3.5 rounded-xl border"><span className="text-slate-500 block">إجمالي المبيعات</span><b className="text-sm">SAR {billed.toLocaleString()}</b></div>
-                    <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200"><span className="text-emerald-700 block">المقبوضات</span><b className="text-sm text-emerald-800">SAR {paid.toLocaleString()}</b></div>
-                    <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200"><span className="text-amber-800 block">الرصيد المستحق</span><b className="text-sm text-amber-950">SAR {Math.max(0, billed - paid).toLocaleString()}</b></div>
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-4 bg-slate-50/80 border rounded-2xl p-4 space-y-3">
+                      <div className="font-black text-slate-900 border-b pb-2">{selected.name}</div>
+                      <div className="space-y-2 text-[11px]">
+                        <div className="flex justify-between"><span className="text-slate-500">نوع العميل:</span><b>عمل / شركة</b></div>
+                        <div className="flex justify-between"><span className="text-slate-500">العملة الافتراضية:</span><b>SAR - ريال سعودي</b></div>
+                        <div className="flex justify-between"><span className="text-slate-500">الرقم الضريبي:</span><b className="font-mono">{selected.vat || 'غير مسجل'}</b></div>
+                        <div className="flex justify-between"><span className="text-slate-500">رقم التواصل:</span><b className="font-mono">{selected.phone || '-'}</b></div>
+                        <div className="flex justify-between"><span className="text-slate-500">فترة الاستحقاق:</span><b>المستحق عند الاستلام</b></div>
+                      </div>
+                    </div>
+                    <div className="lg:col-span-8 space-y-4">
+                      <div className="grid grid-cols-2 gap-3 bg-white border rounded-2xl p-4">
+                        <div><span className="text-[11px] text-slate-500 block">حسابات مدينة مستحقة</span><b className="text-base text-slate-900">SAR {bal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</b></div>
+                        <div className="border-r pr-4"><span className="text-[11px] text-slate-500 block">إجمالي المدفوعات المستلمة</span><b className="text-base text-emerald-700">SAR {paid.toLocaleString('en-US', { minimumFractionDigits: 2 })}</b></div>
+                      </div>
+                      <div className="bg-white border rounded-2xl p-4 space-y-2">
+                        <div className="flex justify-between items-center"><span className="font-black text-slate-800">الدخل (آخر 6 أشهر)</span><b className="text-blue-700">إجمالي الدخل: SAR {billed.toLocaleString()}</b></div>
+                        <div className="flex items-end gap-3 h-24 pt-3 px-2 border-b">
+                          {['يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'].map((m, idx) => (
+                            <div key={m} className="flex-1 flex flex-col items-center gap-1">
+                              <div className="w-full bg-amber-400/90 rounded-t" style={{ height: idx === 5 && billed > 0 ? '56px' : `${Math.min(45, (idx + 1) * 6)}px` }} />
+                              <span className="text-[10px] text-slate-400">{m}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 border rounded-2xl p-4 space-y-2">
+                        <div className="font-black text-slate-800">سجل النشاط والجدول الزمني</div>
+                        {stmtRows.length ? stmtRows.slice(0, 5).map((st, idx) => (
+                          <div key={idx} className="flex items-center gap-3 bg-white p-2.5 rounded-xl border text-[11px]">
+                            <span className="font-mono text-slate-400">{st.date}</span>
+                            <span className="w-2 h-2 rounded-full bg-blue-600" />
+                            <span className="font-bold text-slate-800">{st.desc} — <b>{st.ref}</b></span>
+                          </div>
+                        )) : <div className="text-slate-400 text-[11px]">لا توجد حركات مسجلة بعد</div>}
+                      </div>
+                    </div>
                   </div>
                 )}
-                {detailTab === 'tx' && (
-                  <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2">المرجع</th><th className="p-2">التاريخ</th><th className="p-2">المشروع</th><th className="p-2">المبلغ</th></tr></thead><tbody className="divide-y">{cInvs.map((inv) => (<tr key={inv.id}><td className="p-2 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-2">{inv.date}</td><td className="p-2">{inv.project}</td><td className="p-2 font-black">{calcInvTotals(inv).total.toLocaleString()} SAR</td></tr>))}</tbody></table>
+                {detailTab === 'comments' && (
+                  <div className="space-y-3 max-w-xl">
+                    <div className="flex gap-2">
+                      <input type="text" placeholder="أضف تعليقا أو ملاحظة داخلية حول العميل..." value={commentText} onChange={(e) => setCommentText(e.target.value)} className="flex-1 p-2.5 rounded-xl border font-bold" />
+                      <button type="button" onClick={() => { if (!commentText.trim()) return; const next = { ...commentsMap, [selected.id]: [{ text: commentText, date: new Date().toLocaleString('ar-SA') }, ...entComments] }; setCommentsMap(next); localStorage.setItem('nas_entity_comments_v1', JSON.stringify(next)); setCommentText(''); }} className="bg-blue-600 text-white px-4 py-2 rounded-xl font-black">إضافة تعليق</button>
+                    </div>
+                    {entComments.map((cm, i) => (<div key={i} className="bg-slate-50 p-3 rounded-xl border flex justify-between"><span className="font-bold">{cm.text}</span><span className="text-[10px] text-slate-400 font-mono">{cm.date}</span></div>))}
+                  </div>
                 )}
+
+                {detailTab === 'tx' && (
+                  <div className="space-y-4">
+                    <div className="border rounded-2xl overflow-hidden">
+                      <div className="bg-slate-50 px-4 py-2.5 border-b font-black text-slate-800 flex justify-between items-center"><span>الفواتير ({cInvs.length})</span><button type="button" onClick={onNew} className="text-blue-600 font-bold">+ جديد</button></div>
+                      <table className="w-full text-right border-collapse">
+                        <thead><tr className="border-b text-slate-500 text-[11px]"><th className="p-2.5">التاريخ</th><th className="p-2.5">رقم الفاتورة</th><th className="p-2.5">المشروع</th><th className="p-2.5">المبلغ</th><th className="p-2.5">الحالة</th></tr></thead>
+                        <tbody className="divide-y">{cInvs.length ? cInvs.map((inv) => (<tr key={inv.id}><td className="p-2.5 font-mono">{inv.date}</td><td className="p-2.5 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-2.5">{inv.project}</td><td className="p-2.5 font-black">SAR {calcInvTotals(inv).total.toLocaleString()}</td><td className="p-2.5">{inv.status}</td></tr>)) : <tr><td colSpan={5} className="p-4 text-center text-slate-400">لا توجد أي فواتير</td></tr>}</tbody>
+                      </table>
+                    </div>
+                    <div className="border rounded-2xl overflow-hidden">
+                      <div className="bg-slate-50 px-4 py-2.5 border-b font-black text-slate-800">مدفوعات العميل ({cRecs.length})</div>
+                      <table className="w-full text-right border-collapse">
+                        <thead><tr className="border-b text-slate-500 text-[11px]"><th className="p-2.5">التاريخ</th><th className="p-2.5">رقم المرجع</th><th className="p-2.5">وضع الدفع</th><th className="p-2.5">المبلغ</th></tr></thead>
+                        <tbody className="divide-y">{cRecs.length ? cRecs.map((rc) => (<tr key={rc.id}><td className="p-2.5 font-mono">{rc.date}</td><td className="p-2.5 font-mono">{rc.id}</td><td className="p-2.5">{rc.method}</td><td className="p-2.5 font-black text-emerald-700">SAR {Number(rc.amount).toLocaleString()}</td></tr>)) : <tr><td colSpan={4} className="p-4 text-center text-slate-400">لم يتم استلام أي مدفوعات بعد</td></tr>}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
                 {detailTab === 'stmt' && (
-                  <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2">التاريخ</th><th className="p-2">المرجع</th><th className="p-2">البيان</th><th className="p-2">مدين</th><th className="p-2">دائن</th></tr></thead><tbody className="divide-y">{stmtRows.map((r, i) => (<tr key={i}><td className="p-2">{r.date}</td><td className="p-2 font-mono">{r.ref}</td><td className="p-2">{r.desc}</td><td className="p-2 font-bold">{r.debit.toLocaleString()}</td><td className="p-2 text-emerald-700 font-bold">{r.credit.toLocaleString()}</td></tr>))}</tbody></table>
+                  <div className="space-y-3">
+                    <div className="flex justify-end"><button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-2 rounded-xl font-black flex items-center gap-1.5"><Printer className="w-4 h-4" /> طباعة / حفظ كشف الحساب PDF</button></div>
+                    <div className="border-2 border-slate-200 rounded-2xl p-6 bg-white shadow-xs space-y-5">
+                      <div className="flex justify-between items-start border-b pb-4">
+                        <div><div className="text-base font-black text-slate-900">{companyName}</div><div className="font-mono text-slate-500">الرقم الضريبي: {companyVat}</div></div>
+                        <div className="text-left"><div className="text-lg font-black text-slate-800">كشف حسابات عميل</div><div className="text-slate-600 mt-1">إلى: <b>{selected.name}</b></div></div>
+                      </div>
+                      <div className="flex justify-end">
+                        <div className="w-64 bg-slate-50 border rounded-xl p-3 space-y-1.5 text-[11px]">
+                          <div className="font-black border-b pb-1 text-slate-800">ملخص الحساب</div>
+                          <div className="flex justify-between"><span>الرصيد الافتتاحي:</span><b>SAR 0.00</b></div>
+                          <div className="flex justify-between"><span>المبلغ المفوتر:</span><b>SAR {billed.toLocaleString('en-US', { minimumFractionDigits: 2 })}</b></div>
+                          <div className="flex justify-between"><span>المبلغ المدفوع:</span><b>SAR {paid.toLocaleString('en-US', { minimumFractionDigits: 2 })}</b></div>
+                          <div className="flex justify-between font-black text-blue-900 border-t pt-1"><span>الرصيد المستحق:</span><span>SAR {bal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
+                        </div>
+                      </div>
+                      <table className="w-full text-right border-collapse">
+                        <thead><tr className="bg-slate-800 text-white"><th className="p-2.5">التاريخ</th><th className="p-2.5">المعاملات</th><th className="p-2.5">التفاصيل</th><th className="p-2.5">المبلغ</th><th className="p-2.5">المدفوعات</th><th className="p-2.5">الرصيد</th></tr></thead>
+                        <tbody className="divide-y">
+                          <tr><td className="p-2.5">01 يناير 2026</td><td className="p-2.5">*** الرصيد الافتتاحي ***</td><td className="p-2.5">-</td><td className="p-2.5">0.00</td><td className="p-2.5">0.00</td><td className="p-2.5 font-bold">0.00</td></tr>
+                          {(() => { let run = 0; return stmtRows.map((r, i) => { run += (r.debit - r.credit); return (<tr key={i}><td className="p-2.5 font-mono">{r.date}</td><td className="p-2.5 font-mono font-bold">{r.ref}</td><td className="p-2.5">{r.desc}</td><td className="p-2.5">{r.debit.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td><td className="p-2.5 text-emerald-700">{r.credit.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td><td className="p-2.5 font-black">{run.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>); }); })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 )}
               </div>
             );
@@ -99,26 +195,22 @@ export default function MasterDetailWorkspace({
             const vPays = vendorPayments.filter((p) => (p.vendor || '').trim() === (selected.name || '').trim());
             const totalB = vBills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0);
             const totalP = vPays.reduce((s, p) => s + Number(p.amount || 0), 0);
-            const stmtRows = [
-              ...vBills.map((b) => ({ date: b.date, ref: b.id, desc: `فاتورة شراء: ${b.desc}`, debit: 0, credit: Number(b.netAmount || 0) + Number(b.vatAmount || 0) })),
-              ...vPays.map((p) => ({ date: p.date, ref: p.id, desc: `سند صرف (${p.ref || 'تحويل'})`, debit: Number(p.amount || 0), credit: 0 }))
-            ].sort((a, b) => a.date.localeCompare(b.date));
-
+            const balV = Math.max(0, totalB - totalP);
             return (
               <div className="space-y-4">
                 <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
-                  <div className="flex items-center gap-2.5"><div className="p-2.5 rounded-xl bg-amber-100 text-amber-800"><Building2 className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] text-slate-500 font-mono">VAT: {selected.vat || 'غير مسجل'} | {selected.phone || '-'}</span></div></div>
+                  <div className="flex items-center gap-2.5"><div className="p-2 rounded-xl bg-amber-100 text-amber-800"><Building2 className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] font-mono text-slate-500">VAT: {selected.vat || 'غير مسجل'} | {selected.phone || '-'}</span></div></div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => printStatement(selected.name, stmtRows)} className="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> طباعة كشف حساب</button>
+                    <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> طباعة كشف حساب</button>
                     <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="bg-slate-50 p-3.5 rounded-xl border"><span className="text-slate-500 block">إجمالي المشتريات</span><b className="text-sm">SAR {totalB.toLocaleString()}</b></div>
                   <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200"><span className="text-emerald-700 block">المدفوع للمورد</span><b className="text-sm text-emerald-800">SAR {totalP.toLocaleString()}</b></div>
-                  <div className="bg-rose-50 p-3.5 rounded-xl border border-rose-200"><span className="text-rose-700 block">المستحق للمورد</span><b className="text-sm text-rose-800">SAR {Math.max(0, totalB - totalP).toLocaleString()}</b></div>
+                  <div className="bg-rose-50 p-3.5 rounded-xl border border-rose-200"><span className="text-rose-700 block">المستحق للمورد</span><b className="text-sm text-rose-800">SAR {balV.toLocaleString()}</b></div>
                 </div>
-                <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2">المرجع</th><th className="p-2">التاريخ</th><th className="p-2">المشروع</th><th className="p-2">البيان</th><th className="p-2">الإجمالي</th></tr></thead><tbody className="divide-y">{vBills.map((bl) => (<tr key={bl.id}><td className="p-2 font-mono font-bold">{bl.id}</td><td className="p-2">{bl.date}</td><td className="p-2">{bl.project}</td><td className="p-2">{bl.desc}</td><td className="p-2 font-black text-rose-700">{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</td></tr>))}</tbody></table>
+                <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2.5">المرجع</th><th className="p-2.5">التاريخ</th><th className="p-2.5">المشروع</th><th className="p-2.5">البيان</th><th className="p-2.5">الإجمالي</th></tr></thead><tbody className="divide-y">{vBills.map((bl) => (<tr key={bl.id}><td className="p-2.5 font-mono font-bold">{bl.id}</td><td className="p-2.5">{bl.date}</td><td className="p-2.5">{bl.project}</td><td className="p-2.5">{bl.desc}</td><td className="p-2.5 font-black text-rose-700">{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</td></tr>))}</tbody></table>
               </div>
             );
           }
@@ -127,7 +219,7 @@ export default function MasterDetailWorkspace({
             return (
               <div className="space-y-4">
                 <div className="flex justify-between items-center border-b pb-3">
-                  <div className="flex items-center gap-2.5"><div className="p-2.5 rounded-xl bg-blue-100 text-blue-700"><Package className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] font-mono text-slate-500">SKU: {selected.sku} | {selected.warehouse}</span></div></div>
+                  <div className="flex items-center gap-2.5"><div className="p-2 rounded-xl bg-blue-100 text-blue-700"><Package className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] font-mono text-slate-500">SKU: {selected.sku} | {selected.warehouse}</span></div></div>
                   <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
@@ -139,6 +231,7 @@ export default function MasterDetailWorkspace({
               </div>
             );
           }
+
           if (tab === 'invoices') {
             const totals = calcInvTotals(selected);
             return (
