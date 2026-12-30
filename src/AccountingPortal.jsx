@@ -236,6 +236,90 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-sm">+ إضافة سجل جديد</h3><button onClick={() => setShowNewModal(false)}><X className="w-4 h-4" /></button></div>
+            {accTab === 'bills' && (
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const sub = newBill.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0);
+                const afterDisc = sub * (1 - (Number(newBill.discountPct) || 0) / 100);
+                const vat = +(afterDisc * 0.15).toFixed(2);
+                const summaryDesc = newBill.items.map((x) => x.desc).filter(Boolean).join(' + ') || 'مشتريات';
+                setBills((p) => [{
+                  id: newBill.billNo.trim() || 'BILL-' + Date.now().toString().slice(-4),
+                  date: newBill.date,
+                  project: newBill.project || 'عام',
+                  supplier: newBill.supplier,
+                  desc: summaryDesc,
+                  netAmount: +afterDisc.toFixed(2),
+                  vatAmount: vat,
+                  attachmentName: newBill.attachmentName,
+                  attachmentData: newBill.attachmentData
+                }, ...p]);
+                setNewBill({ billNo: '', terms: 'المستحق عند الاستلام', date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), project: '', supplier: '', discountPct: 0, attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
+                setShowNewModal(false);
+              }} className="space-y-3 text-xs max-h-[75vh] overflow-y-auto px-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">اسم المورد *</label>
+                    <input type="text" list="vendors-dl" required placeholder="اختر أو اكتب اسم المورد" value={newBill.supplier} onChange={(e) => setNewBill({ ...newBill, supplier: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
+                    <datalist id="vendors-dl">{vendors.map((v) => <option key={v.id} value={v.name} />)}</datalist>
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">رقم فاتورة الشراء</label>
+                    <input type="text" placeholder={'INV-' + (9000 + bills.length + 1)} value={newBill.billNo} onChange={(e) => setNewBill({ ...newBill, billNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">تاريخ الفاتورة</label>
+                    <input type="date" value={newBill.date} onChange={(e) => setNewBill({ ...newBill, date: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">تاريخ الاستحقاق</label>
+                    <input type="date" value={newBill.dueDate} onChange={(e) => setNewBill({ ...newBill, dueDate: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">شروط الدفع</label>
+                    <select value={newBill.terms} onChange={(e) => setNewBill({ ...newBill, terms: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
+                      <option>المستحق عند الاستلام</option><option>صافي 15 يوم</option><option>صافي 30 يوم</option><option>صافي 60 يوم</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">المشروع / مركز التكلفة</label>
+                    <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
+                      <option value="">-- اختر المشروع --</option>
+                      {Array.from(new Set([
+                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.client && x.client !== '-' && /^d+$/.test(String(x.name)) ? x.client : x.name)),
+                        ...projects.map((p) => p.name),
+                        ...invoices.map((i) => i.project),
+                        ...bills.map((b) => b.project)
+                      ].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="border rounded-2xl p-3 bg-slate-50 space-y-2">
+                  <div className="font-black text-slate-700">جدول العناصر</div>
+                  {newBill.items.map((it, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                      <input type="text" required placeholder="العنصر / المادة" value={it.desc} onChange={(e) => setNewBill({ ...newBill, items: newBill.items.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x) })} className="col-span-6 p-2 rounded-lg border bg-white" />
+                      <input type="number" step="0.01" required placeholder="الكمية" value={it.qty} onChange={(e) => setNewBill({ ...newBill, items: newBill.items.map((x, i) => i === idx ? { ...x, qty: Number(e.target.value) } : x) })} className="col-span-2 p-2 rounded-lg border bg-white text-center" />
+                      <input type="number" step="0.01" required placeholder="السعر" value={it.price || ''} onChange={(e) => setNewBill({ ...newBill, items: newBill.items.map((x, i) => i === idx ? { ...x, price: Number(e.target.value) } : x) })} className="col-span-3 p-2 rounded-lg border bg-white text-center" />
+                      <button type="button" onClick={() => setNewBill({ ...newBill, items: newBill.items.filter((_, i) => i !== idx) })} className="col-span-1 text-rose-500 font-black">✕</button>
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setNewBill({ ...newBill, items: [...newBill.items, { desc: '', qty: 1, price: 0 }] })} className="text-blue-700 font-black">+ إضافة سطر جديد</button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-blue-50/70 p-3 rounded-2xl border border-blue-200 items-center">
+                  <div>
+                    <label className="font-black text-blue-950 block mb-1">إرفاق ملف الفاتورة (PDF / صورة)</label>
+                    <input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setNewBill((pv) => ({ ...pv, attachmentName: f.name, attachmentData: String(r.result) })); r.readAsDataURL(f); }} className="text-[11px] w-full" />
+                  </div>
+                  <div className="space-y-1 text-left">
+                    <div className="flex justify-between"><span>المجموع الفرعي:</span><b>SAR {newBill.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0).toLocaleString()}</b></div>
+                    <div className="flex justify-between items-center"><span>خصم %:</span><input type="number" min="0" max="100" value={newBill.discountPct} onChange={(e) => setNewBill({ ...newBill, discountPct: Number(e.target.value) })} className="w-16 p-1 rounded border text-center bg-white font-bold" /></div>
+                    <div className="flex justify-between text-sm font-black text-emerald-800 border-t pt-1"><span>الإجمالي:</span><span>SAR {+(newBill.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0) * (1 - (Number(newBill.discountPct) || 0) / 100) * 1.15).toFixed(2).toLocaleString()}</span></div>
+                  </div>
+                </div>
+                <button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ فاتورة الشراء</button>
+              </form>
+            )}
             {accTab === 'invoices' && (
               <form onSubmit={(e) => {
                 e.preventDefault();
