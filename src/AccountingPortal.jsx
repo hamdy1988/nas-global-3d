@@ -17,13 +17,13 @@ import { Plus, MoreVertical, Search, Printer, Trash2, FileText, Users, Briefcase
 import CoaLedger from './CoaLedger';
 
 
-function FullBillBuilder({ onClose, onSave, vendors = [], projects = [], invoices = [], bills = [], nextNo }) {
-  const [form, setForm] = useState({ supplier: '', billNo: nextNo, date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), terms: 'المستحق عند الاستلام', project: '', discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
+function FullBillBuilder({ onClose, onSave, vendors = [], projects = [], invoices = [], bills = [], nextNo, initialData = null }) {
+  const [form, setForm] = useState(initialData ? { supplier: initialData.supplier || '', billNo: initialData.id || nextNo, date: initialData.date || new Date().toISOString().slice(0, 10), dueDate: initialData.date || new Date().toISOString().slice(0, 10), terms: 'المستحق عند الاستلام', project: initialData.project || '', taxRate: Number(initialData.vatAmount) > 0 ? 15 : 0, discountPct: 0, notes: '', attachmentName: initialData.attachmentName || '', attachmentData: initialData.attachmentData || '', items: initialData.rawItems || [{ desc: initialData.desc || '', qty: 1, price: Number(initialData.netAmount || 0) }] } : { supplier: '', billNo: nextNo, date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), terms: 'المستحق عند الاستلام', project: '', taxRate: 15, discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
   let imp = []; try { imp = JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]'); } catch {}
   const cleanProjs = Array.from(new Set([...imp.map((x) => (!/^\d{8,}$/.test(String(x.name || '').trim()) ? x.name : (x.client && x.client !== '-' ? x.client : ''))), ...projects.map((p) => p.name), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((v) => v && v !== 'عام' && v !== 'مستورد' && !/^\d{8,}$/.test(String(v)))));
   const sub = form.items.reduce((a, b) => a + Number(b.qty || 0) * Number(b.price || 0), 0);
   const net = +(sub * (1 - (Number(form.discountPct) || 0) / 100)).toFixed(2);
-  const vat = +(net * 0.15).toFixed(2);
+  const vat = +(net * ((Number(form.taxRate) ?? 15) / 100)).toFixed(2);
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xs text-xs">
       <div className="p-6 space-y-5">
@@ -51,7 +51,7 @@ function FullBillBuilder({ onClose, onSave, vendors = [], projects = [], invoice
           <div><label className="font-bold text-slate-700 block mb-1">إرفاق ملف الفاتورة (PDF / صورة)</label><input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setForm((p) => ({ ...p, attachmentName: f.name, attachmentData: String(r.result) })); r.readAsDataURL(f); }} /></div>
           <div className="bg-[#f8f9fb] p-4 rounded-2xl border space-y-2">
             <div className="flex justify-between"><span>المجموع الفرعي:</span><b className="font-mono">{net.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</b></div>
-            <div className="flex justify-between"><span>ضريبة القيمة المضافة 15%:</span><b className="font-mono">{vat.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</b></div>
+            <div className="flex justify-between"><span>الضريبة (<select value={form.taxRate} onChange={(e) => setForm({ ...form, taxRate: Number(e.target.value) })} className="bg-white border rounded px-1.5 py-0.5 font-bold"><option value={15}>15%</option><option value={0}>معفى 0%</option></select>):</span><b className="font-mono">{vat.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</b></div>
             <div className="flex justify-between text-base font-black text-slate-900 border-t pt-2"><span>الإجمالي (SAR):</span><span className="font-mono">{(net + vat).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
           </div>
         </div>
@@ -69,6 +69,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [orgProfile, setOrgProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_org_profile_v1')) || { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر - المنطقة الشرقية', logo: '' }; } catch { return { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر', logo: '' }; } });
   const [accTab, setAccTab] = useState(() => sessionStorage.getItem('nas_acc_tab') || 'home');
   const [showNewModal, setShowNewModal] = useState(false);
+  const [editingRecord, setEditingRecord] = useState(null);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterProject, setFilterProject] = useState('');
@@ -312,7 +313,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             </table>
           )}
           {accTab === 'sector_ops' && <SectorOperations industry={orgProfile?.industry || 'trading'} orgName={orgProfile?.name || companyName} companyVat={companyVat} catalogItems={catalogItems} setCatalogItems={setCatalogItems} invoices={invoices} bills={bills} setInvoices={setInvoices} setBills={setBills} />}
-          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder onClose={() => setShowNewModal(false)} onSave={(invObj) => { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : showNewModal && accTab === 'bills' ? (<FullBillBuilder onClose={() => setShowNewModal(false)} onSave={(bObj) => { setBills((p) => [bObj, ...p]); adjustInventoryStock(bObj.rawItems || [], 1); setShowNewModal(false); }} vendors={vendors} projects={projects} invoices={invoices} bills={bills} nextNo={'BILL-' + (1000 + bills.length + 1)} />) : showNewModal && (accTab === 'vendors' || accTab === 'customers') ? (<FullContactBuilder type={accTab === 'vendors' ? 'vendor' : 'customer'} onClose={() => setShowNewModal(false)} onSave={(obj) => { if (accTab === 'vendors') setVendors((p) => [obj, ...p]); else setCustomers((p) => [obj, ...p]); setShowNewModal(false); }} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
+          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder initialData={editingRecord} onClose={() => { setShowNewModal(false); setEditingRecord(null); }} onSave={(invObj) => { if (editingRecord) { setInvoices((p) => p.map((x) => x.id === editingRecord.id ? invObj : x)); setEditingRecord(null); } else { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); } setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : showNewModal && accTab === 'bills' ? (<FullBillBuilder initialData={editingRecord} onClose={() => { setShowNewModal(false); setEditingRecord(null); }} onSave={(bObj) => { if (editingRecord) { setBills((p) => p.map((x) => x.id === editingRecord.id ? bObj : x)); setEditingRecord(null); } else { setBills((p) => [bObj, ...p]); adjustInventoryStock(bObj.rawItems || [], 1); } setShowNewModal(false); }} vendors={vendors} projects={projects} invoices={invoices} bills={bills} nextNo={'BILL-' + (1000 + bills.length + 1)} />) : showNewModal && (accTab === 'vendors' || accTab === 'customers') ? (<FullContactBuilder type={accTab === 'vendors' ? 'vendor' : 'customer'} onClose={() => setShowNewModal(false)} onSave={(obj) => { if (accTab === 'vendors') setVendors((p) => [obj, ...p]); else setCustomers((p) => [obj, ...p]); setShowNewModal(false); }} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
             <MasterDetailWorkspace
               tab={accTab}
               itemsList={
@@ -329,6 +330,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 if (accTab === 'invoices') setInvoices((p) => p.filter((x) => x.id !== id));
                 if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
               }}
+              onEdit={(rec) => { setEditingRecord(rec); setShowNewModal(true); }}
               onNew={(targetTab, prefillParty) => {
     if (targetTab) {
       setAccTab(targetTab);

@@ -1,11 +1,11 @@
 ﻿import React, { useState } from 'react';
 import { Plus, X, Search, Upload, FileText } from 'lucide-react';
 
-export default function FullInvoiceBuilder({ onClose, onSave, customers = [], catalogItems = [], nextNo }) {
+export default function FullInvoiceBuilder({ onClose, onSave, customers = [], catalogItems = [], nextNo, initialData = null }) {
   const [projects] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]'); } catch { return []; } });
   const cleanProjects = Array.from(new Set(projects.map((x) => (!/^\d{8,}$/.test(String(x.name || '').trim()) ? x.name : (x.client && x.client !== '-' ? x.client : ''))).filter((v) => v && v !== 'عام' && !/^\d{8,}$/.test(String(v)))));
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(initialData ? { client: initialData.client || '', invNo: initialData.id || nextNo, orderNo: initialData.orderNo || '', date: initialData.date || new Date().toISOString().slice(0, 10), terms: 'المستحق عند الاستلام', dueDate: initialData.dueDate || initialData.date || new Date().toISOString().slice(0, 10), supplyDate: initialData.date || new Date().toISOString().slice(0, 10), txType: 'فاتورة ضريبية (B2B)', project: initialData.project || '', subject: '', status: initialData.status || 'مدفوعة', notes: 'شكرا لتعاملكم معنا.', termsText: 'تدفع الفاتورة خلال المدة المحددة أعلاه.', attachmentName: '', attachmentData: '', items: (initialData.items || []).map((it) => ({ desc: it.desc, qty: it.qty, price: it.price, discount: 0, taxRate: 15 })) } : {
     client: '',
     invNo: nextNo,
     orderNo: '',
