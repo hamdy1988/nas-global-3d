@@ -250,7 +250,12 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   <div><label className="font-bold text-slate-600 block mb-1">اسم العميل *</label><input type="text" required placeholder="اسم العميل أو المالك" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
                   <div><label className="font-bold text-slate-600 block mb-1">رقم الفاتورة</label><input type="text" placeholder={`INV-${String(invoices.length + 1).padStart(6, '0')}`} value={newInv.invNo} onChange={(e) => setNewInv({ ...newInv, invNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" /></div>
                   <div><label className="font-bold text-slate-600 block mb-1">رقم الطلب / الدفعة</label><input type="text" placeholder="مثال: دفعة رقم 6 سقف الأرضي" value={newInv.orderNo} onChange={(e) => setNewInv({ ...newInv, orderNo: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
-                  <div><label className="font-bold text-slate-600 block mb-1">المشروع</label><select value={newInv.project} onChange={(e) => { const f = projects.find((x) => x.name === e.target.value); setNewInv({ ...newInv, project: e.target.value, client: f ? f.client : newInv.client }); }} className="w-full p-2 rounded-xl border font-bold bg-white"><option value="">-- اختر المشروع --</option>{projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}</select></div>
+                  <div><label className="font-bold text-slate-600 block mb-1">المشروع</label><select value={newInv.project} onChange={(e) => { const f = projects.find((x) => x.name === e.target.value); setNewInv({ ...newInv, project: e.target.value, client: f ? f.client : newInv.client }); }} className="w-full p-2 rounded-xl border font-bold bg-white"><option value="">-- اختر المشروع --</option>{Array.from(new Set([
+  ...projects.map((p) => p.name),
+  ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.name)),
+  ...invoices.map((i) => i.project),
+  ...bills.map((b) => b.project)
+].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}</select></div>
                   <div><label className="font-bold text-slate-600 block mb-1">تاريخ الفاتورة</label><input type="date" value={newInv.date} onChange={(e) => setNewInv({ ...newInv, date: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
                   <div><label className="font-bold text-slate-600 block mb-1">تاريخ الاستحقاق</label><input type="date" value={newInv.dueDate} onChange={(e) => setNewInv({ ...newInv, dueDate: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
                 </div>
@@ -337,7 +342,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                     <label className="font-bold text-slate-600 block mb-1">المشروع</label>
                     <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
                       <option value="">-- عام --</option>{Array.from(new Set([...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.name)), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
-                      {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                      
                     </select>
                   </div>
                 </div>
