@@ -113,6 +113,40 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     { id: 'users', label: 'المستخدمون والباقات', icon: Users },
     { id: 'settings', label: 'إعدادات المنشأة', icon: Home }
   ];
+  
+  const adjustInventoryStock = (lineItems, direction) => {
+    if (!Array.isArray(lineItems) || !lineItems.length) return;
+    setCatalogItems((prev) => prev.map((cat) => {
+      const matched = lineItems.filter((li) => (li.desc || '').trim() === (cat.name || '').trim() || (li.desc || '').trim() === (cat.sku || '').trim());
+      if (!matched.length) return cat;
+      const totalQty = matched.reduce((acc, m) => acc + (Number(m.qty) || 0), 0);
+      const nextQty = Math.max(0, (Number(cat.openingQty) || 0) + (direction * totalQty));
+      return { ...cat, openingQty: +nextQty.toFixed(2) };
+    }));
+  };
+
+  useEffect(() => {
+    if (!receipts.length || !invoices.length) return;
+    const paidByClient = {};
+    receipts.forEach((r) => {
+      const k = (r.client || '').trim();
+      if (k) paidByClient[k] = (paidByClient[k] || 0) + (Number(r.amount) || 0);
+    });
+    let changed = false;
+    const updated = invoices.map((inv) => {
+      const k = (inv.client || '').trim();
+      const avail = paidByClient[k] || 0;
+      const tot = calcInvTotals(inv).total;
+      if (inv.status !== 'مدفوعة' && avail >= tot && tot > 0) {
+        paidByClient[k] = +(avail - tot).toFixed(2);
+        changed = true;
+        return { ...inv, status: 'مدفوعة' };
+      }
+      return inv;
+    });
+    if (changed) setInvoices(updated);
+  }, [receipts]);
+
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
     <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm flex flex-col lg:flex-row  min-h-[650px]">
@@ -254,6 +288,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   attachmentName: newBill.attachmentName,
                   attachmentData: newBill.attachmentData
                 }, ...p]);
+                adjustInventoryStock(newBill.items, 1);
                 setNewBill({ billNo: '', terms: 'المستحق عند الاستلام', date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), project: '', supplier: '', discountPct: 0, attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
                 setShowNewModal(false);
               }} className="space-y-3 text-xs max-h-[75vh] overflow-y-auto px-1">
