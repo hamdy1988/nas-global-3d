@@ -222,12 +222,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         <div className="p-5 flex-1 overflow-x-auto space-y-5">
           {accTab === 'home' && (<div className="space-y-5"><ProDashboard orgProfile={orgProfile} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} calcInvTotals={calcInvTotals} onNavigate={(t) => setAccTab(t)} onNewAction={(t) => { setAccTab(t); setShowNewModal(true); }} /><ZohoImporter importCOACSV={importCOACSV} setCustomers={setCustomers} setVendors={setVendors} setCatalogItems={setCatalogItems} setInvoices={setInvoices} setBills={setBills} /></div>)}
           
-          {accTab === 'customers' && (
-            <table className="w-full text-xs text-right border-collapse">
-              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">اسم العميل</th><th className="p-3">اسم الشركة</th><th className="p-3">الهاتف</th><th className="p-3">الرقم الضريبي</th><th className="p-3 text-center">المستحق</th></tr></thead>
-              <tbody className="divide-y">{customers.filter((c) => c.name.includes(searchQuery)).map((c) => { const due = invoices.filter((i) => i.client === c.name && i.status !== 'مدفوعة').reduce((a, b) => a + calcInvTotals(b).total, 0); return (<tr key={c.id} className="hover:bg-blue-50/40"><td className="p-3 font-bold text-blue-700">{c.name}</td><td className="p-3">{c.company || '-'}</td><td className="p-3 font-mono">{c.phone || '-'}</td><td className="p-3 font-mono">{c.vat || '-'}</td><td className="p-3 text-center font-black">{due.toLocaleString()} SAR</td></tr>); })}</tbody>
-            </table>
-          )}
+          
           {(accTab === 'receipts' || accTab === 'credit_notes') && <ReceivablesModule orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} invoices={invoices} customers={customers} projects={projects} receipts={receipts} setReceipts={setReceipts} creditNotes={creditNotes} setCreditNotes={setCreditNotes} />}
           {accTab === 'estimates' && (
             <table className="w-full text-xs text-right border-collapse">
@@ -452,6 +447,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     </div>
   );
 }
+
 
 
 
