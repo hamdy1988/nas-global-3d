@@ -336,7 +336,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">المشروع</label>
                     <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
-                      <option value="">-- عام --</option>
+                      <option value="">-- عام --</option>{Array.from(new Set([...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.name)), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
                       {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
                     </select>
                   </div>
