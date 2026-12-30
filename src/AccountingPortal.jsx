@@ -1,3 +1,4 @@
+import FullInvoiceBuilder from './FullInvoiceBuilder';
 import MasterDetailWorkspace from './MasterDetailWorkspace';
 import FullErpSubModules from './FullErpSubModules';
 import BankingAndDocs from './BankingAndDocs';
