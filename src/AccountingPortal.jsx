@@ -97,7 +97,64 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     r.readAsText(f, 'UTF-8'); e.target.value = '';
   };
   const exportCOAExcel = () => { const rows = coa.map((c) => `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.type}</td><td>${getAccountStats(c.code).closing}</td></tr>`).join(''); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html dir="rtl"><meta charset="utf-8"/><body><table border="1">${rows}</table></body></html>`], { type: 'application/vnd.ms-excel' })); a.download = 'ERP_Export.xls'; a.click(); };
-  const printTaxInvoice = (inv) => { const { vat, total } = calcInvTotals(inv); const enc = new TextEncoder(); const fields = [[1, companyName], [2, companyVat], [3, `${inv.date}T12:00:00Z`], [4, total.toFixed(2)], [5, vat.toFixed(2)]]; const chunks = []; for (const [t, v] of fields) { const b = enc.encode(String(v)); chunks.push(t, b.length, ...b); } let bin = ''; for (const x of chunks) bin += String.fromCharCode(x); const qr = `https://qrserver.com{encodeURIComponent(btoa(bin))}`; const w = window.open('', '_blank'); w.document.write(`<html dir="rtl"><body style="font-family:Tahoma;padding:15mm"><h2>${companyName} (${companyVat})</h2><img src="${qr}"/><p>${inv.id} - ${inv.client} - ${total} SAR</p><script>window.onload=function(){window.print();}</script></body></html>`); w.document.close(); };
+  const printTaxInvoice = (inv) => {
+    const t = calcInvTotals(inv);
+    const cust = customers.find((c) => (c.name || '').trim() === (inv.client || '').trim()) || {};
+    const enc = (tag, val) => { const b = new TextEncoder().encode(String(val)); return String.fromCharCode(tag, b.length) + String.fromCharCode(...b); };
+    const tlv = btoa(enc(1, orgProfile?.name || companyName || 'NAS') + enc(2, companyVat || '300000000000003') + enc(3, new Date(inv.date || Date.now()).toISOString()) + enc(4, t.total.toFixed(2)) + enc(5, t.vat.toFixed(2)));
+    const qrImg = 'https://qrserver.com' + encodeURIComponent(tlv);
+    const rowsHtml = (inv.items || []).map((it, idx) => {
+      const lineNet = Number(it.qty || 1) * Number(it.price || 0);
+      const lineVat = +(lineNet * 0.15).toFixed(2);
+      const lineTot = +(lineNet + lineVat).toFixed(2);
+      return '<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center">' + (idx + 1) + '</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;font-weight:bold">' + (it.desc || '-') + '</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center">' + it.qty + '</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center">' + Number(it.price || 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) + '</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center">' + lineVat.toLocaleString('en-US', { minimumFractionDigits: 2 }) + '</td><td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:bold">' + lineTot.toLocaleString('en-US', { minimumFractionDigits: 2 }) + '</td></tr>';
+    }).join('');
+    const w = window.open('', '_blank');
+    w.document.write(`<html dir="rtl"><head><title>فاتورة ضريبية - ${inv.id}</title><style>@page{size:A4;margin:12mm}body{font-family:Tahoma,Arial,sans-serif;color:#0f172a;margin:0;padding:0}</style></head><body>
+      <div style="max-width:800px;margin:auto;border:1px solid #cbd5e1;border-radius:12px;padding:24px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1e3a8a;padding-bottom:16px;margin-bottom:20px">
+          <div>
+            <div style="font-size:22px;font-weight:900;color:#1e3a8a">${orgProfile?.name || companyName}</div>
+            <div style="font-size:12px;color:#475569;margin-top:4px">${orgProfile?.address || 'المملكة العربية السعودية'}</div>
+            <div style="font-size:12px;font-weight:bold;color:#0f172a;margin-top:4px">الرقم الضريبي للمنشأة: <span style="font-family:monospace">${companyVat}</span></div>
+          </div>
+          <div style="text-align:center">
+            <div style="background:#1e3a8a;color:#fff;padding:6px 18px;border-radius:8px;font-weight:900;font-size:15px">فاتورة ضريبية / TAX INVOICE</div>
+            <div style="font-family:monospace;font-size:14px;font-weight:bold;margin-top:8px;color:#1e3a8a">#${inv.id}</div>
+          </div>
+          <div><img src="${qrImg}" width="115" height="115" style="border:1px solid #e2e8f0;padding:4px;border-radius:8px" /></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:20px;font-size:12px">
+          <div style="line-height:1.9">
+            <div><span style="color:#64748b">العميل / السادة:</span> <b style="font-size:14px">${inv.client}</b></div>
+            <div><span style="color:#64748b">الرقم الضريبي للعميل:</span> <b style="font-family:monospace">${cust.vat || 'غير مسجل'}</b></div>
+            <div><span style="color:#64748b">رقم التواصل:</span> <b style="font-family:monospace">${cust.phone || '-'}</b></div>
+          </div>
+          <div style="line-height:1.9;text-align:left">
+            <div><span style="color:#64748b">تاريخ الإصدار:</span> <b style="font-family:monospace">${inv.date}</b></div>
+            <div><span style="color:#64748b">المشروع / الموقع:</span> <b>${inv.project || 'عام'}</b></div>
+            <div><span style="color:#64748b">حالة السداد:</span> <b style="color:${inv.status === 'مدفوعة' ? '#059669' : '#d97706'}">${inv.status}</b></div>
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px">
+          <thead><tr style="background:#1e3a8a;color:#fff"><th style="padding:10px;text-align:center">#</th><th style="padding:10px;text-align:right">البيان / الوصف</th><th style="padding:10px;text-align:center">الكمية</th><th style="padding:10px;text-align:center">سعر الوحدة</th><th style="padding:10px;text-align:center">الضريبة 15%</th><th style="padding:10px;text-align:center">الإجمالي (SAR)</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end">
+          <div style="font-size:11px;color:#64748b;max-width:360px;line-height:1.7">
+            <b>ملاحظات وشروط:</b><br/>تم إصدار هذه الفاتورة إلكترونيا وفق متطلبات هيئة الزكاة والضريبة والجمارك (ZATCA).
+          </div>
+          <div style="width:270px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font-size:13px">
+            <div style="display:flex;justify-content:space-between;padding:4px 0"><span>المجموع غير شامل الضريبة:</span><b>${t.net.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</b></div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0"><span>ضريبة القيمة المضافة (15%):</span><b>${t.vat.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</b></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0 2px;margin-top:6px;border-top:2px solid #1e3a8a;font-size:15px;font-weight:900;color:#1e3a8a"><span>الإجمالي المستحق:</span><span>${t.total.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</span></div>
+          </div>
+        </div>
+      </div>
+      <script>window.onload=function(){setTimeout(function(){window.print();},400);}</script>
+    </body></html>`);
+    w.document.close();
+  };
   const NAV = [
     { id: 'sector_ops', label: 'وحدة التشغيل التخصصية', icon: Briefcase },
     { id: 'home', label: 'لوحة المعلومات (Dashboard)', icon: Home },
