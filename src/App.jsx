@@ -1176,7 +1176,7 @@ export default function App() {
         </section>
       </main>
 
-    {isSaasOpen && (<div className="fixed inset-0 bg-slate-100 z-[9999] overflow-y-auto"><SaasPortalGate onBackToMain={() => setIsSaasOpen(false)} /></div>)}
+    {isSaasOpen && (<div className="min-h-screen bg-slate-100 relative z-50"><SaasPortalGate onBackToMain={() => setIsSaasOpen(false)} /></div>)}
       {showHRPortal && <HRPortal onClose={() => setShowHRPortal(false)} companyName={officeName} />}
 
       {showSbcCert && (
