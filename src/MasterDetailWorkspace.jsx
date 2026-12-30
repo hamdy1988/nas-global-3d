@@ -10,6 +10,22 @@ export default function MasterDetailWorkspace({
   const [commentsMap, setCommentsMap] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_entity_comments_v1')) || {}; } catch { return {}; } });
   const [commentText, setCommentText] = useState('');
 
+  
+  const resolveProjName = (val) => {
+    const v = String(val || '').trim();
+    if (!v || v === 'عام' || v === 'مستورد') return 'عام';
+    if (!/^\d{8,}$/.test(v)) return v;
+    try {
+      const imp = JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]');
+      const found = imp.find((p) => String(p.name).trim() === v || String(p.id).trim() === v);
+      if (found) {
+        const clean = String(found.client || found.name || '').trim();
+        if (clean && clean !== '-' && !/^\d{8,}$/.test(clean)) return clean;
+      }
+    } catch {}
+    return 'مشروع مسجل';
+  };
+
   const selected = itemsList.find((x) => x.id === selectedId) || itemsList[0] || null;
 
   const getCustBalance = (custName) => {
@@ -151,7 +167,7 @@ export default function MasterDetailWorkspace({
                       <div className="bg-slate-50 px-4 py-2.5 border-b font-black text-slate-800 flex justify-between items-center"><span>الفواتير ({cInvs.length})</span><button type="button" onClick={onNew} className="text-blue-600 font-bold">+ جديد</button></div>
                       <table className="w-full text-right border-collapse">
                         <thead><tr className="border-b text-slate-500 text-[11px]"><th className="p-2.5">التاريخ</th><th className="p-2.5">رقم الفاتورة</th><th className="p-2.5">المشروع</th><th className="p-2.5">المبلغ</th><th className="p-2.5">الحالة</th></tr></thead>
-                        <tbody className="divide-y">{cInvs.length ? cInvs.map((inv) => (<tr key={inv.id}><td className="p-2.5 font-mono">{inv.date}</td><td className="p-2.5 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-2.5">{inv.project}</td><td className="p-2.5 font-black">SAR {calcInvTotals(inv).total.toLocaleString()}</td><td className="p-2.5">{inv.status}</td></tr>)) : <tr><td colSpan={5} className="p-4 text-center text-slate-400">لا توجد أي فواتير</td></tr>}</tbody>
+                        <tbody className="divide-y">{cInvs.length ? cInvs.map((inv) => (<tr key={inv.id}><td className="p-2.5 font-mono">{inv.date}</td><td className="p-2.5 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-2.5">{resolveProjName(inv.project)}</td><td className="p-2.5 font-black">SAR {calcInvTotals(inv).total.toLocaleString()}</td><td className="p-2.5">{inv.status}</td></tr>)) : <tr><td colSpan={5} className="p-4 text-center text-slate-400">لا توجد أي فواتير</td></tr>}</tbody>
                       </table>
                     </div>
                     <div className="border rounded-2xl overflow-hidden">
@@ -214,7 +230,7 @@ export default function MasterDetailWorkspace({
                   <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200"><span className="text-emerald-700 block">المدفوع للمورد</span><b className="text-sm text-emerald-800">SAR {totalP.toLocaleString()}</b></div>
                   <div className="bg-rose-50 p-3.5 rounded-xl border border-rose-200"><span className="text-rose-700 block">المستحق للمورد</span><b className="text-sm text-rose-800">SAR {balV.toLocaleString()}</b></div>
                 </div>
-                <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2.5">المرجع</th><th className="p-2.5">التاريخ</th><th className="p-2.5">المشروع</th><th className="p-2.5">البيان</th><th className="p-2.5">الإجمالي</th></tr></thead><tbody className="divide-y">{vBills.map((bl) => (<tr key={bl.id}><td className="p-2.5 font-mono font-bold">{bl.id}</td><td className="p-2.5">{bl.date}</td><td className="p-2.5">{bl.project}</td><td className="p-2.5">{bl.desc}</td><td className="p-2.5 font-black text-rose-700">{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</td></tr>))}</tbody></table>
+                <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2.5">المرجع</th><th className="p-2.5">التاريخ</th><th className="p-2.5">المشروع</th><th className="p-2.5">البيان</th><th className="p-2.5">الإجمالي</th></tr></thead><tbody className="divide-y">{vBills.map((bl) => (<tr key={bl.id}><td className="p-2.5 font-mono font-bold">{bl.id}</td><td className="p-2.5">{bl.date}</td><td className="p-2.5">{resolveProjName(bl.project)}</td><td className="p-2.5">{bl.desc}</td><td className="p-2.5 font-black text-rose-700">{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</td></tr>))}</tbody></table>
               </div>
             );
           }
@@ -250,7 +266,7 @@ export default function MasterDetailWorkspace({
                 <div className="border rounded-2xl p-5 bg-[#fcfcfd] space-y-4">
                   <div className="flex justify-between border-b pb-3">
                     <div><div className="font-black text-sm">{companyName}</div><div className="font-mono text-slate-500">VAT: {companyVat}</div></div>
-                    <div className="text-left"><div>العميل: <b>{selected.client}</b></div><div>المشروع: <b>{selected.project || 'عام'}</b></div><div>التاريخ: <b className="font-mono">{selected.date}</b></div></div>
+                    <div className="text-left"><div>العميل: <b>{selected.client}</b></div><div>المشروع: <b>{resolveProjName(selected.project)}</b></div><div>التاريخ: <b className="font-mono">{selected.date}</b></div></div>
                   </div>
                   <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-100 border-y"><th className="p-2">البند</th><th className="p-2 text-center">الكمية</th><th className="p-2 text-center">السعر</th><th className="p-2 text-center">الإجمالي</th></tr></thead><tbody className="divide-y">{(selected.items || []).map((it, idx) => (<tr key={idx}><td className="p-2 font-bold">{it.desc}</td><td className="p-2 text-center">{it.qty}</td><td className="p-2 text-center">{Number(it.price).toLocaleString()}</td><td className="p-2 text-center font-black">{(Number(it.qty) * Number(it.price)).toLocaleString()}</td></tr>))}</tbody></table>
                   <div className="flex justify-end"><div className="w-56 space-y-1 border-t pt-2"><div className="flex justify-between"><span>الصافي:</span><b>SAR {totals.net.toLocaleString()}</b></div><div className="flex justify-between"><span>الضريبة 15%:</span><b>SAR {totals.vat.toLocaleString()}</b></div><div className="flex justify-between text-sm font-black text-blue-900 border-t pt-1"><span>الإجمالي:</span><span>SAR {totals.total.toLocaleString()}</span></div></div></div>
@@ -267,7 +283,7 @@ export default function MasterDetailWorkspace({
               </div>
               <div className="bg-slate-50 p-4 rounded-2xl border space-y-2">
                 <div>المورد: <b>{selected.supplier}</b> | التاريخ: <b className="font-mono">{selected.date}</b></div>
-                <div>المشروع: <b>{selected.project || 'عام'}</b></div>
+                <div>المشروع: <b>{resolveProjName(selected.project)}</b></div>
                 <div>البيان: <b>{selected.desc}</b></div>
                 <div className="pt-2 border-t font-black text-sm text-rose-700">الإجمالي شامل الضريبة: SAR {(Number(selected.netAmount || 0) + Number(selected.vatAmount || 0)).toLocaleString()}</div>
               </div>
