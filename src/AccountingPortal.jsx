@@ -286,11 +286,11 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                     <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
                       <option value="">-- اختر المشروع --</option>
                       {Array.from(new Set([
-                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.client && x.client !== '-' && /^d+$/.test(String(x.name)) ? x.client : x.name)),
+                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))) ? x.client : x.name)),
                         ...projects.map((p) => p.name),
                         ...invoices.map((i) => i.project),
                         ...bills.map((b) => b.project)
-                      ].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
+                      ].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^\d{8,}$/.test(String(x).trim())))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
                     </select>
                   </div>
                 </div>
@@ -338,11 +338,11 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                     <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
                       <option value="">-- اختر المشروع --</option>
                       {Array.from(new Set([
-                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.client && x.client !== '-' && /^d+$/.test(String(x.name)) ? x.client : x.name)),
+                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))) ? x.client : x.name)),
                         ...projects.map((p) => p.name),
                         ...invoices.map((i) => i.project),
                         ...bills.map((b) => b.project)
-                      ].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
+                      ].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^\d{8,}$/.test(String(x).trim())))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
                     </select>
                   </div>
                   <div>
@@ -370,7 +370,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">المشروع</label>
                     <input type="text" list="bill-proj-dl" placeholder="اختر أو اكتب اسم المشروع..." value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white" />
-                    <datalist id="bill-proj-dl">{Array.from(new Set([...projects.map((p) => p.name), ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.name)), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr} />)}</datalist>
+                    <datalist id="bill-proj-dl">{Array.from(new Set([...projects.map((p) => p.name), ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^\d{8,}$/.test(String(x).trim())))).map((pr, idx) => <option key={idx} value={pr} />)}</datalist>
                   </div>
                 </div>
                 <div className="border rounded-2xl overflow-hidden">
