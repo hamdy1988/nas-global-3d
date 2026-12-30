@@ -2,8 +2,8 @@
 import { ChevronDown, ChevronLeft, Home, Package, ShoppingCart, ShoppingBag, Clock, Landmark, UserCheck, BarChart3, FolderOpen, Settings } from 'lucide-react';
 
 export default function ZohoSidebar({ orgProfile, companyVat, accTab, setAccTab, counts }) {
-  const [open, setOpen] = useState({ sales: true, purchases: true, accountant: true, time: false, settings: false });
-  const tg = (g) => setOpen((p) => ({ ...p, [g]: !p[g] }));
+  const [open, setOpen] = useState({});
+  const tg = (g) => setOpen((p) => ({ [g]: !p[g] }));
 
   const menu = [
     { id: 'home', label: 'الرئيسية', icon: Home, single: true },
