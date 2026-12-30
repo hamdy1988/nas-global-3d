@@ -340,10 +340,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   </div>
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">المشروع</label>
-                    <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
-                      <option value="">-- عام --</option>{Array.from(new Set([...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.name)), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
-                      
-                    </select>
+                    <input type="text" list="bill-proj-dl" placeholder="اختر أو اكتب اسم المشروع..." value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white" />
+                    <datalist id="bill-proj-dl">{Array.from(new Set([...projects.map((p) => p.name), ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => x.name)), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد'))).map((pr, idx) => <option key={idx} value={pr} />)}</datalist>
                   </div>
                 </div>
                 <div className="border rounded-2xl overflow-hidden">
