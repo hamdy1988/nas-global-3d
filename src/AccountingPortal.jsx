@@ -404,88 +404,60 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 const disc = (Number(newInv.discountPct) || 0) / 100;
                 const cleanItems = newInv.items.map((it) => ({ desc: it.desc || 'دفعة أعمال', qty: Number(it.qty) || 1, price: +((Number(it.price) || 0) * (1 - disc)).toFixed(2) }));
                 const autoId = newInv.invNo.trim() || `INV-${String(invoices.length + 1).padStart(6, '0')}`;
-                setInvoices((p) => [{ id: autoId, date: newInv.date, dueDate: newInv.dueDate, orderNo: newInv.orderNo, terms: newInv.terms, project: newInv.project, client: newInv.client, status: newInv.status, notes: newInv.notes, attachmentName: newInv.attachmentName, attachmentData: newInv.attachmentData, items: cleanItems }, ...p]);
-                setNewInv({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), invNo: '', orderNo: '', terms: 'المستحق عند الاستلام', project: '', client: '', status: 'مدفوعة', discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
+                setInvoices((p) => [{ id: autoId, date: newInv.date, dueDate: newInv.dueDate, orderNo: newInv.orderNo, terms: newInv.terms, project: newInv.project || 'عام', client: newInv.client, status: newInv.status, notes: newInv.notes, attachmentName: newInv.attachmentName, attachmentData: newInv.attachmentData, items: cleanItems }, ...p]);
+                adjustInventoryStock(cleanItems, -1);
+                setNewInv({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), invNo: '', orderNo: '', terms: 'المستحق عند الاستلام', project: '', client: '', status: 'غير مدفوعة', discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
                 setShowNewModal(false);
-              }} className="space-y-3 text-xs max-h-[75vh] overflow-hidden px-1">
+              }} className="space-y-3 text-xs max-h-[75vh] overflow-y-auto px-1">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  <div><label className="font-bold text-slate-600 block mb-1">اسم العميل *</label><input type="text" required list="inv-cust-dl" placeholder="اختر أو اكتب اسم العميل" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /><datalist id="inv-cust-dl">{customers.map((c) => <option key={c.id} value={c.name} />)}</datalist></div>
-                  <div><label className="font-bold text-slate-600 block mb-1">رقم الفاتورة</label><input type="text" placeholder={`INV-${String(invoices.length + 1).padStart(6, '0')}`} value={newInv.invNo} onChange={(e) => setNewInv({ ...newInv, invNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" /></div>
-                  <div><label className="font-bold text-slate-600 block mb-1">رقم الطلب / الدفعة</label><input type="text" placeholder="مثال: دفعة رقم 6 سقف الأرضي" value={newInv.orderNo} onChange={(e) => setNewInv({ ...newInv, orderNo: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
-                  <div><label className="font-bold text-slate-600 block mb-1">المشروع / مركز التكلفة</label>
-                    <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">اسم العميل *</label>
+                    <input type="text" required list="inv-cust-dl" placeholder="اختر أو اكتب اسم العميل" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
+                    <datalist id="inv-cust-dl">{customers.map((c) => <option key={c.id} value={c.name} />)}</datalist>
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">رقم الفاتورة</label>
+                    <input type="text" placeholder={`INV-${String(invoices.length + 1).padStart(6, '0')}`} value={newInv.invNo} onChange={(e) => setNewInv({ ...newInv, invNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-600 block mb-1">المشروع / مركز التكلفة</label>
+                    <select value={newInv.project} onChange={(e) => setNewInv({ ...newInv, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
                       <option value="">-- اختر المشروع --</option>
-                      {Array.from(new Set([
-                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))) ,
-                        ...projects.map((p) => p.name),
-                        ...invoices.map((i) => i.project),
-                        ...bills.map((b) => b.project)
-                      ].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^\d{8,}$/.test(String(x).trim())))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
+                      {Array.from(new Set([...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))), ...projects.map((p) => p.name), ...invoices.map((i) => i.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^d{8,}$/.test(String(x).trim())))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="font-bold text-slate-600 block mb-1">رقم فاتورة الشراء</label>
-                    <input type="text" placeholder="INV-9042" value={newBill.billNo} onChange={(e) => setNewBill({ ...newBill, billNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-600 block mb-1">تاريخ الفاتورة</label>
-                    <input type="date" value={newBill.date} onChange={(e) => setNewBill({ ...newBill, date: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-600 block mb-1">تاريخ الاستحقاق</label>
-                    <input type="date" value={newBill.dueDate} onChange={(e) => setNewBill({ ...newBill, dueDate: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
+                    <label className="font-bold text-slate-600 block mb-1">تاريخ الفاتورة وحالتها</label>
+                    <div className="flex gap-1.5">
+                      <input type="date" value={newInv.date} onChange={(e) => setNewInv({ ...newInv, date: e.target.value })} className="w-1/2 p-2 rounded-xl border font-bold" />
+                      <select value={newInv.status} onChange={(e) => setNewInv({ ...newInv, status: e.target.value })} className="w-1/2 p-2 rounded-xl border font-bold bg-white"><option value="غير مدفوعة">غير مدفوعة</option><option value="مدفوعة">مدفوعة</option></select>
+                    </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="font-bold text-slate-600 block mb-1">شروط الدفع</label>
-                    <select value={newBill.terms} onChange={(e) => setNewBill({ ...newBill, terms: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
-                      <option value="المستحق عند الاستلام">المستحق عند الاستلام</option>
-                      <option value="آجل 15 يوم">آجل 15 يوم</option>
-                      <option value="آجل 30 يوم">آجل 30 يوم</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-600 block mb-1">المشروع</label>
-                    <input type="text" list="bill-proj-dl" placeholder="اختر أو اكتب اسم المشروع..." value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white" />
-                    <datalist id="bill-proj-dl">{Array.from(new Set([...projects.map((p) => p.name), ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^\d{8,}$/.test(String(x).trim())))).map((pr, idx) => <option key={idx} value={pr} />)}</datalist>
-                  </div>
+                <div className="border rounded-2xl p-3 bg-slate-50 space-y-2">
+                  <div className="font-black text-slate-700">بنود الفاتورة</div>
+                  {newInv.items.map((it, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                      <input type="text" required placeholder="الوصف / الصنف" value={it.desc} onChange={(e) => setNewInv({ ...newInv, items: newInv.items.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x) })} className="col-span-6 p-2 rounded-lg border bg-white" />
+                      <input type="number" step="0.01" required placeholder="الكمية" value={it.qty} onChange={(e) => setNewInv({ ...newInv, items: newInv.items.map((x, i) => i === idx ? { ...x, qty: Number(e.target.value) } : x) })} className="col-span-2 p-2 rounded-lg border bg-white text-center" />
+                      <input type="number" step="0.01" required placeholder="السعر" value={it.price || ''} onChange={(e) => setNewInv({ ...newInv, items: newInv.items.map((x, i) => i === idx ? { ...x, price: Number(e.target.value) } : x) })} className="col-span-3 p-2 rounded-lg border bg-white text-center" />
+                      <button type="button" onClick={() => setNewInv({ ...newInv, items: newInv.items.filter((_, i) => i !== idx) })} className="col-span-1 text-rose-500 font-black">✕</button>
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setNewInv({ ...newInv, items: [...newInv.items, { desc: '', qty: 1, price: 0 }] })} className="text-blue-700 font-black">+ إضافة سطر جديد</button>
                 </div>
-                <div className="border rounded-2xl overflow-hidden">
-                  <div className="bg-slate-100 px-3 py-2 font-black flex justify-between items-center">
-                    <span>جدول العناصر</span>
-                    <button type="button" onClick={() => setNewBill({ ...newBill, items: [...newBill.items, { desc: '', qty: 1, price: 0 }] })} className="text-blue-700 font-black">+ Add New Row</button>
-                  </div>
-                  <div className="p-2 space-y-2 bg-slate-50">
-                    {newBill.items.map((it, idx) => (
-                      <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
-                        <input type="text" required placeholder="العنصر / المادة" value={it.desc} onChange={(e) => { const arr = [...newBill.items]; arr[idx].desc = e.target.value; setNewBill({ ...newBill, items: arr }); }} className="col-span-6 p-1.5 rounded-lg border bg-white font-bold" />
-                        <input type="number" step="0.01" required placeholder="الكمية" value={it.qty} onChange={(e) => { const arr = [...newBill.items]; arr[idx].qty = Number(e.target.value); setNewBill({ ...newBill, items: arr }); }} className="col-span-2 p-1.5 rounded-lg border bg-white text-center font-bold" />
-                        <input type="number" step="0.01" required placeholder="السعر" value={it.price || ''} onChange={(e) => { const arr = [...newBill.items]; arr[idx].price = Number(e.target.value); setNewBill({ ...newBill, items: arr }); }} className="col-span-3 p-1.5 rounded-lg border bg-white text-center font-bold" />
-                        <button type="button" onClick={() => newBill.items.length > 1 && setNewBill({ ...newBill, items: newBill.items.filter((_, j) => j !== idx) })} className="col-span-1 text-rose-500 font-black text-center">X</button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center bg-blue-50/60 p-3 rounded-2xl border border-blue-100">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-blue-50/70 p-3 rounded-2xl border border-blue-200 items-center">
                   <div>
-                    <label className="font-black text-blue-950 block mb-1">إرفاق ملف الفاتورة (PDF / صورة)</label>
-                    <input type="file" accept="image/*,.pdf" onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const reader = new FileReader();
-                      reader.onload = () => setNewBill((prev) => ({ ...prev, attachmentName: f.name, attachmentData: String(reader.result) }));
-                      reader.readAsDataURL(f);
-                    }} className="text-[11px] w-full" />
-                    {newBill.attachmentName && <div className="text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-2"><span>✓ {newBill.attachmentName}</span><button type="button" onClick={() => setNewBill((pv) => ({ ...pv, attachmentName: '', attachmentData: '' }))} className="text-rose-600 underline font-black">✕ إلغاء الملف</button></div>}
+                    <label className="font-black text-blue-950 block mb-1">إرفاق ملف / مستند (PDF / صورة)</label>
+                    <input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setNewInv((pv) => ({ ...pv, attachmentName: f.name, attachmentData: String(r.result) })); r.readAsDataURL(f); }} className="text-[11px] w-full" />
                   </div>
                   <div className="space-y-1 text-left">
-                    <div className="flex justify-between"><span>المجموع الفرعي:</span><b>{newBill.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0).toLocaleString()} SAR</b></div>
-                    <div className="flex justify-between items-center"><span>خصم %:</span><input type="number" min="0" max="100" value={newBill.discountPct} onChange={(e) => setNewBill({ ...newBill, discountPct: Number(e.target.value) })} className="w-16 p-1 rounded border text-center bg-white font-bold" /></div>
-                    <div className="flex justify-between text-sm font-black text-emerald-800 border-t pt-1"><span>الإجمالي:</span><span>{+(newBill.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0) * (1 - (Number(newBill.discountPct) || 0) / 100) * 1.15).toFixed(2).toLocaleString()} SAR</span></div>
+                    <div className="flex justify-between"><span>المجموع الفرعي:</span><b>SAR {newInv.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0).toLocaleString()}</b></div>
+                    <div className="flex justify-between items-center"><span>خصم %:</span><input type="number" min="0" max="100" value={newInv.discountPct} onChange={(e) => setNewInv({ ...newInv, discountPct: Number(e.target.value) })} className="w-16 p-1 rounded border text-center bg-white font-bold" /></div>
+                    <div className="flex justify-between text-sm font-black text-blue-950 border-t pt-1"><span>الإجمالي (شامل 15%):</span><span>SAR {+(newInv.items.reduce((a, b) => a + Number(b.qty) * Number(b.price), 0) * (1 - (Number(newInv.discountPct) || 0) / 100) * 1.15).toFixed(2).toLocaleString()}</span></div>
                   </div>
                 </div>
-                <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-black shadow">حفظ فاتورة الشراء</button>
+                <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-black">حفظ وإصدار فاتورة المبيعات</button>
               </form>
             )}
             {accTab === 'vendors' && <form onSubmit={(e) => { e.preventDefault(); setVendors((p) => [{ id: Date.now(), ...newVendor }, ...p]); setShowNewModal(false); }} className="space-y-2.5 text-xs"><input type="text" required placeholder="اسم المورد" value={newVendor.name} onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="الرقم الضريبي" value={newVendor.vat} onChange={(e) => setNewVendor({ ...newVendor, vat: e.target.value })} className="w-full p-2.5 rounded-xl border" /><input type="text" placeholder="رقم الجوال" value={newVendor.phone} onChange={(e) => setNewVendor({ ...newVendor, phone: e.target.value })} className="w-full p-2.5 rounded-xl border" /><button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black">حفظ المورد</button></form>}
