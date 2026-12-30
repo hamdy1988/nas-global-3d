@@ -235,11 +235,11 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <MasterDetailWorkspace
               tab={accTab}
               itemsList={
-                accTab === 'customers' ? customers.filter((c) => !searchQuery || c.name.includes(searchQuery)) :
-                accTab === 'vendors' ? vendors.filter((v) => !searchQuery || v.name.includes(searchQuery)) :
+                accTab === 'customers' ? customers.filter((c) => (!searchQuery || c.name.includes(searchQuery)) && (!filterParty || c.name === filterParty)) :
+                accTab === 'vendors' ? vendors.filter((v) => (!searchQuery || v.name.includes(searchQuery)) && (!filterParty || v.name === filterParty)) :
                 accTab === 'items' ? catalogItems.filter((i) => !searchQuery || i.name.includes(searchQuery) || (i.sku || '').includes(searchQuery)) :
-                accTab === 'invoices' ? invoices.filter((i) => !searchQuery || i.id.includes(searchQuery) || i.client.includes(searchQuery) || (i.project || '').includes(searchQuery)) :
-                bills.filter((b) => !searchQuery || b.id.includes(searchQuery) || b.supplier.includes(searchQuery) || (b.project || '').includes(searchQuery))
+                accTab === 'invoices' ? invoices.filter((i) => (!searchQuery || i.id.includes(searchQuery) || i.client.includes(searchQuery)) && (!filterParty || i.client === filterParty) && (!filterProject || i.project === filterProject)) :
+                bills.filter((b) => (!searchQuery || b.id.includes(searchQuery) || b.supplier.includes(searchQuery)) && (!filterParty || b.supplier === filterParty) && (!filterProject || b.project === filterProject))
               }
               onDelete={(id) => {
                 if (accTab === 'customers') setCustomers((p) => p.filter((x) => x.id !== id));
@@ -389,7 +389,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 setShowNewModal(false);
               }} className="space-y-3 text-xs max-h-[75vh] overflow-hidden px-1">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  <div><label className="font-bold text-slate-600 block mb-1">اسم العميل *</label><input type="text" required placeholder="اسم العميل أو المالك" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
+                  <div><label className="font-bold text-slate-600 block mb-1">اسم العميل *</label><input type="text" required list="inv-cust-dl" placeholder="اختر أو اكتب اسم العميل" value={newInv.client} onChange={(e) => setNewInv({ ...newInv, client: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /><datalist id="inv-cust-dl">{customers.map((c) => <option key={c.id} value={c.name} />)}</datalist></div>
                   <div><label className="font-bold text-slate-600 block mb-1">رقم الفاتورة</label><input type="text" placeholder={`INV-${String(invoices.length + 1).padStart(6, '0')}`} value={newInv.invNo} onChange={(e) => setNewInv({ ...newInv, invNo: e.target.value })} className="w-full p-2 rounded-xl border font-mono font-bold" /></div>
                   <div><label className="font-bold text-slate-600 block mb-1">رقم الطلب / الدفعة</label><input type="text" placeholder="مثال: دفعة رقم 6 سقف الأرضي" value={newInv.orderNo} onChange={(e) => setNewInv({ ...newInv, orderNo: e.target.value })} className="w-full p-2 rounded-xl border font-bold" /></div>
                   <div><label className="font-bold text-slate-600 block mb-1">المشروع / مركز التكلفة</label>
