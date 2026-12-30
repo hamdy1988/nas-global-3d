@@ -16,6 +16,54 @@ import React, { useState, useEffect } from 'react';
 import { Plus, MoreVertical, Search, Printer, Trash2, FileText, Users, Briefcase, BarChart3, BookOpen, Home, X } from 'lucide-react';
 import CoaLedger from './CoaLedger';
 
+
+function FullBillBuilder({ onClose, onSave, vendors = [], projects = [], invoices = [], bills = [], nextNo }) {
+  const [form, setForm] = useState({ supplier: '', billNo: nextNo, date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), terms: 'المستحق عند الاستلام', project: '', discountPct: 0, notes: '', attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
+  let imp = []; try { imp = JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]'); } catch {}
+  const cleanProjs = Array.from(new Set([...imp.map((x) => (!/^\d{8,}$/.test(String(x.name || '').trim()) ? x.name : (x.client && x.client !== '-' ? x.client : ''))), ...projects.map((p) => p.name), ...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((v) => v && v !== 'عام' && v !== 'مستورد' && !/^\d{8,}$/.test(String(v)))));
+  const sub = form.items.reduce((a, b) => a + Number(b.qty || 0) * Number(b.price || 0), 0);
+  const net = +(sub * (1 - (Number(form.discountPct) || 0) / 100)).toFixed(2);
+  const vat = +(net * 0.15).toFixed(2);
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl shadow-xs text-xs">
+      <div className="p-6 space-y-5">
+        <div className="flex justify-between items-center border-b pb-3"><h2 className="text-lg font-black text-slate-900">فاتورة شراء جديدة</h2><button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button></div>
+        <div className="bg-[#f8f9fb] p-4 rounded-xl border grid grid-cols-1 md:grid-cols-12 items-center gap-3">
+          <label className="md:col-span-2 font-bold text-rose-600">اسم المورد*</label>
+          <div className="md:col-span-7"><input type="text" list="fb-vnd-dl" required placeholder="اختر أو أضف موردا..." value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className="w-full p-2.5 rounded-lg border border-blue-400 bg-white font-bold" /><datalist id="fb-vnd-dl">{vendors.map((v) => <option key={v.id} value={v.name} />)}</datalist></div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3 max-w-4xl">
+          <div className="grid grid-cols-3 items-center gap-2"><label className="text-rose-600 font-bold">رقم الفاتورة*</label><input type="text" value={form.billNo} onChange={(e) => setForm({ ...form, billNo: e.target.value })} className="col-span-2 p-2 rounded-lg border font-mono font-bold" /></div>
+          <div className="grid grid-cols-3 items-center gap-2"><label className="text-slate-600 font-bold">شروط الدفع</label><select value={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.value })} className="col-span-2 p-2 rounded-lg border bg-white font-bold"><option>المستحق عند الاستلام</option><option>صافي 15 يوم</option><option>صافي 30 يوم</option></select></div>
+          <div className="grid grid-cols-3 items-center gap-2"><label className="text-rose-600 font-bold">تاريخ الفاتورة*</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="col-span-2 p-2 rounded-lg border font-mono" /></div>
+          <div className="grid grid-cols-3 items-center gap-2"><label className="text-slate-600 font-bold">تاريخ الاستحقاق</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} className="col-span-2 p-2 rounded-lg border font-mono" /></div>
+          <div className="md:col-span-2 grid grid-cols-6 items-center gap-2"><label className="text-slate-600 font-bold">المشروع</label><select value={form.project} onChange={(e) => setForm({ ...form, project: e.target.value })} className="col-span-5 p-2 rounded-lg border bg-white font-bold"><option value="">-- اختر المشروع --</option>{cleanProjs.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}</select></div>
+        </div>
+        <div className="border rounded-xl overflow-hidden">
+          <div className="bg-[#f8f9fb] px-4 py-2 border-b font-black">جدول العناصر</div>
+          <table className="w-full text-right border-collapse">
+            <thead><tr className="bg-slate-50 border-b text-slate-500"><th className="p-2.5">تفاصيل العنصر</th><th className="p-2.5 w-24 text-center">الكمية</th><th className="p-2.5 w-28 text-center">السعر</th><th className="p-2.5 w-28 text-center">المبلغ</th><th className="p-2.5 w-8"></th></tr></thead>
+            <tbody className="divide-y">{form.items.map((it, idx) => (<tr key={idx}><td className="p-2"><input type="text" required placeholder="اكتب اسم المادة أو الخدمة..." value={it.desc} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x) })} className="w-full p-2 rounded border font-bold" /></td><td className="p-2"><input type="number" step="0.01" value={it.qty} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, qty: Number(e.target.value) } : x) })} className="w-full p-2 rounded border text-center font-mono" /></td><td className="p-2"><input type="number" step="0.01" value={it.price} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, price: Number(e.target.value) } : x) })} className="w-full p-2 rounded border text-center font-mono" /></td><td className="p-2 text-center font-mono font-black">{(Number(it.qty || 0) * Number(it.price || 0)).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td><td className="p-2 text-center">{form.items.length > 1 && <button type="button" onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== idx) })} className="text-rose-500">✕</button>}</td></tr>))}</tbody>
+          </table>
+          <div className="p-3 bg-slate-50 border-t"><button type="button" onClick={() => setForm({ ...form, items: [...form.items, { desc: '', qty: 1, price: 0 }] })} className="text-blue-600 font-black">+ إضافة سطر جديد</button></div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div><label className="font-bold text-slate-700 block mb-1">إرفاق ملف الفاتورة (PDF / صورة)</label><input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setForm((p) => ({ ...p, attachmentName: f.name, attachmentData: String(r.result) })); r.readAsDataURL(f); }} /></div>
+          <div className="bg-[#f8f9fb] p-4 rounded-2xl border space-y-2">
+            <div className="flex justify-between"><span>المجموع الفرعي:</span><b className="font-mono">{net.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</b></div>
+            <div className="flex justify-between"><span>ضريبة القيمة المضافة 15%:</span><b className="font-mono">{vat.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</b></div>
+            <div className="flex justify-between text-base font-black text-slate-900 border-t pt-2"><span>الإجمالي (SAR):</span><span className="font-mono">{(net + vat).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
+          </div>
+        </div>
+      </div>
+      <div className="bg-slate-50 border-t px-6 py-3.5 rounded-b-2xl flex gap-2">
+        <button type="button" onClick={() => { if (!form.supplier.trim()) return alert('يرجى إدخال اسم المورد'); onSave({ id: form.billNo.trim() || nextNo, date: form.date, project: form.project || 'عام', supplier: form.supplier.trim(), desc: form.items.map((x) => x.desc).filter(Boolean).join(' + ') || 'مشتريات', netAmount: net, vatAmount: vat, attachmentName: form.attachmentName, attachmentData: form.attachmentData, rawItems: form.items }); }} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-black">حفظ فاتورة الشراء</button>
+        <button type="button" onClick={onClose} className="bg-white border px-5 py-2 rounded-lg font-bold">إلغاء</button>
+      </div>
+    </div>
+  );
+}
+
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
   const [orgProfile, setOrgProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_org_profile_v1')) || { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر - المنطقة الشرقية', logo: '' }; } catch { return { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر', logo: '' }; } });
@@ -264,7 +312,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             </table>
           )}
           {accTab === 'sector_ops' && <SectorOperations industry={orgProfile?.industry || 'trading'} orgName={orgProfile?.name || companyName} companyVat={companyVat} catalogItems={catalogItems} setCatalogItems={setCatalogItems} invoices={invoices} bills={bills} setInvoices={setInvoices} setBills={setBills} />}
-          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder onClose={() => setShowNewModal(false)} onSave={(invObj) => { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : showNewModal && (accTab === 'vendors' || accTab === 'customers') ? (<FullContactBuilder type={accTab === 'vendors' ? 'vendor' : 'customer'} onClose={() => setShowNewModal(false)} onSave={(obj) => { if (accTab === 'vendors') setVendors((p) => [obj, ...p]); else setCustomers((p) => [obj, ...p]); setShowNewModal(false); }} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
+          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder onClose={() => setShowNewModal(false)} onSave={(invObj) => { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : showNewModal && accTab === 'bills' ? (<FullBillBuilder onClose={() => setShowNewModal(false)} onSave={(bObj) => { setBills((p) => [bObj, ...p]); adjustInventoryStock(bObj.rawItems || [], 1); setShowNewModal(false); }} vendors={vendors} projects={projects} invoices={invoices} bills={bills} nextNo={'BILL-' + (1000 + bills.length + 1)} />) : showNewModal && (accTab === 'vendors' || accTab === 'customers') ? (<FullContactBuilder type={accTab === 'vendors' ? 'vendor' : 'customer'} onClose={() => setShowNewModal(false)} onSave={(obj) => { if (accTab === 'vendors') setVendors((p) => [obj, ...p]); else setCustomers((p) => [obj, ...p]); setShowNewModal(false); }} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
             <MasterDetailWorkspace
               tab={accTab}
               itemsList={
@@ -301,7 +349,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           {accTab === 'reports' && <ReportsCenter orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} coa={coa} getAccountStats={getAccountStats} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} projects={projects} payrollTotal={payrollTotal} subsPaidTotal={subsPaidTotal} calcInvTotals={calcInvTotals} />}
         </div>
       </div>
-      {showNewModal && !['invoices', 'vendors', 'customers'].includes(accTab) && (
+      {showNewModal && !['invoices', 'bills', 'vendors', 'customers'].includes(accTab) && (
         <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-sm">+ إضافة سجل جديد</h3><button onClick={() => setShowNewModal(false)}><X className="w-4 h-4" /></button></div>
