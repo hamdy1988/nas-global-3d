@@ -23,6 +23,8 @@ export default function FullErpSubModules({ tab, orgName, companyVat, customers 
   };
 
   const TITLES = {
+    inventory_adjustments: { title: 'تسويات المخزون والجرد (Inventory Adjustments)', partyLabel: 'الصنف / المستودع' },
+    timesheets: { title: 'الجدول الزمني وساعات العمل (Timesheets)', partyLabel: 'المشروع / الموظف' },
     retainer_invoices: { title: 'فواتير المقدم (Retainer Invoices)', partyLabel: 'العميل', hasConvert: true },
     sales_orders: { title: 'طلبات المبيعات (Sales Orders)', partyLabel: 'العميل', hasConvert: true },
     recurring_invoices: { title: 'فواتير متكررة (Recurring Invoices)', partyLabel: 'العميل', hasConvert: true, hasCycle: true },

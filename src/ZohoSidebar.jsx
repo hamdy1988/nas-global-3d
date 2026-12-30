@@ -1,13 +1,19 @@
 ﻿import React, { useState } from 'react';
-import { ChevronDown, ChevronLeft, Home, Package, ShoppingCart, ShoppingBag, Clock, Landmark, UserCheck, BarChart3, FolderOpen, Settings } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Home, Package, ShoppingCart, ShoppingBag, Clock, Landmark, UserCheck, BarChart3, FolderOpen, Settings, Plus } from 'lucide-react';
 
-export default function ZohoSidebar({ orgProfile, companyVat, accTab, setAccTab, counts }) {
+export default function ZohoSidebar({ orgProfile, companyVat, accTab, setAccTab, onQuickNew, counts }) {
   const [open, setOpen] = useState({});
   const tg = (g) => setOpen((p) => ({ [g]: !p[g] }));
 
   const menu = [
     { id: 'home', label: 'الرئيسية', icon: Home, single: true },
-    { id: 'items', label: `العناصر (${counts.items})`, icon: Package, single: true },
+    {
+      group: 'items_grp', label: 'العناصر', icon: Package,
+      children: [
+        { id: 'items', label: `العناصر (${counts.items})` },
+        { id: 'inventory_adjustments', label: 'تسويات المخزون' }
+      ]
+    },
     {
       group: 'sales', label: 'المبيعات', icon: ShoppingCart,
       children: [
@@ -37,7 +43,10 @@ export default function ZohoSidebar({ orgProfile, companyVat, accTab, setAccTab,
     },
     {
       group: 'time', label: 'تتبع الوقت', icon: Clock,
-      children: [{ id: 'sector_ops', label: 'المشاريع والتشغيل' }]
+      children: [
+        { id: 'sector_ops', label: 'المشاريع' },
+        { id: 'timesheets', label: 'الجدول الزمني' }
+      ]
     },
     { id: 'banking', label: 'الأعمال المصرفية', icon: Landmark, single: true },
     {
@@ -57,12 +66,15 @@ export default function ZohoSidebar({ orgProfile, companyVat, accTab, setAccTab,
     { id: 'documents', label: 'مستندات', icon: FolderOpen, single: true },
     {
       group: 'settings', label: 'الإعدادات', icon: Settings,
-      children: [{ id: 'users', label: 'المستخدمون والباقات' }, { id: 'settings', label: 'إعدادات المنشأة' }]
+      children: [
+        { id: 'users', label: 'المستخدمون والباقات' },
+        { id: 'settings', label: 'إعدادات المنشأة' }
+      ]
     }
   ];
 
   return (
-    <aside className="w-full lg:w-64 bg-[#f7f8fa] border-l border-slate-200 text-slate-700 flex flex-col justify-between p-2.5 shrink-0 select-none ">
+    <aside className="w-full lg:w-64 bg-[#f7f8fa] border-l border-slate-200 text-slate-700 flex flex-col justify-between p-2.5 shrink-0 select-none">
       <div className="space-y-1">
         <div className="flex items-center justify-between px-2.5 py-2 border-b border-slate-200 mb-1.5">
           <span className="font-black text-slate-900 text-xs truncate">{orgProfile?.name || 'المنظومة السحابية'}</span>
@@ -86,11 +98,16 @@ export default function ZohoSidebar({ orgProfile, companyVat, accTab, setAccTab,
                 {isOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-500" /> : <ChevronLeft className="w-3.5 h-3.5 text-slate-400" />}
               </button>
               {isOpen && (
-                <div className="pr-5 space-y-0.5 pt-0.5">
+                <div className="pr-4 space-y-0.5 pt-0.5">
                   {item.children.map((ch) => (
-                    <button key={ch.id} type="button" onClick={() => setAccTab(ch.id)} className={`w-full text-right px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${accTab === ch.id ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-200/60'}`}>
-                      {ch.label}
-                    </button>
+                    <div key={ch.id} className={`group flex items-center justify-between rounded-lg transition ${accTab === ch.id ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-200/70'}`}>
+                      <button type="button" onClick={() => setAccTab(ch.id)} className="flex-1 text-right px-3 py-1.5 text-[11px] font-bold">
+                        {ch.label}
+                      </button>
+                      <button type="button" title={`إضافة ${ch.label}`} onClick={(e) => { e.stopPropagation(); if (onQuickNew) onQuickNew(ch.id); else setAccTab(ch.id); }} className={`opacity-0 group-hover:opacity-100 p-1 ml-1.5 rounded transition ${accTab === ch.id ? 'hover:bg-blue-500 text-white' : 'hover:bg-slate-300 text-slate-700'}`}>
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
