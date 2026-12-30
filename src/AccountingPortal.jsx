@@ -286,7 +286,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                     <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
                       <option value="">-- اختر المشروع --</option>
                       {Array.from(new Set([
-                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))) ? x.client : x.name)),
+                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))) ,
                         ...projects.map((p) => p.name),
                         ...invoices.map((i) => i.project),
                         ...bills.map((b) => b.project)
@@ -338,7 +338,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                     <select value={newBill.project} onChange={(e) => setNewBill({ ...newBill, project: e.target.value })} className="w-full p-2 rounded-xl border font-bold bg-white">
                       <option value="">-- اختر المشروع --</option>
                       {Array.from(new Set([
-                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))) ? x.client : x.name)),
+                        ...(JSON.parse(localStorage.getItem('nas_imported_projects_v1') || '[]').map((x) => (!/^\d{8,}$/.test(String(x.name).trim()) ? x.name : (x.client && x.client !== '-' ? x.client : '')))) ,
                         ...projects.map((p) => p.name),
                         ...invoices.map((i) => i.project),
                         ...bills.map((b) => b.project)
@@ -417,4 +417,5 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     </div>
   );
 }
+
 
