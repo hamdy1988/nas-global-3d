@@ -212,7 +212,27 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 r.readAsText(f, 'UTF-8'); e.target.value = '';
               }} className="hidden" />
             </label>
-          )} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-44" />}</div>
+          )} <div className="flex flex-wrap items-center gap-2">
+            {['invoices', 'customers', 'estimates', 'receipts'].includes(accTab) && (
+              <select value={filterParty} onChange={(e) => setFilterParty(e.target.value)} className="px-2.5 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none max-w-[170px]">
+                <option value="">كل العملاء ({customers.length})</option>
+                {customers.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              </select>
+            )}
+            {['bills', 'vendors'].includes(accTab) && (
+              <select value={filterParty} onChange={(e) => setFilterParty(e.target.value)} className="px-2.5 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none max-w-[170px]">
+                <option value="">كل الموردين ({vendors.length})</option>
+                {vendors.map((v) => <option key={v.id} value={v.name}>{v.name}</option>)}
+              </select>
+            )}
+            {['invoices', 'bills'].includes(accTab) && (
+              <select value={filterProject} onChange={(e) => setFilterProject(e.target.value)} className="px-2.5 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none max-w-[170px]">
+                <option value="">كل المشاريع</option>
+                {Array.from(new Set([...invoices.map((i) => i.project), ...bills.map((b) => b.project)].filter((x) => x && x !== 'عام' && x !== 'مستورد' && !/^d{8,}$/.test(String(x))))).map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
+              </select>
+            )}
+            <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-40" />
+          </div> onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-44" />}</div>
           <div className="flex items-center gap-2 relative">
             {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => setShowNewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
