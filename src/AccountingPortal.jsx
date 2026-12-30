@@ -1,3 +1,4 @@
+import FullContactBuilder from './FullContactBuilder';
 ﻿import FullInvoiceBuilder from './FullInvoiceBuilder';
 import MasterDetailWorkspace from './MasterDetailWorkspace';
 import FullErpSubModules from './FullErpSubModules';
@@ -263,7 +264,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             </table>
           )}
           {accTab === 'sector_ops' && <SectorOperations industry={orgProfile?.industry || 'trading'} orgName={orgProfile?.name || companyName} companyVat={companyVat} catalogItems={catalogItems} setCatalogItems={setCatalogItems} invoices={invoices} bills={bills} setInvoices={setInvoices} setBills={setBills} />}
-          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder onClose={() => setShowNewModal(false)} onSave={(invObj) => { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
+          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder onClose={() => setShowNewModal(false)} onSave={(invObj) => { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : showNewModal && (accTab === 'vendors' || accTab === 'customers') ? (<FullContactBuilder type={accTab === 'vendors' ? 'vendor' : 'customer'} onClose={() => setShowNewModal(false)} onSave={(obj) => { if (accTab === 'vendors') setVendors((p) => [obj, ...p]); else setCustomers((p) => [obj, ...p]); setShowNewModal(false); }} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
             <MasterDetailWorkspace
               tab={accTab}
               itemsList={
@@ -300,7 +301,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           {accTab === 'reports' && <ReportsCenter orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} coa={coa} getAccountStats={getAccountStats} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} projects={projects} payrollTotal={payrollTotal} subsPaidTotal={subsPaidTotal} calcInvTotals={calcInvTotals} />}
         </div>
       </div>
-      {showNewModal && accTab !== 'invoices' && (
+      {showNewModal && !['invoices', 'vendors', 'customers'].includes(accTab) && (
         <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-sm">+ إضافة سجل جديد</h3><button onClick={() => setShowNewModal(false)}><X className="w-4 h-4" /></button></div>
