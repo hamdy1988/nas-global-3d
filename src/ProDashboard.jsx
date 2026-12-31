@@ -12,7 +12,15 @@ export default function ProDashboard({ coa = [], getAccountStats, orgProfile, in
   const billsTotal = bills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0);
   const paidOut = vendorPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
   const unpaidPay = Math.max(0, billsTotal - paidOut);
-  const endingCash = collected - paidOut;
+  const bankCashAccs = coa.filter((a) => {
+    const t = String(a.type || '').toLowerCase();
+    const n = String(a.name || '').toLowerCase();
+    if (t.includes('expense') || t.includes('مصروف') || n.includes('رسوم')) return false;
+    return /cash|bank|نقد|بنك|مصرف|عهدة|صندوق|أموال|المبالغ|الإنماء/i.test(t + ' ' + n);
+  });
+  const endingCash = bankCashAccs.length && getAccountStats
+    ? +bankCashAccs.reduce((sum, a) => sum + getAccountStats(a.code).closing, 0).toFixed(2)
+    : (collected - paidOut);
 
   return (
     <div className="space-y-5 text-xs">
