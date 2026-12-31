@@ -82,8 +82,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     const matchCC = (cc) => coaCostFilter === 'All' || coaCostFilter === 'الكل' || (cc || 'الإدارة العامة') === coaCostFilter;
     if (code === '4101') invoices.filter((i) => matchCC(i.project)).forEach((i) => { credit += calcInvTotals(i).net; });
     if (code === '5101') bills.filter((b) => matchCC(b.project)).forEach((b) => { debit += Number(b.netAmount); });
-    allJournals.filter((j) => matchCC(j.costCenter)).forEach((j) => { if (j.debitCode === code) debit += Number(j.amount); if (j.creditCode === code) credit += Number(j.amount); });
-    const isDebit = base.type === 'الأصول' || base.type === 'المصروفات';
+    allJournals.filter((j) => matchCC(j.costCenter)).forEach((j) => { const dc = String(j.debitCode || j.debitAcc || ''); const cc = String(j.creditCode || j.creditAcc || ''); if (dc === String(code)) debit += Number(j.amount || 0); if (cc === String(code)) credit += Number(j.amount || 0); });
+    const isDebit = /الأصول|المصروفات|asset|cash|bank|receivable|expense|cost/i.test(String(base.type || ''));
     return { debit: +debit.toFixed(2), credit: +credit.toFixed(2), closing: +((coaCostFilter === 'All' || coaCostFilter === 'الكل' ? Number(base.balance) : 0) + (isDebit ? debit - credit : credit - debit)).toFixed(2) };
   };
   const importCOACSV = (e) => {
@@ -295,8 +295,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           const net = +inv.items.reduce((s, it) => s + it.qty * it.price, 0).toFixed(2);
           const vat = +(net * 0.15).toFixed(2);
           if (net > 0) {
-            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitAcc: inv.status === 'مدفوعة' ? '1000' : '1005', creditAcc: '4000', amount: net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
-            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitAcc: inv.status === 'مدفوعة' ? '1000' : '1005', creditAcc: '1009', amount: vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
+            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitCode: inv.status === 'مدفوعة' ? '1000' : '1005', creditCode: '4000', amount: net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
+            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitCode: inv.status === 'مدفوعة' ? '1000' : '1005', creditCode: '1009', amount: vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
           }
         });
         setJournals((p) => [...jEntries, ...p]);
@@ -316,8 +316,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         setBills((p) => [...list, ...p]);
         const jEntries = [];
         list.forEach((bl) => {
-          if (bl.netAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitAcc: '5000', creditAcc: '1008', amount: bl.netAmount, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
-          if (bl.vatAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitAcc: '1007', creditAcc: '1008', amount: bl.vatAmount, desc: 'ضريبة مدخلات 15% #' + bl.id });
+          if (bl.netAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitCode: '5000', creditCode: '1008', amount: bl.netAmount, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
+          if (bl.vatAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitCode: '1007', creditCode: '1008', amount: bl.vatAmount, desc: 'ضريبة مدخلات 15% #' + bl.id });
         });
         setJournals((p) => [...jEntries, ...p]);
         alert('✓ تم استيراد ' + list.length + ' فاتورة شراء وترحيل ' + jEntries.length + ' قيد لميزان المراجعة فورا!');
@@ -367,15 +367,15 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     invoices.forEach((inv) => {
       const t = calcInvTotals(inv);
       if (t.total > 0) {
-        rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditAcc: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
-        if (t.vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditAcc: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
+        rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditCode: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
+        if (t.vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditCode: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
       }
     });
     bills.forEach((bl) => {
       const net = Number(bl.netAmount || 0);
       const vat = Number(bl.vatAmount || 0);
-      if (net > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: expAcc, creditAcc: apAcc, amount: net, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
-      if (vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: vatInAcc, creditAcc: apAcc, amount: vat, desc: 'ضريبة مدخلات 15% #' + bl.id });
+      if (net > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitCode: expAcc, creditCode: apAcc, amount: net, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
+      if (vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitCode: vatInAcc, creditCode: apAcc, amount: vat, desc: 'ضريبة مدخلات 15% #' + bl.id });
     });
     setJournals(rebuilt);
     alert('✓ تم بناء وترحيل ' + rebuilt.length + ' قيد محاسبي من (' + invoices.length + ' فاتورة مبيعات و ' + bills.length + ' فاتورة شراء) إلى ميزان المراجعة!');
