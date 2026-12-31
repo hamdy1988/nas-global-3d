@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-export default function CoaLedger({ coa, setCoa, projects, journals, setJournals, getAccountStats, coaCostFilter, setCoaCostFilter, importCOACSV, exportCOAExcel }) {
+export default function CoaLedger({ mode = "all", coa, setCoa, projects, journals, setJournals, getAccountStats, coaCostFilter, setCoaCostFilter, importCOACSV, exportCOAExcel }) {
   const [newAcc, setNewAcc] = useState({ code: '', name: '', type: 'الأصول', balance: 0 });
   const [newJe, setNewJe] = useState({ date: new Date().toISOString().slice(0, 10), costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 0, desc: '' });
   return (
@@ -50,6 +50,7 @@ export default function CoaLedger({ coa, setCoa, projects, journals, setJournals
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -373,7 +373,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
               calcInvTotals={calcInvTotals} printTaxInvoice={printTaxInvoice}
             />
           )}
-          {(accTab === 'coa' || accTab === 'coa_tree') && <CoaLedger coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
+          {(accTab === 'coa' || accTab === 'coa_tree') && <CoaLedger mode={accTab === 'coa_tree' ? 'tree_only' : 'all'} coa={coa} setCoa={setCoa} projects={projects} journals={journals} setJournals={setJournals} getAccountStats={getAccountStats} coaCostFilter={coaCostFilter} setCoaCostFilter={setCoaCostFilter} importCOACSV={importCOACSV} exportCOAExcel={exportCOAExcel} />}
           <FullErpSubModules tab={accTab} orgName={orgProfile?.name || companyName} companyVat={companyVat} customers={customers} vendors={vendors} coa={coa} setInvoices={setInvoices} setBills={setBills} setVendorPayments={setVendorPayments} setJournals={setJournals} />
           {accTab === 'banking' && <BankingAndDocs mode="banking" />}
           {accTab === 'documents' && <BankingAndDocs mode="documents" />}
