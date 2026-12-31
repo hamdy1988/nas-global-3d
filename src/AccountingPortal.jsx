@@ -302,6 +302,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           <FullErpSubModules tab={accTab} orgName={orgProfile?.name || companyName} companyVat={companyVat} customers={customers} vendors={vendors} coa={coa} setInvoices={setInvoices} setBills={setBills} setVendorPayments={setVendorPayments} setJournals={setJournals} />
           {accTab === 'banking' && <BankingAndDocs mode="banking" />}
           {accTab === 'documents' && <BankingAndDocs mode="documents" />}
+          {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyName={companyName} companyVat={companyVat} />}
           {accTab === 'reports' && <ReportsCenter orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} coa={coa} getAccountStats={getAccountStats} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} projects={projects} payrollTotal={payrollTotal} subsPaidTotal={subsPaidTotal} calcInvTotals={calcInvTotals} />}
         </div>
       </div>
