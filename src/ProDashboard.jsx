@@ -18,8 +18,8 @@ export default function ProDashboard({ coa = [], getAccountStats, orgProfile, in
     if (t.includes('expense') || t.includes('مصروف') || n.includes('رسوم')) return false;
     return /cash|bank|نقد|بنك|مصرف|عهدة|صندوق|أموال|المبالغ|الإنماء/i.test(t + ' ' + n);
   });
-  const endingCash = bankCashAccs.length && getAccountStats
-    ? +bankCashAccs.reduce((sum, a) => sum + getAccountStats(a.code).closing, 0).toFixed(2)
+  const endingCash = bankCashAccs.length
+    ? +bankCashAccs.reduce((sum, a) => sum + Number(a.balance || 0), 0).toFixed(2)
     : (collected - paidOut);
 
   return (

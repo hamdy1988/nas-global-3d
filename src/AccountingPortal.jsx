@@ -358,7 +358,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           const ref = exactPick(c, ['Payment Number', 'Reference Number', 'رقم السند']) || 'PAY-' + (1000 + i);
           const bankCode = findBankCode(bankName);
           if (amt > 0) {
-            jEntries.push({ id: Date.now() + Math.random(), date, costCenter: 'الإدارة العامة', debitCode: '1008', creditCode: bankCode, amount: amt, desc: 'سند صرف للمورد ' + vendor + ' من ' + bankName + ' #' + ref });
+            // Historical payment imported for AP reconciliation only
           }
           return { id: ref, date, vendor, amount: amt, method: bankName, project: 'عام' };
         }).filter((x) => x.amount > 0);
