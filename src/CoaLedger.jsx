@@ -32,7 +32,7 @@ export default function CoaLedger({ mode = "all", coa, setCoa, projects, journal
           </table>
         </div>
       </div>
-      <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
+      {mode !== "tree_only" && (<div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
         <h3 className="text-base font-black text-blue-950 border-b pb-2">دفتر القيود اليومية ومراكز التكلفة (Journal Entries)</h3>
         <form onSubmit={(e) => { e.preventDefault(); if (!newJe.amount) return; const nextJe = `JE-2026-${String(journals.length + 1).padStart(3, '0')}`; setJournals((prev) => [{ id: nextJe, ...newJe, amount: Number(newJe.amount) }, ...prev]); setNewJe({ date: new Date().toISOString().slice(0, 10), costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 0, desc: '' }); }} className="grid grid-cols-1 md:grid-cols-7 gap-2 text-xs bg-slate-50 p-3 rounded-2xl border">
           <input type="date" value={newJe.date} onChange={(e) => setNewJe({ ...newJe, date: e.target.value })} className="p-2 rounded-xl border font-bold bg-white" />
@@ -49,8 +49,7 @@ export default function CoaLedger({ mode = "all", coa, setCoa, projects, journal
             <tbody className="divide-y">{journals.map((j) => (<tr key={j.id}><td className="p-2 font-mono font-bold">{j.id}</td><td className="p-2">{j.date}</td><td className="p-2 font-bold">{j.costCenter}</td><td className="p-2 text-rose-700">{j.debitCode}</td><td className="p-2 text-emerald-700">{j.creditCode}</td><td className="p-2 font-black">{Number(j.amount).toLocaleString()}</td><td className="p-2">{j.desc}</td></tr>))}</tbody>
           </table>
         </div>
-      </div>
-      )}
+      </div>)}
     </div>
   );
 }
