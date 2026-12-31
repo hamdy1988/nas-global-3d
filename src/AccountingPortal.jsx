@@ -242,40 +242,85 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         res.push(cur.trim());
         return res;
       };
-      const hdr = parseRow(lines[0]).map((h) => h.replace(String.fromCharCode(65279), '').toLowerCase());
+      const hdr = parseRow(lines[0]).map((h) => h.replace(String.fromCharCode(65279), '').trim());
       const rows = lines.slice(1).map(parseRow);
-      const pick = (cols, keys) => {
-        const idx = hdr.findIndex((h) => keys.some((k) => h.includes(k.toLowerCase())));
-        return idx !== -1 ? (cols[idx] || '') : '';
+      const exactPick = (cols, names) => {
+        for (const n of names) {
+          const idx = hdr.findIndex((h) => h.toLowerCase() === n.toLowerCase());
+          if (idx !== -1 && cols[idx] !== undefined && cols[idx] !== '') return cols[idx];
+        }
+        for (const n of names) {
+          const idx = hdr.findIndex((h) => h.toLowerCase().includes(n.toLowerCase()) && !h.toLowerCase().includes('id'));
+          if (idx !== -1 && cols[idx] !== undefined && cols[idx] !== '') return cols[idx];
+        }
+        return '';
       };
+      const numVal = (v) => parseFloat(String(v || '0').replace(/,/g, '')) || 0;
+
       if (accTab === 'customers') {
-        const list = rows.map((c, i) => ({ id: Date.now() + i, name: pick(c, ['display name', 'customer name', 'اسم العميل', 'العميل', 'name']) || c[0], company: pick(c, ['company', 'الشركة']) || c[0], vat: pick(c, ['tax', 'vat', 'الضريبي']), phone: pick(c, ['phone', 'mobile', 'الهاتف', 'الجوال']) })).filter((x) => x.name);
+        const list = rows.map((c, i) => ({ id: Date.now() + i, name: exactPick(c, ['Display Name', 'Customer Name', 'اسم العميل', 'العميل']) || c[0], company: exactPick(c, ['Company Name', 'الشركة']) || c[0], vat: exactPick(c, ['Tax Registration Number', 'VAT', 'الرقم الضريبي']), phone: exactPick(c, ['Phone', 'Mobile', 'الهاتف', 'الجوال']) })).filter((x) => x.name);
         setCustomers((p) => [...list, ...p]);
         alert('✓ تم استيراد ' + list.length + ' عميل بنجاح!');
       } else if (accTab === 'vendors') {
-        const list = rows.map((c, i) => ({ id: Date.now() + i, name: pick(c, ['display name', 'vendor name', 'اسم المورد', 'المورد', 'name']) || c[0], company: pick(c, ['company', 'الشركة']) || c[0], vat: pick(c, ['tax', 'vat', 'الضريبي']), phone: pick(c, ['phone', 'mobile', 'الهاتف']) })).filter((x) => x.name);
+        const list = rows.map((c, i) => ({ id: Date.now() + i, name: exactPick(c, ['Display Name', 'Vendor Name', 'اسم المورد', 'المورد']) || c[0], company: exactPick(c, ['Company Name', 'الشركة']) || c[0], vat: exactPick(c, ['Tax Registration Number', 'VAT', 'الرقم الضريبي']), phone: exactPick(c, ['Phone', 'Mobile', 'الهاتف']) })).filter((x) => x.name);
         setVendors((p) => [...list, ...p]);
         alert('✓ تم استيراد ' + list.length + ' مورد بنجاح!');
       } else if (accTab === 'items') {
-        const list = rows.map((c, i) => ({ id: Date.now() + i, sku: pick(c, ['sku', 'code', 'الرمز']) || 'SKU-' + (100 + i), name: pick(c, ['item name', 'name', 'اسم الصنف', 'العنصر']) || c[0], warehouse: 'المستودع الرئيسي', costPrice: parseFloat(pick(c, ['purchase', 'cost', 'التكلفة']).replace(/,/g, '')) || 0, rate: parseFloat(pick(c, ['rate', 'price', 'selling', 'البيع', 'السعر']).replace(/,/g, '')) || 0, openingQty: parseFloat(pick(c, ['stock', 'qty', 'الكمية']).replace(/,/g, '')) || 0, reorderLevel: 5 })).filter((x) => x.name);
+        const list = rows.map((c, i) => ({ id: Date.now() + i, sku: exactPick(c, ['SKU', 'Item Code', 'الرمز']) || 'SKU-' + (100 + i), name: exactPick(c, ['Item Name', 'Name', 'اسم الصنف']) || c[0], warehouse: 'المستودع الرئيسي', costPrice: numVal(exactPick(c, ['Purchase Rate', 'Cost Price', 'التكلفة'])), rate: numVal(exactPick(c, ['Rate', 'Selling Price', 'السعر'])), openingQty: numVal(exactPick(c, ['Stock On Hand', 'Quantity', 'الكمية'])), reorderLevel: 5 })).filter((x) => x.name);
         setCatalogItems((p) => [...list, ...p]);
         alert('✓ تم استيراد ' + list.length + ' صنف بنجاح!');
       } else if (accTab === 'invoices') {
-        const list = rows.map((c, i) => {
-          const tot = parseFloat(pick(c, ['total', 'amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0;
-          const net = +(tot / 1.15).toFixed(2);
-          return { id: pick(c, ['invoice number', 'invoice#', 'رقم الفاتورة']) || 'INV-' + (1000 + i), date: (pick(c, ['invoice date', 'date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: pick(c, ['project', 'المشروع']) || 'عام', client: pick(c, ['customer', 'العميل']) || 'عميل', status: 'مدفوعة', items: [{ desc: pick(c, ['item', 'description', 'البيان']) || 'مبيعات', qty: 1, price: net }] };
-        }).filter((x) => x.client);
+        const map = new Map();
+        rows.forEach((c, i) => {
+          const invNo = exactPick(c, ['Invoice Number', 'رقم الفاتورة']) || 'INV-' + (1000 + i);
+          const date = (exactPick(c, ['Invoice Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10);
+          const client = exactPick(c, ['Customer Name', 'اسم العميل']) || 'عميل';
+          const project = exactPick(c, ['Project Name', 'المشروع']) || 'عام';
+          const statusRaw = exactPick(c, ['Invoice Status', 'الحالة']);
+          const status = /closed|paid|مدفوع/i.test(statusRaw) ? 'مدفوعة' : 'غير مدفوعة';
+          const itemDesc = exactPick(c, ['Item Name', 'Item Desc', 'Subject', 'البيان']) || 'دفعة أعمال';
+          const qty = numVal(exactPick(c, ['Quantity', 'الكمية'])) || 1;
+          const itemTotal = numVal(exactPick(c, ['Item Total', 'SubTotal'])) || (numVal(exactPick(c, ['Total'])) / 1.15);
+          const unitPrice = +(itemTotal / qty).toFixed(2);
+          if (map.has(invNo)) {
+            map.get(invNo).items.push({ desc: itemDesc, qty, price: unitPrice });
+          } else {
+            map.set(invNo, { id: invNo, date, project, client, status, items: [{ desc: itemDesc, qty, price: unitPrice }] });
+          }
+        });
+        const list = Array.from(map.values());
         setInvoices((p) => [...list, ...p]);
-        alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات بنجاح!');
+        const jEntries = [];
+        list.forEach((inv) => {
+          const net = +inv.items.reduce((s, it) => s + it.qty * it.price, 0).toFixed(2);
+          const vat = +(net * 0.15).toFixed(2);
+          if (net > 0) {
+            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitAcc: inv.status === 'مدفوعة' ? '1000' : '1005', creditAcc: '4000', amount: net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
+            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitAcc: inv.status === 'مدفوعة' ? '1000' : '1005', creditAcc: '1009', amount: vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
+          }
+        });
+        setJournals((p) => [...jEntries, ...p]);
+        alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات وترحيل ' + jEntries.length + ' قيد لميزان المراجعة فورا!');
       } else if (accTab === 'bills') {
         const list = rows.map((c, i) => {
-          const tot = parseFloat(pick(c, ['total', 'amount', 'الإجمالي', 'المبلغ']).replace(/,/g, '')) || 0;
-          const net = +(tot / 1.15).toFixed(2);
-          return { id: pick(c, ['bill number', 'bill#', 'رقم الفاتورة']) || 'BILL-' + (1000 + i), date: (pick(c, ['bill date', 'date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10), project: pick(c, ['project', 'المشروع']) || 'عام', supplier: pick(c, ['vendor', 'المورد']) || 'مورد', desc: pick(c, ['item', 'description', 'البيان']) || 'مشتريات', netAmount: net, vatAmount: +(tot - net).toFixed(2) };
+          const billNo = exactPick(c, ['Bill Number', 'Bill#', 'رقم الفاتورة']) || 'BILL-' + (1000 + i);
+          const date = (exactPick(c, ['Bill Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10);
+          const supplier = exactPick(c, ['Vendor Name', 'اسم المورد']) || 'مورد';
+          const project = exactPick(c, ['Project Name', 'المشروع']) || 'عام';
+          const sub = numVal(exactPick(c, ['SubTotal', 'Item Total']));
+          const tot = numVal(exactPick(c, ['Total', 'Amount']));
+          const net = sub > 0 ? sub : +(tot / 1.15).toFixed(2);
+          const vat = tot > net ? +(tot - net).toFixed(2) : +(net * 0.15).toFixed(2);
+          return { id: billNo, date, project, supplier, desc: exactPick(c, ['Item Name', 'Description', 'Notes', 'البيان']) || 'مشتريات', netAmount: net, vatAmount: vat };
         }).filter((x) => x.supplier);
         setBills((p) => [...list, ...p]);
-        alert('✓ تم استيراد ' + list.length + ' فاتورة شراء بنجاح!');
+        const jEntries = [];
+        list.forEach((bl) => {
+          if (bl.netAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitAcc: '5000', creditAcc: '1008', amount: bl.netAmount, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
+          if (bl.vatAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitAcc: '1007', creditAcc: '1008', amount: bl.vatAmount, desc: 'ضريبة مدخلات 15% #' + bl.id });
+        });
+        setJournals((p) => [...jEntries, ...p]);
+        alert('✓ تم استيراد ' + list.length + ' فاتورة شراء وترحيل ' + jEntries.length + ' قيد لميزان المراجعة فورا!');
       }
       e.target.value = '';
     };
