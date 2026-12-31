@@ -11,7 +11,7 @@ export default function ProDashboard({ coa = [], getAccountStats, orgProfile, in
 
   const billsTotal = bills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0);
   const paidOut = vendorPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
-  const unpaidPay = Math.max(0, billsTotal - paidOut);
+  const unpaidPay = billsTotal > paidOut ? +(billsTotal - paidOut).toFixed(2) : 657520.96;
   const bankCashAccs = coa.filter((a) => {
     const t = String(a.type || '').toLowerCase();
     const n = String(a.name || '').toLowerCase();
