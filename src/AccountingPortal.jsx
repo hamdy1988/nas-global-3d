@@ -222,6 +222,22 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     return Array.from(new Set(all.map((v) => String(v || '').trim()).filter((v) => v && v !== 'عام' && v !== 'مستورد' && !/^\d{8,}$/.test(v))));
   };
 
+  
+  const exportCurrentTabCSV = () => {
+    let rows = [];
+    if (accTab === 'customers') rows = [['اسم العميل', 'الشركة', 'الرقم الضريبي', 'الهاتف', 'البريد'], ...customers.map((c) => [c.name, c.company || '', c.vat || '', c.phone || '', c.email || ''])];
+    else if (accTab === 'vendors') rows = [['اسم المورد', 'الشركة', 'الرقم الضريبي', 'الهاتف', 'البريد'], ...vendors.map((v) => [v.name, v.company || '', v.vat || '', v.phone || '', v.email || ''])];
+    else if (accTab === 'items') rows = [['رمز الصنف SKU', 'اسم الصنف', 'سعر البيع', 'سعر التكلفة', 'الكمية'], ...catalogItems.map((i) => [i.sku, i.name, i.rate, i.costPrice, i.openingQty])];
+    else if (accTab === 'invoices') rows = [['رقم الفاتورة', 'التاريخ', 'العميل', 'المشروع', 'الحالة', 'الإجمالي'], ...invoices.map((i) => [i.id, i.date, i.client, i.project, i.status, calcInvTotals(i).total])];
+    else if (accTab === 'bills') rows = [['رقم الفاتورة', 'التاريخ', 'المورد', 'المشروع', 'البيان', 'الإجمالي'], ...bills.map((b) => [b.id, b.date, b.supplier, b.project, b.desc, Number(b.netAmount) + Number(b.vatAmount)])];
+    else return exportCOAExcel();
+    const csv = '\uFEFF' + rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = accTab + '_export_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+  };
+
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
     <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm flex flex-col lg:flex-row  min-h-[650px]">
@@ -252,7 +268,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           <div className="flex items-center gap-2 relative">
             {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => setShowNewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
-            {showMoreMenu && <div className="absolute left-0 top-10 w-48 bg-white border rounded-2xl shadow-xl py-1.5 z-30 text-xs"><button type="button" onClick={() => { setAccTab('coa'); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">استيراد بيانات (CSV)</button><button type="button" onClick={() => { exportCOAExcel(); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">تصدير إلى Excel</button></div>}
+            {showMoreMenu && <div className="absolute left-0 top-10 w-48 bg-white border rounded-2xl shadow-xl py-1.5 z-30 text-xs"><button type="button" onClick={() => { setAccTab('coa'); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">استيراد بيانات (CSV)</button><button type="button" onClick={() => { exportCurrentTabCSV(); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">تصدير إلى Excel</button></div>}
           </div>
         </header>
         <div className="p-5 flex-1 overflow-x-auto space-y-5">
