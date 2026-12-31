@@ -5,6 +5,7 @@ export default function MasterDetailWorkspace({
   tab, itemsList = [], onDelete, onNew, onEdit,
   companyName, companyVat, invoices = [], bills = [], receipts = [], vendorPayments = [], calcInvTotals, printTaxInvoice
 }) {
+  const [openTxDrop, setOpenTxDrop] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [detailTab, setDetailTab] = useState('overview');
   const [commentsMap, setCommentsMap] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_entity_comments_v1')) || {}; } catch { return {}; } });
@@ -37,8 +38,7 @@ export default function MasterDetailWorkspace({
   };
 
   if (!itemsList.length) {
-    const [openTxDrop, setOpenTxDrop] = useState(false);
-  return (
+      return (
       <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3 text-xs">
         <div className="text-slate-500 font-bold">لا توجد سجلات في هذا القسم حتى الآن</div>
         <button type="button" onClick={onNew} className="bg-blue-600 text-white px-4 py-2 rounded-xl font-black inline-flex items-center gap-1"><Plus className="w-4 h-4" /> إنشاء أول سجل</button>
