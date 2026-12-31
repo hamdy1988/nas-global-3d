@@ -2,7 +2,6 @@
 import { Printer, Trash2, User, Building2, FileText, Package, Plus } from 'lucide-react';
 
 export default function MasterDetailWorkspace({
-  const [openTxDrop, setOpenTxDrop] = useState(false);
   tab, itemsList = [], onDelete, onNew, onEdit,
   companyName, companyVat, invoices = [], bills = [], receipts = [], vendorPayments = [], calcInvTotals, printTaxInvoice
 }) {
@@ -38,7 +37,8 @@ export default function MasterDetailWorkspace({
   };
 
   if (!itemsList.length) {
-    return (
+    const [openTxDrop, setOpenTxDrop] = useState(false);
+  return (
       <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3 text-xs">
         <div className="text-slate-500 font-bold">لا توجد سجلات في هذا القسم حتى الآن</div>
         <button type="button" onClick={onNew} className="bg-blue-600 text-white px-4 py-2 rounded-xl font-black inline-flex items-center gap-1"><Plus className="w-4 h-4" /> إنشاء أول سجل</button>
