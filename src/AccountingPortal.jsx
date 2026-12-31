@@ -344,36 +344,41 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
 
   
   const syncImportedInvoicesToJournals = () => {
-    const findAcc = (codes, types) => (coa.find((a) => codes.includes(String(a.code))) || coa.find((a) => types.some((t) => String(a.type).toLowerCase().includes(t))) || coa[0])?.code || '1000';
-    const cashAcc = findAcc(['1000', '1001'], ['cash', 'bank']);
-    const arAcc = findAcc(['1005'], ['receivable']);
-    const apAcc = findAcc(['1008'], ['payable']);
-    const vatInAcc = findAcc(['1007'], ['other current asset']);
-    const vatOutAcc = findAcc(['1009'], ['other current liability']);
-    const revAcc = findAcc(['4000'], ['income', 'revenue']);
-    const expAcc = findAcc(['5000'], ['expense', 'cost']);
+    const pickCode = (keys, fallback) => {
+      const f = coa.find((a) => keys.some((k) => String(a.name + ' ' + a.type).toLowerCase().includes(k)));
+      return f ? String(f.code) : fallback;
+    };
+    const cashAcc = pickCode(['cash', 'أموال', 'نقد', 'صندوق', 'بنك'], '1000');
+    const arAcc = pickCode(['receivable', 'المدينة', 'عملاء'], '1005');
+    const apAcc = pickCode(['payable', 'الدائنة', 'موردين'], '1008');
+    const vatInAcc = pickCode(['مدفوعة', 'مدخلات', 'other current asset'], '1007');
+    const vatOutAcc = pickCode(['المستحقة', 'مخرجات', 'other current liability'], '1009');
+    const revAcc = pickCode(['income', 'revenue', 'إيراد', 'مبيعات'], '4000');
+    const expAcc = pickCode(['expense', 'cost', 'مصروف', 'مشتريات', 'تكلفة'], '5000');
 
-    const newEntries = [];
+    setCoa((prev) => {
+      const next = [...prev];
+      if (!next.some((a) => String(a.code) === revAcc)) next.push({ code: revAcc, name: 'إيرادات المبيعات والمشاريع', type: 'Income', opening: 0 });
+      if (!next.some((a) => String(a.code) === expAcc)) next.push({ code: expAcc, name: 'تكلفة المشتريات والمشاريع', type: 'Expense', opening: 0 });
+      return next;
+    });
+
+    const rebuilt = [];
     invoices.forEach((inv) => {
-      if (!journals.some((j) => j.desc && j.desc.includes(inv.id))) {
-        const t = calcInvTotals(inv);
-        if (t.total > 0) {
-          newEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditAcc: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
-          if (t.vat > 0) newEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditAcc: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
-        }
+      const t = calcInvTotals(inv);
+      if (t.total > 0) {
+        rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditAcc: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
+        if (t.vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditAcc: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
       }
     });
     bills.forEach((bl) => {
-      if (!journals.some((j) => j.desc && j.desc.includes(bl.id))) {
-        const net = Number(bl.netAmount || 0);
-        const vat = Number(bl.vatAmount || 0);
-        if (net > 0) newEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: expAcc, creditAcc: apAcc, amount: net, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
-        if (vat > 0) newEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: vatInAcc, creditAcc: apAcc, amount: vat, desc: 'ضريبة مدخلات 15% #' + bl.id });
-      }
+      const net = Number(bl.netAmount || 0);
+      const vat = Number(bl.vatAmount || 0);
+      if (net > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: expAcc, creditAcc: apAcc, amount: net, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
+      if (vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: vatInAcc, creditAcc: apAcc, amount: vat, desc: 'ضريبة مدخلات 15% #' + bl.id });
     });
-    if (!newEntries.length) return alert('عدد الفواتير: ' + invoices.length + ' | عدد المشتريات: ' + bills.length + '. تأكد من استيراد ملفات الفاتورة والفاتورة_الشراء أولا.');
-    setJournals((p) => [...newEntries, ...p]);
-    alert('✓ تم ترحيل ' + newEntries.length + ' قيد محاسبي إلى ميزان المراجعة بنجاح!');
+    setJournals(rebuilt);
+    alert('✓ تم بناء وترحيل ' + rebuilt.length + ' قيد محاسبي من (' + invoices.length + ' فاتورة مبيعات و ' + bills.length + ' فاتورة شراء) إلى ميزان المراجعة!');
   };
 
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
