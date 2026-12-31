@@ -2,6 +2,7 @@
 import { Printer, Trash2, User, Building2, FileText, Package, Plus } from 'lucide-react';
 
 export default function MasterDetailWorkspace({
+  const [openTxDrop, setOpenTxDrop] = useState(false);
   tab, itemsList = [], onDelete, onNew, onEdit,
   companyName, companyVat, invoices = [], bills = [], receipts = [], vendorPayments = [], calcInvTotals, printTaxInvoice
 }) {
