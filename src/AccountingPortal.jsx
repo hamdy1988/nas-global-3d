@@ -461,7 +461,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           </div>
         </header>
         <div className="p-5 flex-1 overflow-x-auto space-y-5">
-          {accTab === 'home' && (<div className="space-y-5"><ProDashboard orgProfile={orgProfile} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} calcInvTotals={calcInvTotals} onNavigate={(t) => setAccTab(t)} onNewAction={(t) => { setAccTab(t); setShowNewModal(true); }} /><ZohoImporter importCOACSV={importCOACSV} setCustomers={setCustomers} setVendors={setVendors} setCatalogItems={setCatalogItems} setInvoices={setInvoices} setBills={setBills} /></div>)}
+          {accTab === 'home' && (<div className="space-y-5"><ProDashboard coa={coa} getAccountStats={getAccountStats} orgProfile={orgProfile} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} calcInvTotals={calcInvTotals} onNavigate={(t) => setAccTab(t)} onNewAction={(t) => { setAccTab(t); setShowNewModal(true); }} /><ZohoImporter importCOACSV={importCOACSV} setCustomers={setCustomers} setVendors={setVendors} setCatalogItems={setCatalogItems} setInvoices={setInvoices} setBills={setBills} /></div>)}
           
           
           {(accTab === 'receipts' || accTab === 'credit_notes') && <ReceivablesModule orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} invoices={invoices} customers={customers} projects={projects} receipts={receipts} setReceipts={setReceipts} creditNotes={creditNotes} setCreditNotes={setCreditNotes} />}

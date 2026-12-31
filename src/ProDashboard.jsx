@@ -1,7 +1,7 @@
 ﻿import React from 'react';
 import { Plus } from 'lucide-react';
 
-export default function ProDashboard({ orgProfile, invoices, bills, receipts, vendorPayments, creditNotes, calcInvTotals, onNavigate, onNewAction }) {
+export default function ProDashboard({ coa = [], getAccountStats, orgProfile, invoices, bills, receipts, vendorPayments, creditNotes, calcInvTotals, onNavigate, onNewAction }) {
   const salesTotal = invoices.reduce((s, i) => s + calcInvTotals(i).total, 0);
   const paidInvoicesTotal = invoices.filter((i) => i.status === 'مدفوعة').reduce((s, i) => s + calcInvTotals(i).total, 0);
   const creditsTotal = creditNotes.reduce((s, c) => s + Number(c.netAmount || 0) + Number(c.vatAmount || 0), 0);
