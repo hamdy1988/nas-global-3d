@@ -24,6 +24,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [accTab, setAccTab] = useState(() => sessionStorage.getItem('nas_acc_tab') || 'home');
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
+  const [prefillPartyName, setPrefillPartyName] = useState('');
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterProject, setFilterProject] = useState('');
@@ -472,7 +473,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             </table>
           )}
           {accTab === 'sector_ops' && <SectorOperations industry={orgProfile?.industry || 'trading'} orgName={orgProfile?.name || companyName} companyVat={companyVat} catalogItems={catalogItems} setCatalogItems={setCatalogItems} invoices={invoices} bills={bills} setInvoices={setInvoices} setBills={setBills} />}
-          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder initialData={editingRecord} onClose={() => { setShowNewModal(false); setEditingRecord(null); }} onSave={(invObj) => { if (editingRecord) { setInvoices((p) => p.map((x) => x.id === editingRecord.id ? invObj : x)); setEditingRecord(null); } else { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); } setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : showNewModal && accTab === 'bills' ? (<FullBillBuilder customers={customers} initialData={editingRecord} onClose={() => { setShowNewModal(false); setEditingRecord(null); }} onSave={(bObj) => { if (editingRecord) { setBills((p) => p.map((x) => x.id === editingRecord.id ? bObj : x)); setEditingRecord(null); } else { setBills((p) => [bObj, ...p]); adjustInventoryStock(bObj.rawItems || [], 1); } setShowNewModal(false); }} vendors={vendors} projects={projects} invoices={invoices} bills={bills} nextNo={'BILL-' + (1000 + bills.length + 1)} />) : showNewModal && (accTab === 'vendors' || accTab === 'customers') ? (<FullContactBuilder type={accTab === 'vendors' ? 'vendor' : 'customer'} onClose={() => setShowNewModal(false)} onSave={(obj) => { if (accTab === 'vendors') setVendors((p) => [obj, ...p]); else setCustomers((p) => [obj, ...p]); setShowNewModal(false); }} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
+          {showNewModal && accTab === 'invoices' ? (<FullInvoiceBuilder prefillClient={prefillPartyName} initialData={editingRecord} onClose={() => { setShowNewModal(false); setEditingRecord(null); }} onSave={(invObj) => { if (editingRecord) { setInvoices((p) => p.map((x) => x.id === editingRecord.id ? invObj : x)); setEditingRecord(null); } else { setInvoices((p) => [invObj, ...p]); adjustInventoryStock(invObj.items, -1); } setShowNewModal(false); }} customers={customers} catalogItems={catalogItems} nextNo={`INV-${String(invoices.length + 1).padStart(6, '0')}`} />) : showNewModal && accTab === 'bills' ? (<FullBillBuilder customers={customers} prefillSupplier={prefillPartyName} initialData={editingRecord} onClose={() => { setShowNewModal(false); setEditingRecord(null); }} onSave={(bObj) => { if (editingRecord) { setBills((p) => p.map((x) => x.id === editingRecord.id ? bObj : x)); setEditingRecord(null); } else { setBills((p) => [bObj, ...p]); adjustInventoryStock(bObj.rawItems || [], 1); } setShowNewModal(false); }} vendors={vendors} projects={projects} invoices={invoices} bills={bills} nextNo={'BILL-' + (1000 + bills.length + 1)} />) : showNewModal && (accTab === 'vendors' || accTab === 'customers') ? (<FullContactBuilder type={accTab === 'vendors' ? 'vendor' : 'customer'} onClose={() => setShowNewModal(false)} onSave={(obj) => { if (accTab === 'vendors') setVendors((p) => [obj, ...p]); else setCustomers((p) => [obj, ...p]); setShowNewModal(false); }} />) : ['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (
             <MasterDetailWorkspace
               tab={accTab}
               itemsList={
@@ -490,14 +491,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
               }}
               onEdit={(rec) => { setEditingRecord(rec); setShowNewModal(true); }}
-              onNew={(targetTab, prefillParty) => {
-    if (targetTab) {
-      setAccTab(targetTab);
-      if (prefillParty && targetTab === 'invoices') setNewInv((p) => ({ ...p, client: prefillParty }));
-      if (prefillParty && targetTab === 'estimates') setNewEst((p) => ({ ...p, client: prefillParty }));
-    }
-    setShowNewModal(true);
-  }}
+              onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setAccTab(targetTab); setShowNewModal(true); }}
               companyName={companyName} companyVat={companyVat}
               invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments}
               calcInvTotals={calcInvTotals} printTaxInvoice={printTaxInvoice}

@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react';
 import { X } from 'lucide-react';
 
-export default function FullBillBuilder({ onClose, onSave, vendors = [], customers = [], projects = [], invoices = [], bills = [], nextNo, initialData = null }) {
+export default function FullBillBuilder({ onClose, onSave, vendors = [], customers = [], projects = [], invoices = [], bills = [], nextNo, initialData = null, prefillSupplier = "" }) {
   const [form, setForm] = useState(initialData ? {
     supplier: initialData.supplier || '',
     billNo: initialData.id || nextNo,
@@ -14,7 +14,7 @@ export default function FullBillBuilder({ onClose, onSave, vendors = [], custome
     attachmentData: initialData.attachmentData || '',
     items: initialData.rawItems || [{ desc: initialData.desc || '', qty: 1, price: Number(initialData.netAmount || 0), taxRate: Number(initialData.vatAmount) > 0 ? 15 : 0 }]
   } : {
-    supplier: '', billNo: nextNo, date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10),
+    supplier: prefillSupplier || '', billNo: nextNo, date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10),
     terms: 'المستحق عند الاستلام', clientOwner: '', project: '', attachmentName: '', attachmentData: '',
     items: [{ desc: '', qty: 1, price: 0, taxRate: 15 }]
   });
@@ -30,6 +30,7 @@ export default function FullBillBuilder({ onClose, onSave, vendors = [], custome
     allProjs.filter((p) => !form.clientOwner || p.client === form.clientOwner || p.name.includes(form.clientOwner)).map((p) => p.name)
   ));
 
+  const selectedVendorObj = vendors.find((v) => (v.name || "").trim() === (form.supplier || "").trim());
   const sub = +form.items.reduce((a, b) => a + Number(b.qty || 0) * Number(b.price || 0), 0).toFixed(2);
   const vat = +form.items.reduce((a, b) => a + (Number(b.qty || 0) * Number(b.price || 0) * ((Number(b.taxRate ?? 15)) / 100)), 0).toFixed(2);
 
@@ -39,7 +40,7 @@ export default function FullBillBuilder({ onClose, onSave, vendors = [], custome
         <div className="flex justify-between items-center border-b pb-3"><h2 className="text-lg font-black text-slate-900">{initialData ? 'تعديل فاتورة شراء #' + initialData.id : 'فاتورة شراء جديدة'}</h2><button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button></div>
         <div className="bg-[#f8f9fb] p-4 rounded-xl border grid grid-cols-1 md:grid-cols-12 items-center gap-3">
           <label className="md:col-span-2 font-bold text-rose-600">اسم المورد*</label>
-          <div className="md:col-span-7"><input type="text" list="fb-vnd-dl" required placeholder="اختر أو أضف موردا..." value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className="w-full p-2.5 rounded-lg border border-blue-400 bg-white font-bold" /><datalist id="fb-vnd-dl">{vendors.map((v) => <option key={v.id} value={v.name} />)}</datalist></div>
+          <div className="md:col-span-7"><input type="text" list="fb-vnd-dl" required placeholder="اختر أو أضف موردا..." value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className="w-full p-2.5 rounded-lg border border-blue-400 bg-white font-bold" /><datalist id="fb-vnd-dl">{vendors.map((v) => <option key={v.id} value={v.name} />)}</datalist>{selectedVendorObj && <div className="mt-1.5 text-[11px] text-emerald-700 font-bold">✓ المعاملة الضريبية: مسجل في ضريبة القيمة المضافة {selectedVendorObj.vat ? `| الرقم الضريبي: ${selectedVendorObj.vat}` : ""}</div>}</div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3 max-w-4xl">
           <div className="grid grid-cols-3 items-center gap-2"><label className="text-rose-600 font-bold">رقم الفاتورة*</label><input type="text" value={form.billNo} onChange={(e) => setForm({ ...form, billNo: e.target.value })} className="col-span-2 p-2 rounded-lg border font-mono font-bold" /></div>
