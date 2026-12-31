@@ -296,7 +296,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           const vat = +(net * 0.15).toFixed(2);
           if (net > 0) {
             jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitCode: '1005', creditCode: '4000', amount: net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
-            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitCode: inv.status === 'مدفوعة' ? '1000' : '1005', creditCode: '1009', amount: vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
+            jEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project, debitCode: '1005', creditCode: '1009', amount: vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
           }
         });
         setJournals((p) => [...jEntries, ...p]);
@@ -414,7 +414,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
       const t = calcInvTotals(inv);
       if (t.total > 0) {
         rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: arAcc, creditCode: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
-        if (t.vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: inv.status === 'مدفوعة' ? cashAcc : arAcc, creditCode: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
+        if (t.vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: arAcc, creditCode: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
       }
     });
     bills.forEach((bl) => {
