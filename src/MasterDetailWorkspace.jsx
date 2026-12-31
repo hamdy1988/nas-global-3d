@@ -221,7 +221,23 @@ export default function MasterDetailWorkspace({
                 <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                   <div className="flex items-center gap-2.5"><div className="p-2 rounded-xl bg-amber-100 text-amber-800"><Building2 className="w-5 h-5" /></div><div><h3 className="text-base font-black text-slate-900">{selected.name}</h3><span className="text-[11px] font-mono text-slate-500">VAT: {selected.vat || 'غير مسجل'} | {selected.phone || '-'}</span></div></div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> طباعة كشف حساب</button>
+                    <div className="relative inline-block">
+  <button type="button" onClick={() => setOpenTxDrop(!openTxDrop)} className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl font-black text-xs">معاملة جديدة ▼</button>
+  {openTxDrop && (
+    <div className="absolute left-0 mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 py-1 text-right text-xs font-bold">
+      {tab === 'vendors' ? (<>
+        <button type="button" onClick={() => { setOpenTxDrop(false); onNew && onNew('bills', selected.name); }} className="w-full px-3.5 py-2 hover:bg-blue-600 hover:text-white text-right">📄 فاتورة شراء</button>
+        <button type="button" onClick={() => { setOpenTxDrop(false); onNew && onNew('vendor_payments', selected.name); }} className="w-full px-3.5 py-2 hover:bg-blue-600 hover:text-white text-right">💸 دفع فاتورة الشراء</button>
+        <button type="button" onClick={() => { setOpenTxDrop(false); onNew && onNew('expenses', selected.name); }} className="w-full px-3.5 py-2 hover:bg-blue-600 hover:text-white text-right">🧾 مصروف جديد</button>
+        <button type="button" onClick={() => { setOpenTxDrop(false); onNew && onNew('purchase_orders', selected.name); }} className="w-full px-3.5 py-2 hover:bg-blue-600 hover:text-white text-right">📋 طلب شراء</button>
+      </>) : (<>
+        <button type="button" onClick={() => { setOpenTxDrop(false); onNew && onNew('invoices', selected.name); }} className="w-full px-3.5 py-2 hover:bg-blue-600 hover:text-white text-right">🧾 فاتورة ضريبية</button>
+        <button type="button" onClick={() => { setOpenTxDrop(false); onNew && onNew('receipts', selected.name); }} className="w-full px-3.5 py-2 hover:bg-blue-600 hover:text-white text-right">💰 دفعة مستلمة</button>
+        <button type="button" onClick={() => { setOpenTxDrop(false); onNew && onNew('estimates', selected.name); }} className="w-full px-3.5 py-2 hover:bg-blue-600 hover:text-white text-right">📑 عرض سعر</button>
+      </>)}
+    </div>
+  )}
+</div><button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1"><Printer className="w-3.5 h-3.5" /> طباعة كشف حساب</button>
                     <button type="button" onClick={() => onDelete(selected.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
