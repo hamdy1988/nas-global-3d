@@ -297,6 +297,31 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     a.click();
   };
 
+  
+  const syncImportedInvoicesToJournals = () => {
+    const newEntries = [];
+    invoices.forEach((inv) => {
+      if (!journals.some((j) => j.desc && j.desc.includes(inv.id))) {
+        const t = calcInvTotals(inv);
+        if (t.total > 0) {
+          newEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? '1000' : '1005', creditAcc: '4000', amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
+          if (t.vat > 0) newEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitAcc: inv.status === 'مدفوعة' ? '1000' : '1005', creditAcc: '1009', amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
+        }
+      }
+    });
+    bills.forEach((bl) => {
+      if (!journals.some((j) => j.desc && j.desc.includes(bl.id))) {
+        const net = Number(bl.netAmount || 0);
+        const vat = Number(bl.vatAmount || 0);
+        if (net > 0) newEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: '5000', creditAcc: '1008', amount: net, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
+        if (vat > 0) newEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitAcc: '1007', creditAcc: '1008', amount: vat, desc: 'ضريبة مدخلات 15% #' + bl.id });
+      }
+    });
+    if (!newEntries.length) return alert('✓ جميع الفواتير والمشتريات مرحلة بالفعل في ميزان المراجعة!');
+    setJournals((p) => [...newEntries, ...p]);
+    alert('✓ تم ترحيل ' + newEntries.length + ' قيد محاسبي من الفواتير والمشتريات إلى ميزان المراجعة بنجاح!');
+  };
+
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
     <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm flex flex-col lg:flex-row  min-h-[650px]">
@@ -378,7 +403,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           {accTab === 'banking' && <BankingAndDocs mode="banking" />}
           {accTab === 'documents' && <BankingAndDocs mode="documents" />}
           {accTab === 'settings' && <OrgSettings orgProfile={orgProfile} setOrgProfile={setOrgProfile} companyName={companyName} companyVat={companyVat} />}
-          {accTab === 'reports' && <ReportsCenter orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} coa={coa} getAccountStats={getAccountStats} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} projects={projects} payrollTotal={payrollTotal} subsPaidTotal={subsPaidTotal} calcInvTotals={calcInvTotals} />}
+          {accTab === 'reports' && (<div className="space-y-3"><div className="flex justify-end"><button type="button" onClick={syncImportedInvoicesToJournals} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-black text-xs shadow-xs">🔄 ترحيل كافة الفواتير والمشتريات المستوردة إلى ميزان المراجعة</button></div><ReportsCenter orgName={orgProfile?.name || companyName} companyVat={companyVat} costCenterLabel={orgProfile?.costCenterLabel || 'المشروع'} coa={coa} getAccountStats={getAccountStats} invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments} creditNotes={creditNotes} projects={projects} payrollTotal={payrollTotal} subsPaidTotal={subsPaidTotal} calcInvTotals={calcInvTotals} /></div>)}
         </div>
       </div>
       {showNewModal && !['invoices', 'bills', 'vendors', 'customers'].includes(accTab) && (
