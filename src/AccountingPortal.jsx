@@ -321,6 +321,50 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         });
         setJournals((p) => [...jEntries, ...p]);
         alert('✓ تم استيراد ' + list.length + ' فاتورة شراء وترحيل ' + jEntries.length + ' قيد لميزان المراجعة فورا!');
+      } else if (accTab === 'receipts') {
+        const findBankCode = (accName) => {
+          const clean = String(accName || '').trim().toLowerCase();
+          const hit = coa.find((a) => clean && String(a.name || '').toLowerCase().includes(clean));
+          return hit ? String(hit.code) : '1000';
+        };
+        const jEntries = [];
+        const list = rows.map((c, i) => {
+          const amt = numVal(exactPick(c, ['Amount', 'Payment Amount', 'المبلغ']));
+          const date = (exactPick(c, ['Date', 'Payment Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10);
+          const client = exactPick(c, ['Customer Name', 'اسم العميل', 'العميل']) || 'عميل';
+          const bankName = exactPick(c, ['Deposit To', 'Account', 'Bank', 'الحساب', 'إيداع في']) || 'أموال غير مودعة';
+          const ref = exactPick(c, ['Payment Number', 'Reference Number', 'رقم الدفعة']) || 'REC-' + (1000 + i);
+          const targetCode = findBankCode(bankName);
+          if (amt > 0 && targetCode !== '1000') {
+            jEntries.push({ id: Date.now() + Math.random(), date, costCenter: 'الإدارة العامة', debitCode: targetCode, creditCode: '1000', amount: amt, desc: 'إيداع سند قبض #' + ref + ' في ' + bankName });
+          }
+          return { id: ref, date, client, amount: amt, method: bankName, project: 'عام' };
+        }).filter((x) => x.amount > 0);
+        setReceipts((p) => [...list, ...p]);
+        if (jEntries.length) setJournals((p) => [...jEntries, ...p]);
+        alert('✓ تم استيراد ' + list.length + ' سند قبض وتوزيع ' + jEntries.length + ' إيداع على البنوك تلقائيا!');
+      } else if (accTab === 'vendor_payments') {
+        const findBankCode = (accName) => {
+          const clean = String(accName || '').trim().toLowerCase();
+          const hit = coa.find((a) => clean && String(a.name || '').toLowerCase().includes(clean));
+          return hit ? String(hit.code) : '1000';
+        };
+        const jEntries = [];
+        const list = rows.map((c, i) => {
+          const amt = numVal(exactPick(c, ['Amount', 'Payment Amount', 'المبلغ']));
+          const date = (exactPick(c, ['Date', 'Payment Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10);
+          const vendor = exactPick(c, ['Vendor Name', 'اسم المورد', 'المورد']) || 'مورد';
+          const bankName = exactPick(c, ['Paid Through', 'Account', 'Bank', 'الحساب', 'مدفوع من خلال']) || 'أموال غير مودعة';
+          const ref = exactPick(c, ['Payment Number', 'Reference Number', 'رقم السند']) || 'PAY-' + (1000 + i);
+          const bankCode = findBankCode(bankName);
+          if (amt > 0) {
+            jEntries.push({ id: Date.now() + Math.random(), date, costCenter: 'الإدارة العامة', debitCode: '1008', creditCode: bankCode, amount: amt, desc: 'سند صرف للمورد ' + vendor + ' من ' + bankName + ' #' + ref });
+          }
+          return { id: ref, date, vendor, amount: amt, method: bankName, project: 'عام' };
+        }).filter((x) => x.amount > 0);
+        setVendorPayments((p) => [...list, ...p]);
+        if (jEntries.length) setJournals((p) => [...jEntries, ...p]);
+        alert('✓ تم استيراد ' + list.length + ' سند صرف للموردين وخصمها من البنوك تلقائيا!');
       }
       e.target.value = '';
     };
@@ -334,6 +378,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     else if (accTab === 'items') rows = [['رمز الصنف SKU', 'اسم الصنف', 'سعر البيع', 'سعر التكلفة', 'الكمية'], ...catalogItems.map((i) => [i.sku, i.name, i.rate, i.costPrice, i.openingQty])];
     else if (accTab === 'invoices') rows = [['رقم الفاتورة', 'التاريخ', 'العميل', 'المشروع', 'الحالة', 'الإجمالي'], ...invoices.map((i) => [i.id, i.date, i.client, i.project, i.status, calcInvTotals(i).total])];
     else if (accTab === 'bills') rows = [['رقم الفاتورة', 'التاريخ', 'المورد', 'المشروع', 'البيان', 'الإجمالي'], ...bills.map((b) => [b.id, b.date, b.supplier, b.project, b.desc, Number(b.netAmount) + Number(b.vatAmount)])];
+    else if (accTab === 'receipts') rows = [['رقم السند', 'التاريخ', 'العميل', 'الحساب البنكي', 'المبلغ'], ...receipts.map((r) => [r.id, r.date, r.client, r.method, r.amount])];
+    else if (accTab === 'vendor_payments') rows = [['رقم السند', 'التاريخ', 'المورد', 'الحساب البنكي', 'المبلغ'], ...vendorPayments.map((p) => [p.id, p.date, p.vendor, p.method, p.amount])];
     else return exportCOAExcel();
     const csv = '\uFEFF' + rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
     const a = document.createElement('a');
@@ -409,7 +455,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-40" />
           </div></div>
           <div className="flex items-center gap-2 relative">
-            {['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (<><button type="button" onClick={exportCurrentTabCSV} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-black text-xs text-slate-700">📤 تصدير</button><label className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 font-black text-xs text-emerald-800 cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={handleDirectCsvUpload} className="hidden" /></label></>)} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => { setEditingRecord(null); setShowNewModal(true); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
+            {['customers', 'vendors', 'items', 'invoices', 'bills', 'receipts', 'vendor_payments'].includes(accTab) && (<><button type="button" onClick={exportCurrentTabCSV} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-black text-xs text-slate-700">📤 تصدير</button><label className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 font-black text-xs text-emerald-800 cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={handleDirectCsvUpload} className="hidden" /></label></>)} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => { setEditingRecord(null); setShowNewModal(true); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
             {showMoreMenu && <div className="absolute left-0 top-10 w-48 bg-white border rounded-2xl shadow-xl py-1.5 z-30 text-xs"><button type="button" onClick={() => { setAccTab('coa'); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">استيراد بيانات (CSV)</button><button type="button" onClick={() => { exportCurrentTabCSV(); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">تصدير إلى Excel</button></div>}
           </div>
