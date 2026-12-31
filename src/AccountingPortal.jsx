@@ -1,4 +1,4 @@
-import FullBillBuilder from './FullBillBuilder';
+﻿import FullBillBuilder from './FullBillBuilder';
 import FullContactBuilder from './FullContactBuilder';
 ﻿import FullInvoiceBuilder from './FullInvoiceBuilder';
 import MasterDetailWorkspace from './MasterDetailWorkspace';
@@ -325,7 +325,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-40" />
           </div></div>
           <div className="flex items-center gap-2 relative">
-            {['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (<button type="button" onClick={exportCurrentTabCSV} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-black text-xs text-slate-700">📤 تصدير</button><label className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 font-black text-xs text-emerald-800 cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={handleDirectCsvUpload} className="hidden" /></label>)} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => { setEditingRecord(null); setShowNewModal(true); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
+            {['customers', 'vendors', 'items', 'invoices', 'bills'].includes(accTab) && (<><button type="button" onClick={exportCurrentTabCSV} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-black text-xs text-slate-700">📤 تصدير</button><label className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 font-black text-xs text-emerald-800 cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={handleDirectCsvUpload} className="hidden" /></label></>)} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => { setEditingRecord(null); setShowNewModal(true); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
             {showMoreMenu && <div className="absolute left-0 top-10 w-48 bg-white border rounded-2xl shadow-xl py-1.5 z-30 text-xs"><button type="button" onClick={() => { setAccTab('coa'); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">استيراد بيانات (CSV)</button><button type="button" onClick={() => { exportCurrentTabCSV(); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">تصدير إلى Excel</button></div>}
           </div>
@@ -560,6 +560,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     </div>
   );
 }
+
 
 
 
