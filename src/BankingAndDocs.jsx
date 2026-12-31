@@ -1,52 +1,94 @@
-﻿import React, { useState, useEffect } from 'react';
-import { Landmark, Upload, FileText, Trash2, Plus } from 'lucide-react';
+import React, { useState } from 'react';
+import { Landmark, Wallet, Plus, Trash2, FileCheck2, ShieldCheck, Upload } from 'lucide-react';
 
-export default function BankingAndDocs({ mode = 'banking' }) {
-  const [banks, setBanks] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('nas_erp_banks_v1')) || [{ id: 1, name: 'مصرف الإنماء - الحساب الجاري', iban: 'SA88050000682000000001', balance: 0 }, { id: 2, name: 'مصرف الراجحي - نقاط البيع', iban: 'SA44800000006080100002', balance: 0 }, { id: 3, name: 'صندوق العهدة النقدية', iban: 'CASH-01', balance: 0 }]; }
-    catch { return []; }
-  });
-  const [newBank, setNewBank] = useState({ name: '', iban: '', balance: 0 });
+export default function BankingAndDocs({ mode = 'banking', coa = [], setCoa, getAccountStats }) {
+  const [bankForm, setBankForm] = useState({ name: '', type: 'Bank', opening: 0 });
   const [docs, setDocs] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('nas_erp_docs_v1')) || []; }
-    catch { return []; }
+    try { return JSON.parse(localStorage.getItem('nas_docs_archive_v1')) || [
+      { id: 1, title: 'السجل التجاري للمنشأة', type: 'مستند رسمي', date: '2026-01-01', size: '1.2 MB' },
+      { id: 2, title: 'شهادة التسجيل في ضريبة القيمة المضافة ZATCA', type: 'شهادة ضريبية', date: '2026-01-01', size: '840 KB' }
+    ]; } catch { return []; }
   });
-
-  useEffect(() => { localStorage.setItem('nas_erp_banks_v1', JSON.stringify(banks)); }, [banks]);
-  useEffect(() => { localStorage.setItem('nas_erp_docs_v1', JSON.stringify(docs)); }, [docs]);
 
   if (mode === 'banking') {
-    const totalBank = banks.reduce((a, b) => a + Number(b.balance || 0), 0);
+    const bankAndCashAccounts = coa.filter((a) => /cash|bank|نقد|بنك|مصرف|عهدة|صندوق|أموال|المبالغ/i.test(String(a.type + ' ' + a.name)));
+    const rows = bankAndCashAccounts.map((acc) => {
+      const stats = getAccountStats ? getAccountStats(acc.code) : { closing: Number(acc.balance || 0) };
+      const isCash = /cash|نقد|عهدة|صندوق|أموال|المبالغ/i.test(String(acc.type + ' ' + acc.name)) && !/بنك|مصرف|الإنماء|البلاد|الجزيرة|الراجحي/i.test(String(acc.name));
+      return { ...acc, closing: stats.closing, isCash };
+    });
+    const totalCash = rows.filter((r) => r.isCash).reduce((s, r) => s + r.closing, 0);
+    const totalBank = rows.filter((r) => !r.isCash).reduce((s, r) => s + r.closing, 0);
+
     return (
       <div className="space-y-4 text-xs">
-        <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
-          <div><h3 className="text-base font-black text-slate-900">نظرة عامة حول الأعمال المصرفية</h3><p className="text-slate-500">إدارة الحسابات البنكية والصناديق النقدية ومطابقة الأرصدة</p></div>
-          <div className="bg-blue-50 border border-blue-200 px-4 py-2 rounded-xl text-left"><span className="text-[10px] text-blue-700 font-bold block">إجمالي الرصيد المصرفي</span><b className="text-sm font-black text-blue-950">SAR {totalBank.toLocaleString()}</b></div>
+        <div className="flex flex-wrap justify-between items-center gap-3 bg-white border border-slate-200 p-4 rounded-2xl">
+          <div>
+            <h3 className="text-base font-black text-slate-900">نظرة عامة حول الأعمال المصرفية</h3>
+            <p className="text-[11px] text-slate-500">مرتبطة تلقائيا بحسابات البنوك والصناديق والعهد في شجرة الحسابات ({rows.length} حساب نشط)</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <div className="bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-slate-200 text-slate-700"><Wallet className="w-4 h-4" /></div>
+              <div><span className="text-[10px] text-slate-500 block">رصيد النقدية والعهد</span><b className="text-sm font-black font-mono text-slate-900">SAR {totalCash.toLocaleString('en-US', { minimumFractionDigits: 2 })}</b></div>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-xl flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-emerald-600 text-white"><Landmark className="w-4 h-4" /></div>
+              <div><span className="text-[10px] text-emerald-700 block">الرصيد المصرفي (البنوك)</span><b className="text-sm font-black font-mono text-emerald-900">SAR {totalBank.toLocaleString('en-US', { minimumFractionDigits: 2 })}</b></div>
+            </div>
+          </div>
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); if (!newBank.name) return; setBanks((p) => [...p, { id: Date.now(), ...newBank }]); setNewBank({ name: '', iban: '', balance: 0 }); }} className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border">
-          <input type="text" required placeholder="اسم البنك / الصندوق *" value={newBank.name} onChange={(e) => setNewBank({ ...newBank, name: e.target.value })} className="p-2 rounded-lg border bg-white font-bold" />
-          <input type="text" placeholder="رقم الآيبان IBAN" value={newBank.iban} onChange={(e) => setNewBank({ ...newBank, iban: e.target.value })} className="p-2 rounded-lg border bg-white font-mono" />
-          <input type="number" step="0.01" placeholder="الرصيد الحالي" value={newBank.balance || ''} onChange={(e) => setNewBank({ ...newBank, balance: Number(e.target.value) })} className="p-2 rounded-lg border bg-white font-bold" />
-          <button type="submit" className="bg-blue-600 text-white rounded-lg font-black p-2 flex items-center justify-center gap-1"><Plus className="w-3.5 h-3.5" /> إضافة حساب بنكي</button>
+
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          if (!bankForm.name.trim() || !setCoa) return;
+          const nextCode = String(Math.max(1090, ...coa.map((c) => Number(c.code) || 0)) + 1);
+          setCoa((p) => [...p, { code: nextCode, name: bankForm.name.trim(), type: bankForm.type, balance: Number(bankForm.opening) || 0 }]);
+          setBankForm({ name: '', type: 'Bank', opening: 0 });
+        }} className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border">
+          <input type="text" required placeholder="اسم البنك أو الصندوق الجديد *" value={bankForm.name} onChange={(e) => setBankForm({ ...bankForm, name: e.target.value })} className="p-2 rounded-xl border bg-white font-bold" />
+          <select value={bankForm.type} onChange={(e) => setBankForm({ ...bankForm, type: e.target.value })} className="p-2 rounded-xl border bg-white font-bold"><option value="Bank">حساب بنكي (Bank)</option><option value="Cash">صندوق نقدي / عهدة (Cash)</option></select>
+          <input type="number" step="0.01" placeholder="الرصيد الافتتاحي" value={bankForm.opening || ''} onChange={(e) => setBankForm({ ...bankForm, opening: Number(e.target.value) })} className="p-2 rounded-xl border bg-white font-mono" />
+          <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black flex items-center justify-center gap-1"><Plus className="w-4 h-4" /> إضافة بنك / صندوق</button>
         </form>
-        <table className="w-full text-right border-collapse">
-          <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">تفاصيل الحساب</th><th className="p-3">رقم الآيبان / المرجع</th><th className="p-3 text-center">الرصيد في النظام</th><th className="p-3 text-center">حذف</th></tr></thead>
-          <tbody className="divide-y">{banks.map((b) => (<tr key={b.id} className="hover:bg-blue-50/40"><td className="p-3 font-bold flex items-center gap-2"><Landmark className="w-4 h-4 text-blue-600" />{b.name}</td><td className="p-3 font-mono text-slate-500">{b.iban || '-'}</td><td className="p-3 text-center font-black text-slate-900">SAR {Number(b.balance).toLocaleString()}</td><td className="p-3 text-center"><button onClick={() => setBanks((l) => l.filter((x) => x.id !== b.id))} className="text-rose-500"><Trash2 className="w-4 h-4 mx-auto" /></button></td></tr>))}</tbody>
-        </table>
+
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <table className="w-full text-right border-collapse">
+            <thead><tr className="bg-slate-50 border-b text-slate-500 text-[11px]"><th className="p-3">تفاصيل الحساب</th><th className="p-3 text-center">رمز الحساب</th><th className="p-3 text-center">النوع</th><th className="p-3 text-center">الرصيد في النظام</th><th className="p-3 text-center">إجراء</th></tr></thead>
+            <tbody className="divide-y">
+              {rows.map((r) => (
+                <tr key={r.code} className="hover:bg-blue-50/40">
+                  <td className="p-3.5 font-black text-blue-700 flex items-center gap-2.5">
+                    <span className={`p-1.5 rounded-lg ${r.isCash ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{r.isCash ? <Wallet className="w-4 h-4" /> : <Landmark className="w-4 h-4" />}</span>
+                    <span>{r.name}</span>
+                  </td>
+                  <td className="p-3.5 text-center font-mono text-slate-500">{r.code}</td>
+                  <td className="p-3.5 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.isCash ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}`}>{r.isCash ? 'نقدية / عهدة' : 'حساب بنكي'}</span></td>
+                  <td className={`p-3.5 text-center font-black font-mono ${r.closing < 0 ? 'text-rose-600' : 'text-slate-900'}`}>SAR {r.closing.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                  <td className="p-3.5 text-center">{setCoa && <button type="button" onClick={() => setCoa((p) => p.filter((x) => x.code !== r.code))} className="text-rose-500 hover:text-rose-700"><Trash2 className="w-4 h-4 mx-auto" /></button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
-        <div><h3 className="text-base font-black text-slate-900">أرشيف المستندات والملفات السحابي</h3><p className="text-slate-500">حفظ العقود والفواتير الممسوحة ضوئيا ومرفقات المنشأة</p></div>
-        <label className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-black cursor-pointer flex items-center gap-1.5"><Upload className="w-4 h-4" /> تحميل ملف (PDF / صورة)<input type="file" accept="image/*,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setDocs((p) => [{ id: Date.now(), name: f.name, date: new Date().toISOString().slice(0, 10), data: String(r.result) }, ...p]); r.readAsDataURL(f); e.target.value = ''; }} className="hidden" /></label>
+      <div className="flex justify-between items-center bg-slate-50 p-4 rounded-2xl border">
+        <div><h3 className="font-black text-sm text-slate-900">أرشيف المستندات السحابي (Documents)</h3><p className="text-[11px] text-slate-500">حفظ السجلات التجارية الشهادات الضريبية والعقود</p></div>
+        <label className="bg-blue-600 text-white px-4 py-2 rounded-xl font-black cursor-pointer inline-flex items-center gap-1"><Upload className="w-3.5 h-3.5" /> رفع مستند<input type="file" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const next = [{ id: Date.now(), title: f.name, type: 'مرفق رسمي', date: new Date().toISOString().slice(0, 10), size: Math.max(1, Math.round(f.size / 1024)) + ' KB' }, ...docs]; setDocs(next); localStorage.setItem('nas_docs_archive_v1', JSON.stringify(next)); }} className="hidden" /></label>
       </div>
-      <table className="w-full text-right border-collapse">
-        <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">اسم الملف</th><th className="p-3">تاريخ التحميل</th><th className="p-3 text-center">معاينة / حذف</th></tr></thead>
-        <tbody className="divide-y">{docs.map((d) => (<tr key={d.id}><td className="p-3 font-bold flex items-center gap-2"><FileText className="w-4 h-4 text-blue-600" />{d.name}</td><td className="p-3 font-mono">{d.date}</td><td className="p-3 text-center flex justify-center gap-3"><a href={d.data} download={d.name} className="text-blue-600 font-bold underline">تحميل</a><button onClick={() => setDocs((l) => l.filter((x) => x.id !== d.id))} className="text-rose-500"><Trash2 className="w-4 h-4" /></button></td></tr>))}</tbody>
-      </table>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {docs.map((d) => (
+          <div key={d.id} className="bg-white border rounded-2xl p-4 flex justify-between items-center">
+            <div className="flex items-center gap-3"><FileCheck2 className="w-5 h-5 text-emerald-600" /><div><div className="font-black text-slate-900">{d.title}</div><div className="text-[10px] text-slate-500">{d.type} • {d.date} • {d.size}</div></div></div>
+            <ShieldCheck className="w-4 h-4 text-blue-600" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
