@@ -270,11 +270,11 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const f = e.target.files?.[0]; if (!f) return;
   const r = new FileReader();
   r.onload = (ev) => {
-    const raw = String(ev.target.result);
-    const lines = raw.split(String.fromCharCode(10)).map((l) => l.replace(/\r/g, '')).filter((l) => l.trim());
+    const raw = String(ev.target.result).split(String.fromCharCode(13)).join('');
+    const lines = raw.split(String.fromCharCode(10)).filter((l) => l.trim());
     if (lines.length < 2) return alert('الملف فارغ');
     const parseRow = (line) => { const res = []; let cur = '', q = false; for (let ch of line) { if (ch === '"') q = !q; else if (ch === ',' && !q) { res.push(cur.trim()); cur = ''; } else cur += ch; } res.push(cur.trim()); return res; };
-    const hdr = parseRow(lines[0]).map((h) => h.replace(/^\uFEFF/, '').toLowerCase());
+    const hdr = parseRow(lines[0]).map((h) => h.replace(String.fromCharCode(65279), '').toLowerCase());
     const rows = lines.slice(1).map(parseRow);
     const pick = (cols, keys) => { const idx = hdr.findIndex((h) => keys.some((k) => h.includes(k.toLowerCase()))); return idx !== -1 ? (cols[idx] || '') : ''; };
     if (accTab === 'customers') {
