@@ -33,7 +33,8 @@ export default function OrgSettings({ orgProfile, setOrgProfile, companyVat, set
           <div><label className="font-bold block mb-1">العنوان / المدينة</label><input type="text" value={orgProfile.address} onChange={(e) => setOrgProfile((p) => ({ ...p, address: e.target.value }))} className="w-full p-2.5 rounded-xl border bg-white font-bold" /></div>
           <div><label className="font-bold block mb-1">شعار المنشأة</label><input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setOrgProfile((p) => ({ ...p, logo: String(r.result) })); r.readAsDataURL(f); }} className="w-full p-2 rounded-xl border bg-white text-[11px]" /></div>
         </div>
-        <div className="flex items-center gap-3 pt-2"><button type="button" onClick={() => { setSavedMsg(true); setTimeout(() => setSavedMsg(false), 2500); }} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-black">حفظ الإعدادات</button>{savedMsg && <span className="text-emerald-700 font-black">✓ تم الحفظ!</span>}</div>
+        <div className="flex items-center gap-3 pt-2"><div className="mt-3"><label className="block font-bold text-slate-700 mb-1">الرصيد الافتتاحي للحسابات الدائنة (الموردون - SAR)</label><input type="number" step="0.01" placeholder="0.00" value={orgProfile?.openingPayables || ''} onChange={(e) => setOrgProfile({ ...orgProfile, openingPayables: Number(e.target.value) })} className="w-full p-2.5 rounded-xl border border-slate-300 font-mono font-bold" /></div>
+      <button type="button" onClick={() => { setSavedMsg(true); setTimeout(() => setSavedMsg(false), 2500); }} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-black">حفظ الإعدادات</button>{savedMsg && <span className="text-emerald-700 font-black">✓ تم الحفظ!</span>}</div>
       </div>
       
       
