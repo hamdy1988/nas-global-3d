@@ -335,7 +335,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           const itemTax = numVal(exactPick(c, ['Tax Amount']));
           const tot = numVal(exactPick(c, ['Total']));
           const net = itemNet > 0 ? itemNet : (tot > 0 ? +(tot / 1.15).toFixed(2) : 0);
-          const vat = itemTax > 0 ? itemTax : (tot > net ? +(tot - net).toFixed(2) : 0);
+          const vat = itemTax > 0 ? itemTax : 0;
           if (net > 0) {
             list.push({ id: 'B-' + (i + 1), date, project, supplier, accountName: accName, accountCode: ensureAccount(accName), desc: descText, netAmount: net, vatAmount: vat });
           }
