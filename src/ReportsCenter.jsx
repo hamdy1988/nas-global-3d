@@ -10,6 +10,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
   const [draftProject, setDraftProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
   const [pnlFromDate, setPnlFromDate] = useState(() => sessionStorage.getItem('nas_pnl_from') || '');
   const [pnlToDate, setPnlToDate] = useState(() => sessionStorage.getItem('nas_pnl_to') || '');
+  const [bsProject, setBsProject] = useState('All');
+  const [bsPreset, setBsPreset] = useState('all');
   const [pnlProject, setPnlProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
   const [repTab, setRepTab] = useState(() => localStorage.getItem('nas_active_rep_tab') || 'pnl');
   const [stmtType, setStmtType] = useState('client');
@@ -380,7 +382,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         };
         const allJ = readStore('_journals_v1');
         const bsAsOf = pnlToDate || '';
-        const jFiltered = bsAsOf ? allJ.filter((j) => String(j.date || '').slice(0, 10) <= bsAsOf) : allJ;
+        const bsProjList = Array.from(new Set(allJ.map((j) => String(j.costCenter || '').trim()).filter((x) => x && x !== 'عام' && !/^21354\d+$/.test(x))));
+        const jFiltered = allJ.filter((j) => { if (bsAsOf && String(j.date || '').slice(0, 10) > bsAsOf) return false; if (bsProject !== 'All' && String(j.costCenter || '').trim() !== bsProject) return false; return true; });
 
         const getBal = (acc) => {
           let dr = 0, cr = 0;
@@ -424,12 +427,39 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-slate-700">اعتبارا من (As Of Date):</span>
-                <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
-                <button type="button" onClick={() => { setPnlToDate(draftToDate); sessionStorage.setItem('nas_pnl_to', draftToDate); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-xl font-black">▶ تشغيل التقرير</button>
-                {pnlToDate && <button type="button" onClick={() => { setDraftToDate(''); setPnlToDate(''); sessionStorage.removeItem('nas_pnl_to'); }} className="text-rose-600 font-black px-2">✕ حتى تاريخه</button>}
+                <span className="font-black text-slate-600">عوامل التصفية :</span>
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                  <span className="text-slate-500 font-bold">اعتبارا من :</span>
+                  <select value={bsPreset} onChange={(e) => {
+                    const v = e.target.value;
+                    setBsPreset(v);
+                    const now = new Date();
+                    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+                    if (v === 'all') setDraftToDate('');
+                    else if (v === 'today') setDraftToDate(y + '-' + m + '-' + d);
+                    else if (v === 'end_month') setDraftToDate(y + '-' + m + '-31');
+                    else if (v === 'end_2025') setDraftToDate('2025-12-31');
+                    else if (v === 'end_2024') setDraftToDate('2024-12-31');
+                  }} className="font-black text-slate-900 bg-transparent outline-none">
+                    <option value="all">حتى تاريخه (All Time)</option>
+                    <option value="today">اليوم (Today)</option>
+                    <option value="end_month">نهاية الشهر الحالي</option>
+                    <option value="end_2025">31 ديسمبر 2025</option>
+                    <option value="end_2024">31 ديسمبر 2024</option>
+                    <option value="custom">مخصص (Custom Date)</option>
+                  </select>
+                  {bsPreset === 'custom' && <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="mr-1 p-1 rounded border font-mono text-[11px]" />}
+                </div>
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                  <span className="text-blue-600 font-black">+</span>
+                  <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="font-bold text-slate-800 bg-transparent outline-none max-w-[200px]">
+                    <option value="All">More Filters: كل المشاريع</option>
+                    {bsProjList.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
+                  </select>
+                </div>
+                <button type="button" onClick={() => { setPnlToDate(draftToDate); setBsProject(draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-xl font-black">▶ تشغيل التقرير</button>
               </div>
-              <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة الميزانية</button>
+              <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ تصدير / طباعة</button>
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="text-center border-b pb-4">
