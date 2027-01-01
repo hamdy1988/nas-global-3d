@@ -4,6 +4,7 @@ import { Printer } from 'lucide-react';
 export default function ReportsCenter({ orgName, companyVat, costCenterLabel, coa, getAccountStats, invoices, bills, receipts, vendorPayments, creditNotes, projects, payrollTotal, subsPaidTotal, calcInvTotals }) {
   const [datePreset, setDatePreset] = useState(() => sessionStorage.getItem('nas_pnl_preset') || 'all');
   const [showCustomPop, setShowCustomPop] = useState(false);
+  const [drillAccount, setDrillAccount] = useState(null);
   const [draftFromDate, setDraftFromDate] = useState(() => sessionStorage.getItem('nas_pnl_from') || '');
   const [draftToDate, setDraftToDate] = useState(() => sessionStorage.getItem('nas_pnl_to') || '');
   const [draftProject, setDraftProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
@@ -102,6 +103,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           return all;
         };
         const allJ = readStore('_journals_v1');
+        const allB = readStore('_bills_v1');
         const allI = Array.isArray(invoices) && invoices.length ? invoices : readStore('_invoices_v1');
 
         const resolveProj = (val) => {
@@ -263,17 +265,17 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                 <thead><tr className="border-b-2 border-slate-300 text-slate-500"><th className="py-2">الحساب</th><th className="py-2 text-center w-28">رمز الحساب</th><th className="py-2 text-left w-44">TOTAL (SAR)</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">إيرادات التشغيل</td></tr>
-                  {revRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold text-blue-700">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
+                  {revRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6"><button type="button" onClick={() => setDrillAccount({ code: r.code, name: r.name, kind: 'rev' })} className="text-blue-700 hover:underline font-bold cursor-pointer">{r.name}</button></td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold text-blue-700">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
                   <tr className="bg-emerald-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-2 text-emerald-950">إجمالي إيرادات التشغيل</td><td></td><td className="py-2.5 text-left font-mono text-emerald-900">{totRev.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
 
                   <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">تكلفة البضاعة المباعة وتكاليف المشاريع المباشرة</td></tr>
-                  {cogsRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
+                  {cogsRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6"><button type="button" onClick={() => setDrillAccount({ code: r.code, name: r.name, kind: 'exp' })} className="text-blue-700 hover:underline font-bold cursor-pointer">{r.name}</button></td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
                   <tr className="bg-amber-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-2 text-amber-950">إجمالي تكلفة البضاعة المباعة والتكاليف المباشرة</td><td></td><td className="py-2.5 text-left font-mono text-amber-900">{totCogs.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
 
                   <tr className="bg-slate-100 font-black text-sm border-y-2 border-slate-300"><td className="py-3 px-2">إجمالي الربح (Gross Profit)</td><td></td><td className="py-3 text-left font-mono">{grossProfit.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
 
                   <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">مصروفات التشغيل</td></tr>
-                  {opExRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
+                  {opExRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6"><button type="button" onClick={() => setDrillAccount({ code: r.code, name: r.name, kind: 'exp' })} className="text-blue-700 hover:underline font-bold cursor-pointer">{r.name}</button></td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
                   <tr className="bg-rose-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-2 text-rose-950">إجمالي مصروفات التشغيل</td><td></td><td className="py-2.5 text-left font-mono text-rose-900">{totOpEx.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
 
                   <tr className={`font-black text-base border-t-2 border-slate-900 ${netProfit >= 0 ? 'bg-emerald-100/70 text-emerald-950' : 'bg-rose-100/70 text-rose-950'}`}><td className="py-3.5 px-2">صافي الربح / الخسارة (Net Profit / Loss)</td><td></td><td className="py-3.5 text-left font-mono">{netProfit.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</td></tr>
