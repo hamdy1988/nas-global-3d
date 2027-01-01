@@ -1,3 +1,4 @@
+import { formatZohoDate } from './dateFmt';
 ﻿import React, { useState } from 'react';
 import { Printer, Trash2, User, Building2, FileText, Package, Plus } from 'lucide-react';
 
@@ -171,14 +172,14 @@ export default function MasterDetailWorkspace({
                       <div className="bg-slate-50 px-4 py-2.5 border-b font-black text-slate-800 flex justify-between items-center"><span>الفواتير ({cInvs.length})</span><button type="button" onClick={onNew} className="text-blue-600 font-bold">+ جديد</button></div>
                       <table className="w-full text-right border-collapse">
                         <thead><tr className="border-b text-slate-500 text-[11px]"><th className="p-2.5">التاريخ</th><th className="p-2.5">رقم الفاتورة</th><th className="p-2.5">المشروع</th><th className="p-2.5">المبلغ</th><th className="p-2.5">الحالة</th></tr></thead>
-                        <tbody className="divide-y">{cInvs.length ? cInvs.map((inv) => (<tr key={inv.id}><td className="p-2.5 font-mono">{inv.date}</td><td className="p-2.5 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-2.5">{resolveProjName(inv.project)}</td><td className="p-2.5 font-black">SAR {calcInvTotals(inv).total.toLocaleString()}</td><td className="p-2.5">{inv.status}</td></tr>)) : <tr><td colSpan={5} className="p-4 text-center text-slate-400">لا توجد أي فواتير</td></tr>}</tbody>
+                        <tbody className="divide-y">{cInvs.length ? cInvs.map((inv) => (<tr key={inv.id}><td className="p-2.5 font-mono">{formatZohoDate(inv.date)}</td><td className="p-2.5 font-mono font-bold text-blue-700">{inv.id}</td><td className="p-2.5">{resolveProjName(inv.project)}</td><td className="p-2.5 font-black">SAR {calcInvTotals(inv).total.toLocaleString()}</td><td className="p-2.5">{inv.status}</td></tr>)) : <tr><td colSpan={5} className="p-4 text-center text-slate-400">لا توجد أي فواتير</td></tr>}</tbody>
                       </table>
                     </div>
                     <div className="border rounded-2xl overflow-hidden">
                       <div className="bg-slate-50 px-4 py-2.5 border-b font-black text-slate-800">مدفوعات العميل ({cRecs.length})</div>
                       <table className="w-full text-right border-collapse">
                         <thead><tr className="border-b text-slate-500 text-[11px]"><th className="p-2.5">التاريخ</th><th className="p-2.5">رقم المرجع</th><th className="p-2.5">وضع الدفع</th><th className="p-2.5">المبلغ</th></tr></thead>
-                        <tbody className="divide-y">{cRecs.length ? cRecs.map((rc) => (<tr key={rc.id}><td className="p-2.5 font-mono">{rc.date}</td><td className="p-2.5 font-mono">{rc.id}</td><td className="p-2.5">{rc.method}</td><td className="p-2.5 font-black text-emerald-700">SAR {Number(rc.amount).toLocaleString()}</td></tr>)) : <tr><td colSpan={4} className="p-4 text-center text-slate-400">لم يتم استلام أي مدفوعات بعد</td></tr>}</tbody>
+                        <tbody className="divide-y">{cRecs.length ? cRecs.map((rc) => (<tr key={rc.id}><td className="p-2.5 font-mono">{formatZohoDate(rc.date)}</td><td className="p-2.5 font-mono">{rc.id}</td><td className="p-2.5">{rc.method}</td><td className="p-2.5 font-black text-emerald-700">SAR {Number(rc.amount).toLocaleString()}</td></tr>)) : <tr><td colSpan={4} className="p-4 text-center text-slate-400">لم يتم استلام أي مدفوعات بعد</td></tr>}</tbody>
                       </table>
                     </div>
                   </div>
@@ -252,9 +253,9 @@ export default function MasterDetailWorkspace({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 mb-2 text-xs">
   <span className="font-black text-slate-700">تصفية:</span>
-  <input type="date" value={txDateFrom} onChange={(e) => setTxDateFrom(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" title="من تاريخ" />
+  <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={txDateFrom} onChange={(e) => setTxDateFrom(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" title="من تاريخ" />
   <span className="text-slate-400">←</span>
-  <input type="date" value={txDateTo} onChange={(e) => setTxDateTo(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" title="إلى تاريخ" />
+  <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={txDateTo} onChange={(e) => setTxDateTo(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" title="إلى تاريخ" />
   <select value={txProjFilter} onChange={(e) => setTxProjFilter(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[200px]">
     <option value="All">كل المشاريع</option>
     {Array.from(new Set(vBills.map((x) => resolveProjName(x.project)).filter(Boolean))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
@@ -269,7 +270,7 @@ export default function MasterDetailWorkspace({
     return true;
   })
   .sort((a, b) => String(b.date || '').trim().localeCompare(String(a.date || '').trim()))
-  .map((bl) => (<tr key={bl.id + '_' + bl.date} className="hover:bg-slate-50"><td className="p-2.5 font-mono font-bold">{bl.id}</td><td className="p-2.5 font-mono">{bl.date}</td><td className="p-2.5">{resolveProjName(bl.project)}</td><td className="p-2.5">{bl.desc}</td><td className="p-2.5 font-black text-rose-700"><div className="flex items-center justify-between gap-2"><span>{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</span><span className="flex items-center gap-1"><button type="button" onClick={() => onEdit && onEdit(bl, "bills")} className="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black">✏️ تحرير</button><button type="button" onClick={() => onDeleteTx && onDeleteTx(bl.id, "bills")} className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black">🗑️</button></span></div></td></tr>))}</tbody></table>
+  .map((bl) => (<tr key={bl.id + '_' + bl.date} className="hover:bg-slate-50"><td className="p-2.5 font-mono font-bold">{bl.id}</td><td className="p-2.5 font-mono">{formatZohoDate(bl.date)}</td><td className="p-2.5">{resolveProjName(bl.project)}</td><td className="p-2.5">{bl.desc}</td><td className="p-2.5 font-black text-rose-700"><div className="flex items-center justify-between gap-2"><span>{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</span><span className="flex items-center gap-1"><button type="button" onClick={() => onEdit && onEdit(bl, "bills")} className="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black">✏️ تحرير</button><button type="button" onClick={() => onDeleteTx && onDeleteTx(bl.id, "bills")} className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black">🗑️</button></span></div></td></tr>))}</tbody></table>
               </div>
             );
           }

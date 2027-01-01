@@ -1,3 +1,4 @@
+import { formatZohoDate } from './dateFmt';
 ﻿import React, { useState } from 'react';
 import { Printer } from 'lucide-react';
 
@@ -235,8 +236,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                   <div className="absolute top-14 right-3 z-50 bg-white border border-slate-300 rounded-2xl shadow-2xl p-4 w-80 space-y-3">
                     <div className="flex justify-between items-center border-b pb-2"><span className="font-black text-slate-800">نطاق تاريخ مخصص (سنة-شهر-يوم)</span><button type="button" onClick={() => setShowCustomPop(false)} className="text-slate-400 hover:text-slate-700 font-black">✕</button></div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div><label className="block text-[10px] text-slate-500 mb-1">من تاريخ</label><input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
-                      <div><label className="block text-[10px] text-slate-500 mb-1">إلى تاريخ</label><input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
+                      <div><label className="block text-[10px] text-slate-500 mb-1">من تاريخ</label><input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
+                      <div><label className="block text-[10px] text-slate-500 mb-1">إلى تاريخ</label><input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
                     </div>
                     <div className="flex justify-between items-center pt-2 border-t">
                       <span className="font-mono text-[10px] text-slate-500">{draftFromDate || '----'} - {draftToDate || '----'}</span>
@@ -353,7 +354,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                   <tbody className="divide-y">
                     {txs.length ? txs.map((t, idx) => (
                       <tr key={idx} className="hover:bg-blue-50/40">
-                        <td className="p-2.5 font-mono">{t.date}</td>
+                        <td className="p-2.5 font-mono">{formatZohoDate(t.date)}</td>
                         <td className="p-2.5 font-mono font-bold text-blue-700">{t.id}</td>
                         <td className="p-2.5 font-bold">{t.party}</td>
                         <td className="p-2.5 text-slate-600">{t.project}</td>
@@ -462,7 +463,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                     <option value="prev_year">العام السابق</option>
                     <option value="custom">مخصص</option>
                   </select>
-                  {bsPreset === 'custom' && <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="mr-1 p-1 rounded border font-mono text-[11px]" />}
+                  {bsPreset === 'custom' && <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="mr-1 p-1 rounded border font-mono text-[11px]" />}
                 </div>
                 <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
                   <span className="text-blue-600 font-black">+</span>
@@ -629,9 +630,9 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                 </div>
                 {vatPreset === 'custom' && (
                   <div className="flex items-center gap-1.5">
-                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftFromDate} onClick={(e) => e.target.showPicker && e.target.showPicker()} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono cursor-pointer" />
+                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftFromDate} onClick={(e) => e.target.showPicker && e.target.showPicker()} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono cursor-pointer" />
                     <span>إلى</span>
-                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onClick={(e) => e.target.showPicker && e.target.showPicker()} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono cursor-pointer" />
+                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onClick={(e) => e.target.showPicker && e.target.showPicker()} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono cursor-pointer" />
                   </div>
                 )}
                 <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">

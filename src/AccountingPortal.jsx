@@ -1,3 +1,4 @@
+import { formatZohoDate } from './dateFmt';
 ﻿import FullBillBuilder from './FullBillBuilder';
 import FullContactBuilder from './FullContactBuilder';
 ﻿import FullInvoiceBuilder from './FullInvoiceBuilder';
@@ -144,7 +145,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <div><span style="color:#64748b">رقم التواصل:</span> <b style="font-family:monospace">${cust.phone || '-'}</b></div>
           </div>
           <div style="line-height:1.9;text-align:left">
-            <div><span style="color:#64748b">تاريخ الإصدار:</span> <b style="font-family:monospace">${inv.date}</b></div>
+            <div><span style="color:#64748b">تاريخ الإصدار:</span> <b style="font-family:monospace">${formatZohoDate(inv.date)}</b></div>
             <div><span style="color:#64748b">المشروع / الموقع:</span> <b>${inv.project || 'عام'}</b></div>
             <div><span style="color:#64748b">حالة السداد:</span> <b style="color:${inv.status === 'مدفوعة' ? '#059669' : '#d97706'}">${inv.status}</b></div>
           </div>
@@ -534,11 +535,11 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   </div>
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">تاريخ الفاتورة</label>
-                    <input type="date" value={newBill.date} onChange={(e) => setNewBill({ ...newBill, date: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
+                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={newBill.date} onChange={(e) => setNewBill({ ...newBill, date: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
                   </div>
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">تاريخ الاستحقاق</label>
-                    <input type="date" value={newBill.dueDate} onChange={(e) => setNewBill({ ...newBill, dueDate: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
+                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={newBill.dueDate} onChange={(e) => setNewBill({ ...newBill, dueDate: e.target.value })} className="w-full p-2 rounded-xl border font-bold" />
                   </div>
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">شروط الدفع</label>
@@ -616,7 +617,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">تاريخ الفاتورة وحالتها</label>
                     <div className="flex gap-1.5">
-                      <input type="date" value={newInv.date} onChange={(e) => setNewInv({ ...newInv, date: e.target.value })} className="w-1/2 p-2 rounded-xl border font-bold" />
+                      <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={newInv.date} onChange={(e) => setNewInv({ ...newInv, date: e.target.value })} className="w-1/2 p-2 rounded-xl border font-bold" />
                       <select value={newInv.status} onChange={(e) => setNewInv({ ...newInv, status: e.target.value })} className="w-1/2 p-2 rounded-xl border font-bold bg-white"><option value="غير مدفوعة">غير مدفوعة</option><option value="مدفوعة">مدفوعة</option></select>
                     </div>
                   </div>
