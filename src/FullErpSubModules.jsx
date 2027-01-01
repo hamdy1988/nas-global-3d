@@ -219,7 +219,7 @@ export default function FullErpSubModules({ tab, orgName, companyVat, customers 
       <form onSubmit={addRec} className="grid grid-cols-1 md:grid-cols-6 gap-2 bg-slate-50 p-3 rounded-2xl border">
         <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="p-2 rounded-lg border bg-white font-bold" />
         <input type="text" list="parties-dl" required placeholder={cfg.partyLabel + ' *'} value={form.party} onChange={(e) => setForm({ ...form, party: e.target.value })} className="p-2 rounded-lg border bg-white font-bold" />
-        <datalist id="parties-dl">{[...customers.map((c) => c.name), ...vendors.map((v) => v.name), ...coa.map((a) => a.name)].map((n, i) => <option key={i} value={n} />)}</datalist>
+        <datalist id="parties-dl">{(cfg.partyLabel.includes('المورد') || cfg.partyLabel.includes('البائع') || cfg.partyLabel.includes('جهة الصرف') ? vendors.map((v) => v.name) : cfg.partyLabel.includes('الحساب') ? coa.map((a) => a.name) : customers.map((c) => c.name)).map((n, i) => <option key={i} value={n} />)}</datalist>
         <input type="text" required placeholder="البيان / التفاصيل *" value={form.desc} onChange={(e) => setForm({ ...form, desc: e.target.value })} className="p-2 rounded-lg border bg-white font-bold md:col-span-2" />
         <input type="number" step="0.01" required placeholder="المبلغ (ر.س)" value={form.amount || ''} onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })} className="p-2 rounded-lg border bg-white font-bold" />
         <button type="submit" className="bg-blue-600 text-white rounded-lg font-black p-2 flex items-center justify-center gap-1"><Plus className="w-3.5 h-3.5" /> حفظ</button>
