@@ -367,15 +367,112 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         );
       })()}
 
-      {repTab === 'bs' && (
-        <div className="p-4 border rounded-2xl space-y-2 max-w-lg">
-          <div className="flex justify-between"><span>النقدية المحصلة:</span><b>{(totalReceipts - totalVendorPaid - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between"><span>ذمم العملاء المتبقية:</span><b>{Math.max(0, salesNet + salesVat - creditsNet - creditsVat - totalReceipts).toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between text-rose-700"><span>ذمم الموردين المستحقة:</span><b>{Math.max(0, billsNet + billsVat - totalVendorPaid).toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between font-black text-blue-950 border-t pt-2 text-sm"><span>الأرباح المحتجزة:</span><span>{netProfit.toLocaleString()} ر.س</span></div>
-        </div>
-      )}
+      {repTab === 'bs' && (() => {
+        const readStore = (suffix) => {
+          let all = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('nas_') && k.endsWith(suffix)) {
+              try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > all.length) all = arr; } catch {}
+            }
+          }
+          return all;
+        };
+        const allJ = readStore('_journals_v1');
+        const bsAsOf = pnlToDate || '';
+        const jFiltered = bsAsOf ? allJ.filter((j) => String(j.date || '').slice(0, 10) <= bsAsOf) : allJ;
 
+        const getBal = (acc) => {
+          let dr = 0, cr = 0;
+          jFiltered.forEach((j) => {
+            if (String(j.debitCode) === String(acc.code)) dr += Number(j.amount || 0);
+            if (String(j.creditCode) === String(acc.code)) cr += Number(j.amount || 0);
+          });
+          const op = Number(acc.balance || 0);
+          const isAssetOrExp = /asset|أصل|نقد|بنك|مصرف|عهدة|مدين|سلف|مخزون|ثابت/i.test(String(acc.type + ' ' + acc.name));
+          return +(isAssetOrExp ? (op + dr - cr) : (op + cr - dr)).toFixed(2);
+        };
+
+        const activeCoa = coa.map((a) => ({ ...a, val: getBal(a) }));
+        const cashRows = activeCoa.filter((a) => /cash|نقد|عهدة|المبالغ|صندوق/i.test(String(a.type + ' ' + a.name)) && !/bank|بنك|مصرف/i.test(String(a.type + ' ' + a.name)) && (Math.abs(a.val) > 0.001 || Number(a.balance || 0) !== 0));
+        const bankRows = activeCoa.filter((a) => /bank|بنك|مصرف|الإنماء|الراجحي|البلاد|الجزيرة/i.test(String(a.type + ' ' + a.name)) && (Math.abs(a.val) > 0.001 || Number(a.balance || 0) !== 0));
+        const arRows = activeCoa.filter((a) => /accounts receivable|الحسابات المدينة/i.test(String(a.type + ' ' + a.name)) && !/أرصدة مدينة/i.test(String(a.name)));
+        const custRecRows = activeCoa.filter((a) => /رصيد مدين|أرصدة مدينة/i.test(String(a.name)) && Math.abs(a.val) > 0.001);
+        const empAdvRows = activeCoa.filter((a) => /سلف|عهد الموظفين/i.test(String(a.name)) && Math.abs(a.val) > 0.001);
+        const otherCurrAssets = activeCoa.filter((a) => /other current asset|أصول متداولة أخرى|ضريبة مدفوعة|مخزون/i.test(String(a.type + ' ' + a.name)) && !/رصيد مدين|سلف|عهدة/i.test(String(a.name)) && Math.abs(a.val) > 0.001);
+        const fixedAssets = activeCoa.filter((a) => /fixed asset|أصول ثابتة|معدات|سيارات|أثاث|مباني/i.test(String(a.type + ' ' + a.name)) && Math.abs(a.val) > 0.001);
+
+        const currLiabRows = activeCoa.filter((a) => /payable|liability|التزامات|دائنة|ضريبة|مستحقة/i.test(String(a.type + ' ' + a.name)) && !/long term|طويلة/i.test(String(a.type + ' ' + a.name)) && Math.abs(a.val) > 0.001);
+        const longLiabRows = activeCoa.filter((a) => /long term|طويلة الأمد|قروض طويلة/i.test(String(a.type + ' ' + a.name)) && Math.abs(a.val) > 0.001);
+        const equityRows = activeCoa.filter((a) => /equity|حقوق الملكية|رأس المال|جاري المالك/i.test(String(a.type + ' ' + a.name)) && Math.abs(a.val) > 0.001);
+
+        const sum = (arr) => +arr.reduce((s, r) => s + r.val, 0).toFixed(2);
+        const totCash = sum(cashRows), totBank = sum(bankRows), totCashEquiv = +(totCash + totBank).toFixed(2);
+        const totAR = sum(arRows), totCustRec = sum(custRecRows), totEmpAdv = sum(empAdvRows);
+        const totOtherCA = +(totCustRec + totEmpAdv + sum(otherCurrAssets)).toFixed(2);
+        const totCurrAssets = +(totCashEquiv + totAR + totOtherCA).toFixed(2);
+        const totFixedAssets = sum(fixedAssets);
+        const totAssets = +(totCurrAssets + totFixedAssets).toFixed(2);
+
+        const totCurrLiab = sum(currLiabRows), totLongLiab = sum(longLiabRows), totLiab = +(totCurrLiab + totLongLiab).toFixed(2);
+        const totEquityBase = sum(equityRows);
+        const retainedEarnings = +(totAssets - totLiab - totEquityBase).toFixed(2);
+        const totEquity = +(totEquityBase + retainedEarnings).toFixed(2);
+        const totLiabAndEq = +(totLiab + totEquity).toFixed(2);
+        const fmtN = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-black text-slate-700">اعتبارا من (As Of Date):</span>
+                <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <button type="button" onClick={() => { setPnlToDate(draftToDate); sessionStorage.setItem('nas_pnl_to', draftToDate); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-xl font-black">▶ تشغيل التقرير</button>
+                {pnlToDate && <button type="button" onClick={() => { setDraftToDate(''); setPnlToDate(''); sessionStorage.removeItem('nas_pnl_to'); }} className="text-rose-600 font-black px-2">✕ حتى تاريخه</button>}
+              </div>
+              <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة الميزانية</button>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+              <div className="text-center border-b pb-4">
+                <div className="text-xs text-slate-500 font-bold">{orgName}</div>
+                <h2 className="text-lg font-black text-slate-900 mt-0.5">الميزانية العمومية التفصيلية (Balance Sheet)</h2>
+                <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • اعتبارا من {pnlToDate ? pnlToDate.replace(/-/g, '/') : 'حتى تاريخه'} • العملة: SAR</div>
+              </div>
+              <table className="w-full text-right border-collapse text-xs">
+                <thead><tr className="border-b-2 border-slate-300 text-slate-500"><th className="py-2">الحساب</th><th className="py-2 text-center w-28">رمز الحساب</th><th className="py-2 text-left w-44">TOTAL (SAR)</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  <tr className="bg-slate-900 text-white"><td colSpan={3} className="py-2 px-3 font-black">الأصول (Assets)</td></tr>
+                  <tr className="bg-slate-100"><td colSpan={3} className="py-1.5 px-3 font-black text-slate-800">النقد وما في حكمه (Cash and Cash Equivalents)</td></tr>
+                  {cashRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  <tr className="bg-slate-50 font-black"><td className="py-2 pr-4">إجمالي النقد والعهد</td><td></td><td className="py-2 text-left font-mono">{fmtN(totCash)}</td></tr>
+                  {bankRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  <tr className="bg-slate-50 font-black"><td className="py-2 pr-4">إجمالي المصارف</td><td></td><td className="py-2 text-left font-mono">{fmtN(totBank)}</td></tr>
+                  <tr className="bg-blue-50/70 font-black border-t border-slate-300"><td className="py-2 px-3 text-blue-950">إجمالي Cash and Cash Equivalents</td><td></td><td className="py-2 text-left font-mono text-blue-900">{fmtN(totCashEquiv)}</td></tr>
+                  <tr className="bg-slate-100"><td colSpan={3} className="py-1.5 px-3 font-black text-slate-800">الحسابات المدينة والأصول المتداولة الأخرى</td></tr>
+                  {arRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  {custRecRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  {custRecRows.length > 0 && <tr className="bg-slate-50 font-black"><td className="py-2 pr-4">إجمالي أرصدة مدينة على العملاء</td><td></td><td className="py-2 text-left font-mono">{fmtN(totCustRec)}</td></tr>}
+                  {empAdvRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  {empAdvRows.length > 0 && <tr className="bg-slate-50 font-black"><td className="py-2 pr-4">إجمالي سلفة الموظفين</td><td></td><td className="py-2 text-left font-mono">{fmtN(totEmpAdv)}</td></tr>}
+                  {otherCurrAssets.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  <tr className="bg-emerald-50/70 font-black border-t border-slate-300"><td className="py-2.5 px-3 text-emerald-950">إجمالي الأصول الحالية</td><td></td><td className="py-2.5 text-left font-mono text-emerald-900">{fmtN(totCurrAssets)}</td></tr>
+                  {fixedAssets.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  <tr className="bg-emerald-100/80 font-black text-sm border-y-2 border-slate-900"><td className="py-3 px-3">إجمالي الأصول (Total Assets)</td><td></td><td className="py-3 text-left font-mono">{fmtN(totAssets)} SAR</td></tr>
+                  <tr className="bg-slate-900 text-white"><td colSpan={3} className="py-2 px-3 font-black">الالتزامات وحقوق الملكية (Liabilities & Equity)</td></tr>
+                  {currLiabRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  <tr className="bg-rose-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-3 text-rose-950">إجمالي الالتزامات الحالية</td><td></td><td className="py-2.5 text-left font-mono text-rose-900">{fmtN(totCurrLiab)}</td></tr>
+                  {longLiabRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  <tr className="bg-slate-100 font-black"><td className="py-2 px-3">إجمالي الالتزامات</td><td></td><td className="py-2 text-left font-mono">{fmtN(totLiab)}</td></tr>
+                  <tr className="bg-slate-100"><td colSpan={3} className="py-1.5 px-3 font-black text-slate-800">حقوق الملكية والأسهم (Equity)</td></tr>
+                  {equityRows.map((r) => (<tr key={r.code}><td className="py-1.5 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-1.5 text-center font-mono text-slate-500">{r.code}</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(r.val)}</td></tr>))}
+                  <tr><td className="py-1.5 pr-6 text-slate-800 font-bold">الأرباح المحتجزة وصافي دخل الفترة (Retained Earnings)</td><td className="py-1.5 text-center font-mono text-slate-400">3900</td><td className="py-1.5 text-left font-mono font-bold">{fmtN(retainedEarnings)}</td></tr>
+                  <tr className="bg-slate-50 font-black"><td className="py-2 px-3">إجمالي حقوق الملكية</td><td></td><td className="py-2 text-left font-mono">{fmtN(totEquity)}</td></tr>
+                  <tr className="bg-blue-100/80 font-black text-sm border-y-2 border-slate-900"><td className="py-3 px-3">إجمالي الخصوم والأسهم (Total Liabilities & Equity)</td><td></td><td className="py-3 text-left font-mono">{fmtN(totLiabAndEq)} SAR</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
       {repTab === 'vat' && (
         <div className="p-4 border rounded-2xl space-y-2 max-w-lg">
           <div className="flex justify-between"><span>ضريبة المخرجات (صافي بعد المرتجعات):</span><b>{(salesVat - creditsVat).toLocaleString()} ر.س</b></div>
