@@ -494,7 +494,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 if (accTab === 'invoices') setInvoices((p) => p.filter((x) => x.id !== id));
                 if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
               }}
-              onEdit={(rec) => { setEditingRecord(rec); setShowNewModal(true); }}
+              onEdit={(rec, tType) => { if (tType) { setAccTab(tType); sessionStorage.setItem('nas_acc_tab', tType); } setEditingRecord(rec); setTimeout(() => setShowNewModal(true), 20); }}
+              onDeleteTx={(txId, tType) => { if (!window.confirm('هل تريد حذف هذه الفاتورة نهائيا')) return; if (tType === 'bills') setBills((p) => p.filter((x) => x.id !== txId)); else setInvoices((p) => p.filter((x) => x.id !== txId)); }}
               onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setAccTab(targetTab); sessionStorage.setItem('nas_acc_tab', targetTab); setTimeout(() => setShowNewModal(true), 20); }}
               companyName={companyName} companyVat={companyVat}
               invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments}
