@@ -12,6 +12,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
   const [pnlToDate, setPnlToDate] = useState(() => sessionStorage.getItem('nas_pnl_to') || '');
   const [bsProject, setBsProject] = useState('All');
   const [bsPreset, setBsPreset] = useState('all');
+  const [vatPreset, setVatPreset] = useState('all');
   const [pnlProject, setPnlProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
   const [repTab, setRepTab] = useState(() => localStorage.getItem('nas_active_rep_tab') || 'pnl');
   const [stmtType, setStmtType] = useState('client');
@@ -234,8 +235,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                   <div className="absolute top-14 right-3 z-50 bg-white border border-slate-300 rounded-2xl shadow-2xl p-4 w-80 space-y-3">
                     <div className="flex justify-between items-center border-b pb-2"><span className="font-black text-slate-800">نطاق تاريخ مخصص (سنة-شهر-يوم)</span><button type="button" onClick={() => setShowCustomPop(false)} className="text-slate-400 hover:text-slate-700 font-black">✕</button></div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div><label className="block text-[10px] text-slate-500 mb-1">من تاريخ</label><input type="date" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
-                      <div><label className="block text-[10px] text-slate-500 mb-1">إلى تاريخ</label><input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
+                      <div><label className="block text-[10px] text-slate-500 mb-1">من تاريخ</label><input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
+                      <div><label className="block text-[10px] text-slate-500 mb-1">إلى تاريخ</label><input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
                     </div>
                     <div className="flex justify-between items-center pt-2 border-t">
                       <span className="font-mono text-[10px] text-slate-500">{draftFromDate || '----'} - {draftToDate || '----'}</span>
@@ -461,7 +462,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                     <option value="prev_year">العام السابق</option>
                     <option value="custom">مخصص</option>
                   </select>
-                  {bsPreset === 'custom' && <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="mr-1 p-1 rounded border font-mono text-[11px]" />}
+                  {bsPreset === 'custom' && <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="mr-1 p-1 rounded border font-mono text-[11px]" />}
                 </div>
                 <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
                   <span className="text-blue-600 font-black">+</span>
@@ -578,16 +579,57 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-slate-700">الفترة الضريبية:</span>
-                <input type="date" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
-                <span>إلى</span>
-                <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
-                <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[200px]">
-                  <option value="All">More Filters: كل المشاريع</option>
-                  {vatProjs.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
-                </select>
+                <span className="font-black text-slate-600">عوامل التصفية :</span>
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                  <span className="text-slate-500 font-bold">الفترة الضريبية :</span>
+                  <select value={vatPreset} onChange={(e) => {
+                    const v = e.target.value;
+                    setVatPreset(v);
+                    const now = new Date();
+                    const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+                    const fmt = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+                    const today = fmt(now);
+                    if (v === 'all') { setDraftFromDate(''); setDraftToDate(''); }
+                    else if (v === 'today') { setDraftFromDate(today); setDraftToDate(today); }
+                    else if (v === 'this_week') { setDraftFromDate(fmt(new Date(y, m, d - now.getDay()))); setDraftToDate(fmt(new Date(y, m, d - now.getDay() + 6))); }
+                    else if (v === 'this_month') { setDraftFromDate(fmt(new Date(y, m, 1))); setDraftToDate(fmt(new Date(y, m + 1, 0))); }
+                    else if (v === 'this_quarter') { const q = Math.floor(m / 3) * 3; setDraftFromDate(fmt(new Date(y, q, 1))); setDraftToDate(fmt(new Date(y, q + 3, 0))); }
+                    else if (v === 'this_year') { setDraftFromDate(y + '-01-01'); setDraftToDate(y + '-12-31'); }
+                    else if (v === 'yesterday') { const yd = fmt(new Date(y, m, d - 1)); setDraftFromDate(yd); setDraftToDate(yd); }
+                    else if (v === 'prev_week') { setDraftFromDate(fmt(new Date(y, m, d - now.getDay() - 7))); setDraftToDate(fmt(new Date(y, m, d - now.getDay() - 1))); }
+                    else if (v === 'prev_month') { setDraftFromDate(fmt(new Date(y, m - 1, 1))); setDraftToDate(fmt(new Date(y, m, 0))); }
+                    else if (v === 'prev_quarter') { const q = Math.floor(m / 3) * 3; setDraftFromDate(fmt(new Date(y, q - 3, 1))); setDraftToDate(fmt(new Date(y, q, 0))); }
+                    else if (v === 'prev_year') { setDraftFromDate((y - 1) + '-01-01'); setDraftToDate((y - 1) + '-12-31'); }
+                  }} className="font-black text-slate-900 bg-transparent outline-none cursor-pointer">
+                    <option value="all">كل الفترات (الكل)</option>
+                    <option value="today">اليوم</option>
+                    <option value="this_week">هذا الأسبوع</option>
+                    <option value="this_month">هذا الشهر</option>
+                    <option value="this_quarter">ربع العام هذا</option>
+                    <option value="this_year">هذا العام</option>
+                    <option value="yesterday">أمس</option>
+                    <option value="prev_week">الأسبوع السابق</option>
+                    <option value="prev_month">الشهر السابق</option>
+                    <option value="prev_quarter">ربع العام السابق</option>
+                    <option value="prev_year">العام السابق</option>
+                    <option value="custom">مخصص</option>
+                  </select>
+                </div>
+                {vatPreset === 'custom' && (
+                  <div className="flex items-center gap-1.5">
+                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftFromDate} onClick={(e) => e.target.showPicker && e.target.showPicker()} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono cursor-pointer" />
+                    <span>إلى</span>
+                    <input type="date" onClick={(e) => e.target.showPicker && e.target.showPicker()} value={draftToDate} onClick={(e) => e.target.showPicker && e.target.showPicker()} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono cursor-pointer" />
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                  <span className="text-blue-600 font-black">+</span>
+                  <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="font-bold text-slate-800 bg-transparent outline-none max-w-[200px]">
+                    <option value="All">More Filters: كل المشاريع</option>
+                    {vatProjs.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
+                  </select>
+                </div>
                 <button type="button" onClick={() => { setPnlFromDate(draftFromDate); setPnlToDate(draftToDate); setPnlProject(draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-xl font-black">▶ تشغيل التقرير</button>
-                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setDraftFromDate(''); setDraftToDate(''); setDraftProject('All'); setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
               </div>
               <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة الإقرار</button>
             </div>
