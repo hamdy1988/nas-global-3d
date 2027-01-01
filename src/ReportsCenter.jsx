@@ -383,7 +383,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         const allJ = readStore('_journals_v1');
         const bsAsOf = pnlToDate || '';
         const bsProjList = Array.from(new Set(allJ.map((j) => String(j.costCenter || '').trim()).filter((x) => x && x !== 'عام' && !/^21354\d+$/.test(x))));
-        const jFiltered = allJ.filter((j) => { if (bsAsOf && String(j.date || '').slice(0, 10) > bsAsOf) return false; if (bsProject !== 'All' && String(j.costCenter || '').trim() !== bsProject) return false; return true; });
+        const jFiltered = allJ.filter((j) => { if (bsAsOf && String(j.date || '').slice(0, 10) > bsAsOf) return false; if (bsProject !== 'All') { const cc = String(j.costCenter || '').trim(); const ds = String(j.desc || ''); if (!cc.includes(bsProject) && !bsProject.includes(cc) && !ds.includes(bsProject)) return false; } return true; });
 
         const getBal = (acc) => {
           let dr = 0, cr = 0;
@@ -391,7 +391,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             if (String(j.debitCode) === String(acc.code)) dr += Number(j.amount || 0);
             if (String(j.creditCode) === String(acc.code)) cr += Number(j.amount || 0);
           });
-          const op = Number(acc.balance || 0);
+          const op = bsProject === 'All' ? Number(acc.balance || 0) : 0;
           const isAssetOrExp = /asset|أصل|نقد|بنك|مصرف|عهدة|مدين|سلف|مخزون|ثابت/i.test(String(acc.type + ' ' + acc.name));
           return +(isAssetOrExp ? (op + dr - cr) : (op + cr - dr)).toFixed(2);
         };
