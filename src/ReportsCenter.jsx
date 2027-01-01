@@ -91,67 +91,35 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
       )}
 
       {repTab === 'pnl' && (() => {
-        const readAllJournals = () => {
-          let all = [];
+        const readStore = (suffix, fallback = []) => {
+          let all = Array.isArray(fallback) && fallback.length ? fallback : [];
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (k && k.startsWith('nas_') && k.endsWith('_journals_v1')) {
+            if (k && k.startsWith('nas_') && k.endsWith(suffix)) {
               try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > all.length) all = arr; } catch {}
             }
           }
           return all;
         };
-        
+        const allJ = readStore('_journals_v1');
+        const allI = readStore('_invoices_v1', invoices);
+
         const resolveProj = (val) => {
           const s = String(val || 'عام').trim();
           const hit = (projects || []).find((p) => String(p.id) === s || String(p.code) === s || String(p.name).trim() === s);
-          return hit ? hit.name : (/^21354\d+$/.test(s) ? 'مشروع غير مسمى (' + s.slice(-4) + ')' : s);
+          return hit ? hit.name : (/^21354\d+$/.test(s) ? 'مشروع (' + s.slice(-4) + ')' : s);
         };
-        
-        const matchSmartProject = (targetProj, candProj, candClientOrDesc) => {
+        const matchSmartProject = (targetProj, candProj, extraText) => {
           if (targetProj === 'All') return true;
           const cleanWords = (str) => String(str || '').replace(/المكرم|المكرمة|السيد|السيدة|فيلا|مشروع|تعاقد|كمبوند|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
           const tWords = cleanWords(targetProj);
-          const hay = String(candProj || '') + ' ' + String(candClientOrDesc || '');
+          const hay = String(candProj || '') + ' ' + String(extraText || '');
           if (hay.includes(targetProj)) return true;
           return tWords.length > 0 && tWords.every((w) => hay.includes(w));
         };
 
-        const fmtDMY = (iso) => {
-          if (!iso || !iso.includes('-')) return iso;
-          return iso.replace(/-/g, '/');
-        };
-
-        const jList = readAllJournals().filter((j) => {
-          const d = String(j.date || '').slice(0, 10);
-          if (pnlFromDate && d < pnlFromDate) return false;
-          if (pnlToDate && d > pnlToDate) return false;
-          if (!matchSmartProject(pnlProject, resolveProj(j.costCenter), j.desc)) return false;
-          return true;
-        });
-
-        const getPeriodNet = (acc) => {
-          let dr = 0, cr = 0;
-          jList.forEach((j) => {
-            if (String(j.debitCode) === String(acc.code)) dr += Number(j.amount || 0);
-            if (String(j.creditCode) === String(acc.code)) cr += Number(j.amount || 0);
-          });
-          const isRev = /income|revenue|إيراد|مبيعات/i.test(String(acc.type + ' ' + acc.name));
-          return +(isRev ? (cr - dr) : (dr - cr)).toFixed(2);
-        };
-
-        const readAllInvoices = () => {
-          let all = Array.isArray(invoices) && invoices.length ? invoices : [];
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith('nas_') && k.endsWith('_invoices_v1')) {
-              try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > all.length) all = arr; } catch {}
-            }
-          }
-          return all;
-        };
         const revByAcc = {};
-        readAllInvoices().forEach((inv) => {
+        allI.forEach((inv) => {
           const d = String(inv.date || '').trim().slice(0, 10);
           if (pnlFromDate && d < pnlFromDate) return;
           if (pnlToDate && d > pnlToDate) return;
@@ -164,51 +132,86 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         });
         const revRows = Object.entries(revByAcc).map(([name, val], idx) => {
           const hit = coa.find((a) => String(a.name || '').trim() === name);
-          return { code: hit ? hit.code : String(1017 + idx), name, type: 'Income', val };
+          return { code: hit ? hit.code : String(1017 + idx), name, val };
         });
-        const cogsRows = coa.filter((a) => /cost of goods|cogs|تكلفة البضاعة|تكاليف/i.test(String(a.type)) || (/expense|مصروف/i.test(String(a.type)) && /حديد|خرسانة|سلك|شبك|طابوق|رمل|اسمنت|لياسة|سيراميك|رخام|جبس|دهان|عازل|حفر|دفان|مصنعيات|مواد|ايجار معدات|مقاول/i.test(String(a.name)))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
+
+        const jList = allJ.filter((j) => {
+          const d = String(j.date || '').trim().slice(0, 10);
+          if (pnlFromDate && d < pnlFromDate) return false;
+          if (pnlToDate && d > pnlToDate) return false;
+          if (!matchSmartProject(pnlProject, resolveProj(j.costCenter), j.desc)) return false;
+          return true;
+        });
+
+        const getExpNet = (acc) => {
+          let dr = 0, cr = 0;
+          jList.forEach((j) => {
+            if (String(j.debitCode) === String(acc.code)) dr += Number(j.amount || 0);
+            if (String(j.creditCode) === String(acc.code)) cr += Number(j.amount || 0);
+          });
+          return +(dr - cr).toFixed(2);
+        };
+
+        const cogsRows = coa.filter((a) => /cost of goods|cogs|تكلفة البضاعة|تكاليف/i.test(String(a.type)) || (/expense|مصروف/i.test(String(a.type)) && /حديد|خرسانة|سلك|شبك|طابوق|رمل|اسمنت|لياسة|سيراميك|رخام|جبس|دهان|عازل|حفر|دفان|مصنعيات|مواد|ايجار معدات|مقاول/i.test(String(a.name)))).map((a) => ({ ...a, val: getExpNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
         const cogsCodes = new Set(cogsRows.map((x) => String(x.code)));
-        const opExRows = coa.filter((a) => /expense|مصروف/i.test(String(a.type)) && !cogsCodes.has(String(a.code))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
+        const opExRows = coa.filter((a) => /expense|مصروف/i.test(String(a.type)) && !cogsCodes.has(String(a.code))).map((a) => ({ ...a, val: getExpNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
 
         const totRev = +revRows.reduce((s, r) => s + r.val, 0).toFixed(2);
         const totCogs = +cogsRows.reduce((s, r) => s + r.val, 0).toFixed(2);
         const grossProfit = +(totRev - totCogs).toFixed(2);
         const totOpEx = +opExRows.reduce((s, r) => s + r.val, 0).toFixed(2);
         const netProfit = +(grossProfit - totOpEx).toFixed(2);
-        const projOpts = Array.from(new Set(readAllJournals().map((j) => resolveProj(j.costCenter)).filter((x) => x && !x.startsWith('مشروع غير مسمى'))));
+        const projOpts = Array.from(new Set([...allJ.map((j) => resolveProj(j.costCenter)), ...allI.map((i) => resolveProj(i.project))].filter((x) => x && x !== 'عام' && !x.startsWith('مشروع ('))));
 
+        const applyPreset = (v) => {
+          setDatePreset(v);
+          sessionStorage.setItem('nas_pnl_preset', v);
+          if (v === 'custom') { setShowCustomPop(true); return; }
+          setShowCustomPop(false);
+          const now = new Date();
+          const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+          const fmt = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+          const today = fmt(now);
+          let f = '', t = '';
+          if (v === 'today') { f = today; t = today; }
+          else if (v === 'this_week') { const s = new Date(y, m, d - now.getDay()); const e = new Date(y, m, d - now.getDay() + 6); f = fmt(s); t = fmt(e); }
+          else if (v === 'this_month') { f = fmt(new Date(y, m, 1)); t = fmt(new Date(y, m + 1, 0)); }
+          else if (v === 'mtd') { f = fmt(new Date(y, m, 1)); t = today; }
+          else if (v === 'this_quarter') { const q = Math.floor(m / 3) * 3; f = fmt(new Date(y, q, 1)); t = fmt(new Date(y, q + 3, 0)); }
+          else if (v === 'qtd') { const q = Math.floor(m / 3) * 3; f = fmt(new Date(y, q, 1)); t = today; }
+          else if (v === 'this_year') { f = y + '-01-01'; t = y + '-12-31'; }
+          else if (v === 'ytd') { f = y + '-01-01'; t = today; }
+          else if (v === 'prev_day') { const pd = new Date(y, m, d - 1); f = fmt(pd); t = fmt(pd); }
+          else if (v === 'prev_week') { const s = new Date(y, m, d - now.getDay() - 7); const e = new Date(y, m, d - now.getDay() - 1); f = fmt(s); t = fmt(e); }
+          else if (v === 'prev_month') { f = fmt(new Date(y, m - 1, 1)); t = fmt(new Date(y, m, 0)); }
+          else if (v === 'prev_quarter') { const q = Math.floor(m / 3) * 3; f = fmt(new Date(y, q - 3, 1)); t = fmt(new Date(y, q, 0)); }
+          else if (v === 'prev_year') { f = (y - 1) + '-01-01'; t = (y - 1) + '-12-31'; }
+          else if (v === 'y2025') { f = '2025-01-01'; t = '2025-12-31'; }
+          setDraftFromDate(f); setDraftToDate(t);
+        };
         return (
           <div className="space-y-4">
             <div className="relative flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs">
-                  <span className="text-slate-500 font-bold">نطاق التاريخ:</span>
-                  <select value={datePreset} onChange={(e) => {
-                    const v = e.target.value;
-                    setDatePreset(v);
-                    sessionStorage.setItem('nas_pnl_preset', v);
-                    const now = new Date();
-                    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
-                    const today = y + '-' + m + '-' + d;
-                    if (v === 'custom') { setShowCustomPop(true); return; }
-                    setShowCustomPop(false);
-                    if (v === 'all') { setDraftFromDate(''); setDraftToDate(''); }
-                    else if (v === 'today') { setDraftFromDate(today); setDraftToDate(today); }
-                    else if (v === 'this_month') { setDraftFromDate(y + '-' + m + '-01'); setDraftToDate(y + '-' + m + '-31'); }
-                    else if (v === 'mtd') { setDraftFromDate(y + '-' + m + '-01'); setDraftToDate(today); }
-                    else if (v === 'this_year') { setDraftFromDate(y + '-01-01'); setDraftToDate(y + '-12-31'); }
-                    else if (v === 'ytd') { setDraftFromDate(y + '-01-01'); setDraftToDate(today); }
-                    else if (v === 'y2026') { setDraftFromDate('2026-01-01'); setDraftToDate('2026-12-31'); } else if (v === 'y2025') { setDraftFromDate('2025-01-01'); setDraftToDate('2025-12-31'); }
-                  }} className="font-black text-slate-900 bg-transparent outline-none cursor-pointer">
+                  <span className="text-slate-500 font-bold">نطاق التاريخ :</span>
+                  <select value={datePreset} onChange={(e) => applyPreset(e.target.value)} className="font-black text-slate-900 bg-transparent outline-none cursor-pointer">
                     <option value="all">كل الفترات (All Time)</option>
-                    <option value="today">اليوم (Today)</option>
-                    <option value="this_month">هذا الشهر (This Month)</option>
-                    <option value="mtd">من بداية الشهر حتى اليوم (Month To Date)</option>
-                    <option value="this_year">هذا العام (This Year)</option>
-                    <option value="ytd">من بداية العام حتى اليوم (Year To Date)</option>
-                    <option value="y2026">سنة 2026 (01/01/2026 - 31/12/2026)</option>
-                    <option value="y2025">سنة 2025 (01/01/2025 - 31/12/2025)</option>
-                    <option value="custom">مخصص (Custom Range...)</option>
+                    <option value="today">Today (اليوم)</option>
+                    <option value="this_week">This Week (هذا الأسبوع)</option>
+                    <option value="this_month">This Month (هذا الشهر)</option>
+                    <option value="mtd">Month To Date (من بداية الشهر حتى اليوم)</option>
+                    <option value="this_quarter">This Quarter (هذا الربع)</option>
+                    <option value="qtd">Quarter To Date (من بداية الربع حتى اليوم)</option>
+                    <option value="this_year">This Year (هذا العام)</option>
+                    <option value="ytd">من بداية العام حتى اليوم</option>
+                    <option value="prev_day">Previous Day (أمس)</option>
+                    <option value="prev_week">Previous Week (الأسبوع السابق)</option>
+                    <option value="prev_month">Previous Month (الشهر السابق)</option>
+                    <option value="prev_quarter">Previous Quarter (الربع السابق)</option>
+                    <option value="prev_year">Previous Year (العام السابق)</option>
+                    <option value="y2025">سنة 2025 (2025/01/01 - 2025/12/31)</option>
+                    <option value="custom">مخصص (Custom...)</option>
                   </select>
                   {datePreset === 'custom' && (
                     <button type="button" onClick={() => setShowCustomPop(!showCustomPop)} className="mr-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[11px] font-bold">
@@ -219,7 +222,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
 
                 {showCustomPop && (
                   <div className="absolute top-14 right-3 z-50 bg-white border border-slate-300 rounded-2xl shadow-2xl p-4 w-80 space-y-3">
-                    <div className="flex justify-between items-center border-b pb-2"><span className="font-black text-slate-800">تحديد نطاق مخصص (سنة-شهر-يوم)</span><button type="button" onClick={() => setShowCustomPop(false)} className="text-slate-400 hover:text-slate-700 font-black">✕</button></div>
+                    <div className="flex justify-between items-center border-b pb-2"><span className="font-black text-slate-800">نطاق تاريخ مخصص (سنة-شهر-يوم)</span><button type="button" onClick={() => setShowCustomPop(false)} className="text-slate-400 hover:text-slate-700 font-black">✕</button></div>
                     <div className="grid grid-cols-2 gap-2">
                       <div><label className="block text-[10px] text-slate-500 mb-1">من تاريخ</label><input type="date" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
                       <div><label className="block text-[10px] text-slate-500 mb-1">إلى تاريخ</label><input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
@@ -234,7 +237,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                 <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
                   <span className="text-blue-600 font-black">+</span>
                   <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="font-bold text-slate-800 bg-transparent outline-none max-w-[210px]">
-                    <option value="All">كل المشاريع (More Filters)</option>
+                    <option value="All">More Filters: كل المشاريع</option>
                     {projOpts.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
                   </select>
                 </div>
@@ -243,19 +246,18 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
               </div>
               <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-2 rounded-xl font-black">🖨️ تصدير / طباعة</button>
             </div>
-
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="text-center border-b pb-4">
                 <div className="text-xs text-slate-500 font-bold">{orgName}</div>
                 <h2 className="text-lg font-black text-slate-900 mt-0.5">قائمة الأرباح والخسائر التفصيلية (Profit & Loss)</h2>
-                <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • {pnlFromDate ? fmtDMY(pnlFromDate) : 'البداية'} إلى {pnlToDate ? fmtDMY(pnlToDate) : 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العملة: SAR</div>
+                <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • {pnlFromDate ? pnlFromDate.replace(/-/g, '/') : 'البداية'} إلى {pnlToDate ? pnlToDate.replace(/-/g, '/') : 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العملة: SAR</div>
               </div>
 
               <table className="w-full text-right border-collapse text-xs">
-                <thead><tr className="border-b-2 border-slate-300 text-slate-500"><th className="py-2">الحساب</th><th className="py-2 text-center w-28">رمز الحساب</th><th className="py-2 text-left w-44">الإجمالي (SAR)</th></tr></thead>
+                <thead><tr className="border-b-2 border-slate-300 text-slate-500"><th className="py-2">الحساب</th><th className="py-2 text-center w-28">رمز الحساب</th><th className="py-2 text-left w-44">TOTAL (SAR)</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">إيرادات التشغيل</td></tr>
-                  {revRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
+                  {revRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold text-blue-700">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
                   <tr className="bg-emerald-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-2 text-emerald-950">إجمالي إيرادات التشغيل</td><td></td><td className="py-2.5 text-left font-mono text-emerald-900">{totRev.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
 
                   <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">تكلفة البضاعة المباعة وتكاليف المشاريع المباشرة</td></tr>
