@@ -2,6 +2,9 @@
 import { Printer } from 'lucide-react';
 
 export default function ReportsCenter({ orgName, companyVat, costCenterLabel, coa, getAccountStats, invoices, bills, receipts, vendorPayments, creditNotes, projects, payrollTotal, subsPaidTotal, calcInvTotals }) {
+  const [draftFromDate, setDraftFromDate] = useState('');
+  const [draftToDate, setDraftToDate] = useState('');
+  const [draftProject, setDraftProject] = useState('All');
   const [pnlFromDate, setPnlFromDate] = useState('');
   const [pnlToDate, setPnlToDate] = useState('');
   const [pnlProject, setPnlProject] = useState('All');
@@ -96,11 +99,23 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           }
           return all;
         };
+        
+        const resolveProj = (val) => {
+          const s = String(val || 'عام').trim();
+          const hit = (projects || []).find((p) => String(p.id) === s || String(p.code) === s || String(p.name).trim() === s);
+          return hit ? hit.name : (/^21354\d+$/.test(s) ? 'مشروع غير مسمى (' + s.slice(-4) + ')' : s);
+        };
+        const fmtDMY = (iso) => {
+          if (!iso || !iso.includes('-')) return iso;
+          const [y, m, d] = iso.split('-');
+          return d + '/' + m + '/' + y;
+        };
+
         const jList = readAllJournals().filter((j) => {
           const d = String(j.date || '').slice(0, 10);
           if (pnlFromDate && d < pnlFromDate) return false;
           if (pnlToDate && d > pnlToDate) return false;
-          if (pnlProject !== 'All' && String(j.costCenter || 'عام') !== pnlProject) return false;
+          if (pnlProject !== 'All' && resolveProj(j.costCenter) !== pnlProject) return false;
           return true;
         });
 
@@ -124,21 +139,22 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         const grossProfit = +(totRev - totCogs).toFixed(2);
         const totOpEx = +opExRows.reduce((s, r) => s + r.val, 0).toFixed(2);
         const netProfit = +(grossProfit - totOpEx).toFixed(2);
-        const projOpts = Array.from(new Set(readAllJournals().map((j) => j.costCenter).filter(Boolean)));
+        const projOpts = Array.from(new Set(readAllJournals().map((j) => resolveProj(j.costCenter)).filter((x) => x && !x.startsWith('مشروع غير مسمى'))));
 
         return (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-slate-700">نطاق التقرير:</span>
-                <input type="date" value={pnlFromDate} onChange={(e) => setPnlFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <span className="font-black text-slate-700">نطاق التقرير (يوم/شهر/سنة):</span>
+                <input type="date" lang="en-GB" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
                 <span>إلى</span>
-                <input type="date" value={pnlToDate} onChange={(e) => setPnlToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
-                <select value={pnlProject} onChange={(e) => setPnlProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[220px]">
+                <input type="date" lang="en-GB" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[220px]">
                   <option value="All">كل المشاريع ومراكز التكلفة</option>
                   {projOpts.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
                 </select>
-                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
+                <button type="button" onClick={() => { setPnlFromDate(draftFromDate); setPnlToDate(draftToDate); setPnlProject(draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg font-black shadow-xs">▶ تشغيل التقرير</button>
+                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setDraftFromDate(''); setDraftToDate(''); setDraftProject('All'); setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
               </div>
               <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة التقرير</button>
             </div>
@@ -147,7 +163,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
               <div className="text-center border-b pb-4">
                 <div className="text-xs text-slate-500 font-bold">{orgName}</div>
                 <h2 className="text-lg font-black text-slate-900 mt-0.5">قائمة الأرباح والخسائر التفصيلية (Profit & Loss)</h2>
-                <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • {pnlFromDate || 'البداية'} إلى {pnlToDate || 'حتى تاريخه'} • العملة: SAR</div>
+                <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • {pnlFromDate ? fmtDMY(pnlFromDate) : 'البداية'} إلى {pnlToDate ? fmtDMY(pnlToDate) : 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العملة: SAR</div>
               </div>
 
               <table className="w-full text-right border-collapse text-xs">
