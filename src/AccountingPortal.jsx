@@ -22,7 +22,8 @@ import CoaLedger from './CoaLedger';
 export default function AccountingPortal({ companyName, projects = [], payrollTotal = 0, subsPaidTotal = 0 }) {
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
   const [orgProfile, setOrgProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_org_profile_v1')) || { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر - المنطقة الشرقية', logo: '' }; } catch { return { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر', logo: '' }; } });
-  const [accTab, setAccTab] = useState(() => sessionStorage.getItem('nas_acc_tab') || 'home');
+  const [accTab, setAccTab] = useState(() => localStorage.getItem('nas_acc_tab') || 'dashboard');
+  useEffect(() => { localStorage.setItem('nas_acc_tab', accTab); }, [accTab]);
   useEffect(() => {
     setVendors((prev) => { const m = new Map(); prev.forEach((v) => { const k = (v.name || '').trim(); if (k && !m.has(k)) m.set(k, v); }); return Array.from(m.values()); });
     setCustomers((prev) => { const m = new Map(); prev.forEach((c) => { const k = (c.name || '').trim(); if (k && !m.has(k)) m.set(k, c); }); return Array.from(m.values()); });
