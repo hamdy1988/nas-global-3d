@@ -140,18 +140,22 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           return +(isRev ? (cr - dr) : (dr - cr)).toFixed(2);
         };
 
-        const revRows = coa.filter((a) => /income|revenue|إيراد|مبيعات/i.test(String(a.type))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
-        if (!revRows.length && Array.isArray(invoices) && invoices.length) {
-          const matchedInvs = invoices.filter((inv) => {
-            const d = String(inv.date || '').slice(0, 10);
-            if (pnlFromDate && d < pnlFromDate) return false;
-            if (pnlToDate && d > pnlToDate) return false;
-            if (!matchSmartProject(pnlProject, resolveProj(inv.project), inv.client)) return false;
-            return true;
-          });
-          const invNetSum = +matchedInvs.reduce((s, inv) => s + (calcInvTotals ? calcInvTotals(inv).net : 0), 0).toFixed(2);
-          if (invNetSum > 0) revRows.push({ code: '4000', name: 'إيرادات المبيعات والمستخلصات', type: 'Income', val: invNetSum });
-        }
+        const revByAcc = {};
+        (invoices || []).forEach((inv) => {
+          const d = String(inv.date || '').slice(0, 10);
+          if (pnlFromDate && d < pnlFromDate) return;
+          if (pnlToDate && d > pnlToDate) return;
+          if (!matchSmartProject(pnlProject, resolveProj(inv.project), inv.client)) return;
+          const net = calcInvTotals ? calcInvTotals(inv).net : 0;
+          if (net > 0) {
+            const accLabel = String(inv.accountName || '').trim() || 'المبيعات';
+            revByAcc[accLabel] = +( (revByAcc[accLabel] || 0) + net ).toFixed(2);
+          }
+        });
+        const revRows = Object.entries(revByAcc).map(([name, val], idx) => {
+          const hit = coa.find((a) => String(a.name || '').trim() === name);
+          return { code: hit ? hit.code : String(1017 + idx), name, type: 'Income', val };
+        });
         const cogsRows = coa.filter((a) => /cost of goods|cogs|تكلفة البضاعة|تكاليف/i.test(String(a.type)) || (/expense|مصروف/i.test(String(a.type)) && /حديد|خرسانة|سلك|شبك|طابوق|رمل|اسمنت|لياسة|سيراميك|رخام|جبس|دهان|عازل|حفر|دفان|مصنعيات|مواد|ايجار معدات|مقاول/i.test(String(a.name)))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
         const cogsCodes = new Set(cogsRows.map((x) => String(x.code)));
         const opExRows = coa.filter((a) => /expense|مصروف/i.test(String(a.type)) && !cogsCodes.has(String(a.code))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
