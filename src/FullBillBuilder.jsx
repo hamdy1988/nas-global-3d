@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react';
 import { X } from 'lucide-react';
 
-export default function FullBillBuilder({ onClose, onSave, vendors = [], customers = [], projects = [], invoices = [], bills = [], nextNo, initialData = null, prefillSupplier = "" }) {
+export default function FullBillBuilder({ onClose, onSave, vendors = [], customers = [], projects = [], invoices = [], bills = [], coa = [], nextNo, initialData = null, prefillSupplier = "" }) {
   const [form, setForm] = useState(initialData ? {
     supplier: initialData.supplier || '',
     billNo: initialData.id || nextNo,
@@ -65,13 +65,13 @@ export default function FullBillBuilder({ onClose, onSave, vendors = [], custome
         <div className="border rounded-xl overflow-hidden">
           <div className="bg-[#f8f9fb] px-4 py-2 border-b font-black">جدول العناصر والضريبة</div>
           <table className="w-full text-right border-collapse">
-            <thead><tr className="bg-slate-50 border-b text-slate-500"><th className="p-2.5">تفاصيل العنصر</th><th className="p-2.5 w-24 text-center">الكمية</th><th className="p-2.5 w-28 text-center">السعر</th><th className="p-2.5 w-28 text-center">الضريبة</th><th className="p-2.5 w-28 text-center">الإجمالي</th><th className="p-2.5 w-8"></th></tr></thead>
+            <thead><tr className="bg-slate-50 border-b text-slate-500"><th className="p-2.5">تفاصيل العنصر</th><th className="p-2.5 w-48">الحساب (شجرة الحسابات)</th><th className="p-2.5 w-24 text-center">الكمية</th><th className="p-2.5 w-28 text-center">السعر</th><th className="p-2.5 w-28 text-center">الضريبة</th><th className="p-2.5 w-28 text-center">الإجمالي</th><th className="p-2.5 w-8"></th></tr></thead>
             <tbody className="divide-y">{form.items.map((it, idx) => {
               const rSub = Number(it.qty || 0) * Number(it.price || 0);
               const rTot = rSub * (1 + ((Number(it.taxRate ?? 15)) / 100));
               return (<tr key={idx}>
                 <td className="p-2"><input type="text" required placeholder="اكتب اسم المادة أو الخدمة..." value={it.desc} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x) })} className="w-full p-2 rounded border font-bold" /></td>
-                <td className="p-2"><input type="number" step="0.01" value={it.qty} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, qty: Number(e.target.value) } : x) })} className="w-full p-2 rounded border text-center font-mono" /></td>
+                <td className="p-2"><select value={it.accountCode || ""} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, accountCode: e.target.value } : x) })} className="w-full p-2 rounded border bg-white font-bold text-slate-800"><option value="">-- اختر الحساب --</option>{coa.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.type})</option>)}</select></td><td className="p-2"><input type="number" step="0.01" value={it.qty} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, qty: Number(e.target.value) } : x) })} className="w-full p-2 rounded border text-center font-mono" /></td>
                 <td className="p-2"><input type="number" step="0.01" value={it.price} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, price: Number(e.target.value) } : x) })} className="w-full p-2 rounded border text-center font-mono" /></td>
                 <td className="p-2"><select value={it.taxRate ?? 15} onChange={(e) => setForm({ ...form, items: form.items.map((x, i) => i === idx ? { ...x, taxRate: Number(e.target.value) } : x) })} className="w-full p-2 rounded border bg-white text-center font-bold"><option value={15}>ضريبة 15%</option><option value={0}>معفى 0%</option></select></td>
                 <td className="p-2 text-center font-mono font-black">{rTot.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
