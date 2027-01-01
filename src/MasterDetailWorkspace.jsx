@@ -6,6 +6,9 @@ export default function MasterDetailWorkspace({
   companyName, companyVat, invoices = [], bills = [], receipts = [], vendorPayments = [], calcInvTotals, printTaxInvoice
 }) {
   const [openTxDrop, setOpenTxDrop] = useState(false);
+  const [txDateFrom, setTxDateFrom] = useState('');
+  const [txDateTo, setTxDateTo] = useState('');
+  const [txProjFilter, setTxProjFilter] = useState('All');
   const [selectedId, setSelectedId] = useState(null);
   const [detailTab, setDetailTab] = useState('overview');
   const [commentsMap, setCommentsMap] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_entity_comments_v1')) || {}; } catch { return {}; } });
@@ -247,7 +250,26 @@ export default function MasterDetailWorkspace({
                   <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200"><span className="text-emerald-700 block">المدفوع للمورد</span><b className="text-sm text-emerald-800">SAR {totalP.toLocaleString()}</b></div>
                   <div className="bg-rose-50 p-3.5 rounded-xl border border-rose-200"><span className="text-rose-700 block">المستحق للمورد</span><b className="text-sm text-rose-800">SAR {balV.toLocaleString()}</b></div>
                 </div>
-                <table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2.5">المرجع</th><th className="p-2.5">التاريخ</th><th className="p-2.5">المشروع</th><th className="p-2.5">البيان</th><th className="p-2.5">الإجمالي</th></tr></thead><tbody className="divide-y">{[...vBills].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).map((bl) => (<tr key={bl.id} className="hover:bg-slate-50"><td className="p-2.5 font-mono font-bold">{bl.id}</td><td className="p-2.5">{bl.date}</td><td className="p-2.5">{resolveProjName(bl.project)}</td><td className="p-2.5">{bl.desc}</td><td className="p-2.5 font-black text-rose-700"><div className="flex items-center justify-between gap-2"><span>{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</span><span className="flex items-center gap-1"><button type="button" onClick={() => onEdit && onEdit(bl, "bills")} className="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black">✏️ تحرير</button><button type="button" onClick={() => onDeleteTx && onDeleteTx(bl.id, "bills")} className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black">🗑️</button></span></div></td></tr>))}</tbody></table>
+                <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 mb-2 text-xs">
+  <span className="font-black text-slate-700">تصفية:</span>
+  <input type="date" value={txDateFrom} onChange={(e) => setTxDateFrom(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" title="من تاريخ" />
+  <span className="text-slate-400">←</span>
+  <input type="date" value={txDateTo} onChange={(e) => setTxDateTo(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" title="إلى تاريخ" />
+  <select value={txProjFilter} onChange={(e) => setTxProjFilter(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[200px]">
+    <option value="All">كل المشاريع</option>
+    {Array.from(new Set(vBills.map((x) => resolveProjName(x.project)).filter(Boolean))).map((pr, idx) => <option key={idx} value={pr}>{pr}</option>)}
+  </select>
+  {(txDateFrom || txDateTo || txProjFilter !== 'All') && <button type="button" onClick={() => { setTxDateFrom(''); setTxDateTo(''); setTxProjFilter('All'); }} className="text-rose-600 font-black px-2">✕ مسح</button>}
+</div><table className="w-full text-right border-collapse"><thead><tr className="bg-slate-50 border-y"><th className="p-2.5">المرجع</th><th className="p-2.5">التاريخ</th><th className="p-2.5">المشروع</th><th className="p-2.5">البيان</th><th className="p-2.5">الإجمالي</th></tr></thead><tbody className="divide-y">{[...vBills]
+  .filter((bl) => {
+    const d = String(bl.date || '').trim().slice(0, 10);
+    if (txDateFrom && d < txDateFrom) return false;
+    if (txDateTo && d > txDateTo) return false;
+    if (txProjFilter !== 'All' && resolveProjName(bl.project) !== txProjFilter) return false;
+    return true;
+  })
+  .sort((a, b) => String(b.date || '').trim().localeCompare(String(a.date || '').trim()))
+  .map((bl) => (<tr key={bl.id + '_' + bl.date} className="hover:bg-slate-50"><td className="p-2.5 font-mono font-bold">{bl.id}</td><td className="p-2.5 font-mono">{bl.date}</td><td className="p-2.5">{resolveProjName(bl.project)}</td><td className="p-2.5">{bl.desc}</td><td className="p-2.5 font-black text-rose-700"><div className="flex items-center justify-between gap-2"><span>{(Number(bl.netAmount || 0) + Number(bl.vatAmount || 0)).toLocaleString()} SAR</span><span className="flex items-center gap-1"><button type="button" onClick={() => onEdit && onEdit(bl, "bills")} className="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black">✏️ تحرير</button><button type="button" onClick={() => onDeleteTx && onDeleteTx(bl.id, "bills")} className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black">🗑️</button></span></div></td></tr>))}</tbody></table>
               </div>
             );
           }
