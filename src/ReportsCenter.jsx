@@ -516,13 +516,87 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           </div>
         );
       })()}
-      {repTab === 'vat' && (
-        <div className="p-4 border rounded-2xl space-y-2 max-w-lg">
-          <div className="flex justify-between"><span>ضريبة المخرجات (صافي بعد المرتجعات):</span><b>{(salesVat - creditsVat).toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between text-emerald-700"><span>(-) ضريبة المدخلات (المشتريات):</span><b>-{billsVat.toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between font-black text-amber-800 border-t pt-2 text-sm"><span>صافي الضريبة المستحقة لهيئة الزكاة:</span><span>{netVat.toLocaleString()} ر.س</span></div>
-        </div>
-      )}
+      {repTab === 'vat' && (() => {
+        const readStore = (suffix, fallback = []) => {
+          let all = Array.isArray(fallback) && fallback.length ? fallback : [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('nas_') && k.endsWith(suffix)) {
+              try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > all.length) all = arr; } catch {}
+            }
+          }
+          return all;
+        };
+        const allI = Array.isArray(invoices) && invoices.length ? invoices : readStore('_invoices_v1');
+        const allB = readStore('_bills_v1');
+        const resolveProj = (val) => {
+          const s = String(val || 'عام').trim();
+          const hit = (projects || []).find((p) => String(p.id) === s || String(p.code) === s || String(p.name).trim() === s);
+          return hit ? hit.name : s;
+        };
+        const matchProj = (target, candProj, extra) => {
+          if (target === 'All') return true;
+          const hay = (String(candProj || '') + ' ' + String(extra || '')).toLowerCase();
+          const words = String(target).replace(/المكرم|المكرمة|السيد|فيلا|مشروع|تعاقد|كمبوند|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
+          return hay.includes(target.toLowerCase()) || (words.length > 0 && words.some((w) => hay.includes(w.toLowerCase())));
+        };
+
+        let sNet = 0, sVat = 0, pNet = 0, pVat = 0;
+        allI.forEach((inv) => {
+          const d = String(inv.date || '').trim().slice(0, 10);
+          if (pnlFromDate && d < pnlFromDate) return;
+          if (pnlToDate && d > pnlToDate) return;
+          if (!matchProj(pnlProject, resolveProj(inv.project), (inv.project || '') + ' ' + (inv.client || ''))) return;
+          const t = typeof calcInvTotals === 'function' ? calcInvTotals(inv) : { net: Number(inv.netAmount || 0), vat: Number(inv.vatAmount || 0) };
+          sNet += Number(t.net || 0); sVat += Number(t.vat || 0);
+        });
+        allB.forEach((bl) => {
+          const d = String(bl.date || '').trim().slice(0, 10);
+          if (pnlFromDate && d < pnlFromDate) return;
+          if (pnlToDate && d > pnlToDate) return;
+          if (!matchProj(pnlProject, resolveProj(bl.project), (bl.project || '') + ' ' + (bl.supplier || ''))) return;
+          pNet += Number(bl.netAmount || 0); pVat += Number(bl.vatAmount || 0);
+        });
+
+        const netDue = +(sVat - pVat).toFixed(2);
+        const fmtN = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+        const vatProjs = Array.from(new Set([...allI.map((x) => resolveProj(x.project)), ...allB.map((x) => resolveProj(x.project))].filter((x) => x && x !== 'عام' && !/^21354\d+$/.test(x))));
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-black text-slate-700">الفترة الضريبية:</span>
+                <input type="date" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <span>إلى</span>
+                <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[200px]">
+                  <option value="All">More Filters: كل المشاريع</option>
+                  {vatProjs.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
+                </select>
+                <button type="button" onClick={() => { setPnlFromDate(draftFromDate); setPnlToDate(draftToDate); setPnlProject(draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-xl font-black">▶ تشغيل التقرير</button>
+                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setDraftFromDate(''); setDraftToDate(''); setDraftProject('All'); setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
+              </div>
+              <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة الإقرار</button>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+              <div className="text-center border-b pb-4">
+                <div className="text-xs text-slate-500 font-bold">{orgName}</div>
+                <h2 className="text-lg font-black text-slate-900 mt-0.5">تقرير إقرار ضريبة القيمة المضافة التفصيلي (ZATCA 15% VAT Return)</h2>
+                <div className="text-[11px] text-slate-500 mt-1">الفترة: {pnlFromDate ? pnlFromDate.replace(/-/g, '/') : 'البداية'} إلى {pnlToDate ? pnlToDate.replace(/-/g, '/') : 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العملة: SAR</div>
+              </div>
+              <table className="w-full text-right border-collapse text-xs">
+                <thead><tr className="bg-slate-100 border-y-2 border-slate-300 text-slate-700"><th className="p-3">البند الضريبي (هيئة الزكاة والضريبة والجمارك)</th><th className="p-3 text-left w-44">المبلغ الخاضع (قبل الضريبة)</th><th className="p-3 text-left w-44">قيمة الضريبة 15% (SAR)</th></tr></thead>
+                <tbody className="divide-y divide-slate-200">
+                  <tr className="bg-blue-50/40 font-bold"><td className="p-3 text-blue-950">1. المبيعات والإيرادات الخاضعة للنسبة الأساسية (15%) — ضريبة المخرجات</td><td className="p-3 text-left font-mono">{fmtN(sNet)}</td><td className="p-3 text-left font-mono font-black text-blue-700">{fmtN(sVat)}</td></tr>
+                  <tr className="bg-amber-50/40 font-bold"><td className="p-3 text-amber-950">2. المشتريات والمصروفات المحلية الخاضعة للنسبة الأساسية (15%) — ضريبة المدخلات</td><td className="p-3 text-left font-mono">{fmtN(pNet)}</td><td className="p-3 text-left font-mono font-black text-amber-700">{fmtN(pVat)}</td></tr>
+                  <tr className={`font-black text-sm border-t-2 border-slate-900 ${netDue >= 0 ? 'bg-rose-50 text-rose-950' : 'bg-emerald-50 text-emerald-950'}`}><td className="p-3.5">3. صافي ضريبة القيمة المضافة المستحقة الدفع / (القابلة للاسترداد)</td><td className="p-3.5 text-left font-mono">{fmtN(sNet - pNet)}</td><td className="p-3.5 text-left font-mono text-base">{fmtN(netDue)} SAR</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
