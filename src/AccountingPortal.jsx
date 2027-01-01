@@ -311,69 +311,51 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         setJournals((p) => [...jEntries, ...p]);
         alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات وترحيل ' + jEntries.length + ' قيد لميزان المراجعة فورا!');
       } else if (accTab === 'bills') {
-        const list = rows.map((c, i) => {
-          const billNo = exactPick(c, ['Bill Number', 'Bill#', 'رقم الفاتورة']) || 'BILL-' + (1000 + i);
-          const date = (exactPick(c, ['Bill Date', 'Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10);
+        const autoCoa = [...coa];
+        const ensureAccount = (accName) => {
+          const clean = String(accName || '').trim();
+          if (!clean) return '5000';
+          const hit = autoCoa.find((a) => String(a.name || '').trim().toLowerCase() === clean.toLowerCase());
+          if (hit) return String(hit.code);
+          const nextCode = String(Math.max(5100, ...autoCoa.map((c) => Number(c.code) || 0)) + 1);
+          autoCoa.push({ code: nextCode, name: clean, type: 'Cost of Goods Sold', balance: 0 });
+          return nextCode;
+        };
+
+        const list = [];
+        rows.forEach((c, i) => {
+          if (c.length < 5) return;
+          const date = (exactPick(c, ['Bill Date', 'Date', 'التاريخ']) || '2025-01-01').slice(0, 10);
           const supplier = exactPick(c, ['Vendor Name', 'اسم المورد']) || 'مورد';
           const project = exactPick(c, ['Project Name', 'المشروع']) || 'عام';
-          const sub = numVal(exactPick(c, ['SubTotal', 'Item Total']));
-          const tot = numVal(exactPick(c, ['Total', 'Amount']));
-          const net = sub > 0 ? sub : +(tot / 1.15).toFixed(2);
-          const vat = tot > net ? +(tot - net).toFixed(2) : +(net * 0.15).toFixed(2);
-          return { id: billNo, date, project, supplier, accountName: exactPick(c, ['Account', 'الحساب']), desc: exactPick(c, ['Item Name', 'Description', 'Notes', 'البيان']) || 'مشتريات', netAmount: net, vatAmount: vat };
-        }).filter((x) => x.supplier);
-        setBills((p) => [...list, ...p]);
-        const jEntries = [];
-        list.forEach((bl) => {
-          if (bl.netAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitCode: '5000', creditCode: '1008', amount: bl.netAmount, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
-          if (bl.vatAmount > 0) jEntries.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitCode: '1007', creditCode: '1008', amount: bl.vatAmount, desc: 'ضريبة مدخلات 15% #' + bl.id });
+          const accName = exactPick(c, ['Account', 'الحساب']) || 'تكلفة المشتريات والمشاريع';
+          const descText = exactPick(c, ['Description', 'Item Name', 'Vendor Notes']) || accName;
+          const itemNet = numVal(exactPick(c, ['Item Total', 'SubTotal']));
+          const itemTax = numVal(exactPick(c, ['Tax Amount']));
+          const tot = numVal(exactPick(c, ['Total']));
+          const net = itemNet > 0 ? itemNet : (tot > 0 ? +(tot / 1.15).toFixed(2) : 0);
+          const vat = itemTax > 0 ? itemTax : (tot > net ? +(tot - net).toFixed(2) : 0);
+          if (net > 0) {
+            list.push({ id: 'B-' + (i + 1), date, project, supplier, accountName: accName, accountCode: ensureAccount(accName), desc: descText, netAmount: net, vatAmount: vat });
+          }
         });
-        setJournals((p) => [...jEntries, ...p]);
-        alert('✓ تم استيراد ' + list.length + ' فاتورة شراء وترحيل ' + jEntries.length + ' قيد لميزان المراجعة فورا!');
-      } else if (accTab === 'receipts') {
-        const findBankCode = (accName) => {
-          const clean = String(accName || '').trim().toLowerCase();
-          const hit = coa.find((a) => clean && String(a.name || '').toLowerCase().includes(clean));
-          return hit ? String(hit.code) : '1000';
-        };
-        const jEntries = [];
-        const list = rows.map((c, i) => {
-          const amt = numVal(exactPick(c, ['Amount', 'Payment Amount', 'المبلغ']));
-          const date = (exactPick(c, ['Date', 'Payment Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10);
-          const client = exactPick(c, ['Customer Name', 'اسم العميل', 'العميل']) || 'عميل';
-          const bankName = exactPick(c, ['Deposit To', 'Account', 'Bank', 'الحساب', 'إيداع في']) || 'أموال غير مودعة';
-          const ref = exactPick(c, ['Payment Number', 'Reference Number', 'رقم الدفعة']) || 'REC-' + (1000 + i);
-          const targetCode = findBankCode(bankName);
-          if (amt > 0 && targetCode !== '1000') {
-            jEntries.push({ id: Date.now() + Math.random(), date, costCenter: 'الإدارة العامة', debitCode: targetCode, creditCode: '1000', amount: amt, desc: 'إيداع سند قبض #' + ref + ' في ' + bankName });
+
+        setCoa(autoCoa);
+        setBills(list.slice(0, 1500));
+        const groupedMap = {};
+        list.forEach((bl) => {
+          const k = bl.date.slice(0, 7) + '|' + bl.accountCode + '|' + bl.project;
+          if (!groupedMap[k]) groupedMap[k] = { id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitCode: bl.accountCode, creditCode: '1008', amount: 0, desc: 'مشتريات ' + bl.accountName };
+          groupedMap[k].amount = +(groupedMap[k].amount + bl.netAmount).toFixed(2);
+          if (bl.vatAmount > 0) {
+            const vk = bl.date.slice(0, 7) + '|1007|' + bl.project;
+            if (!groupedMap[vk]) groupedMap[vk] = { id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project, debitCode: '1007', creditCode: '1008', amount: 0, desc: 'ضريبة مدخلات 15%' };
+            groupedMap[vk].amount = +(groupedMap[vk].amount + bl.vatAmount).toFixed(2);
           }
-          return { id: ref, date, client, amount: amt, method: bankName, project: 'عام' };
-        }).filter((x) => x.amount > 0);
-        setReceipts((p) => [...list, ...p]);
-        if (jEntries.length) setJournals((p) => [...jEntries, ...p]);
-        alert('✓ تم استيراد ' + list.length + ' سند قبض وتوزيع ' + jEntries.length + ' إيداع على البنوك تلقائيا!');
-      } else if (accTab === 'vendor_payments') {
-        const findBankCode = (accName) => {
-          const clean = String(accName || '').trim().toLowerCase();
-          const hit = coa.find((a) => clean && String(a.name || '').toLowerCase().includes(clean));
-          return hit ? String(hit.code) : '1000';
-        };
-        const jEntries = [];
-        const list = rows.map((c, i) => {
-          const amt = numVal(exactPick(c, ['Amount', 'Payment Amount', 'المبلغ']));
-          const date = (exactPick(c, ['Date', 'Payment Date', 'التاريخ']) || new Date().toISOString().slice(0, 10)).slice(0, 10);
-          const vendor = exactPick(c, ['Vendor Name', 'اسم المورد', 'المورد']) || 'مورد';
-          const bankName = exactPick(c, ['Paid Through', 'Account', 'Bank', 'الحساب', 'مدفوع من خلال']) || 'أموال غير مودعة';
-          const ref = exactPick(c, ['Payment Number', 'Reference Number', 'رقم السند']) || 'PAY-' + (1000 + i);
-          const bankCode = findBankCode(bankName);
-          if (amt > 0) {
-            // Historical payment imported for AP reconciliation only
-          }
-          return { id: ref, date, vendor, amount: amt, method: bankName, project: 'عام' };
-        }).filter((x) => x.amount > 0);
-        setVendorPayments((p) => [...list, ...p]);
-        if (jEntries.length) setJournals((p) => [...jEntries, ...p]);
-        alert('✓ تم استيراد ' + list.length + ' سند صرف للموردين وخصمها من البنوك تلقائيا!');
+        });
+        const nonBillJournals = journals.filter((j) => !String(j.desc || '').includes('مشتريات') && !String(j.desc || '').includes('فاتورة شراء') && !String(j.desc || '').includes('ضريبة مدخلات'));
+        setJournals([...Object.values(groupedMap), ...nonBillJournals]);
+        alert('✓ تم استيراد ' + list.length + ' بند وتوزيعها على ' + autoCoa.length + ' حساب تفصيلي بنجاح!');
       }
       e.target.value = '';
     };
