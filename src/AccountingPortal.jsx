@@ -495,7 +495,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
               }}
               onEdit={(rec) => { setEditingRecord(rec); setShowNewModal(true); }}
-              onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setSearch(''); setAccTab(targetTab); setShowNewModal(true); }}
+              onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setAccTab(targetTab); setShowNewModal(true); }}
               companyName={companyName} companyVat={companyVat}
               invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments}
               calcInvTotals={calcInvTotals} printTaxInvoice={printTaxInvoice}
@@ -688,6 +688,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     </div>
   );
 }
+
 
 
 
