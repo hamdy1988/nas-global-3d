@@ -558,14 +558,16 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           pNet += Number(bl.netAmount || 0); pVat += Number(bl.vatAmount || 0);
         });
 
-                if (pVat === 0 && pNet === 0) {
+                        if (pVat === 0 && pNet === 0) {
+          const vatInCodes = new Set(coa.filter((a) => /ضرائب مدفوعة|مدخلات|input vat/i.test(String(a.name + ' ' + a.type))).map((a) => String(a.code)));
+          vatInCodes.add('1007');
           const allJ = readStore('_journals_v1');
           allJ.forEach((j) => {
             const d = String(j.date || '').trim().slice(0, 10);
             if (pnlFromDate && d < pnlFromDate) return;
             if (pnlToDate && d > pnlToDate) return;
             if (!matchProj(pnlProject, resolveProj(j.costCenter), j.desc)) return;
-            if (String(j.debitCode) === '1007') { pVat += Number(j.amount || 0); pNet += +(Number(j.amount || 0) / 0.15).toFixed(2); }
+            if (vatInCodes.has(String(j.debitCode))) { pVat += Number(j.amount || 0); pNet += +(Number(j.amount || 0) / 0.15).toFixed(2); }
           });
         }
         const netDue = +(sVat - pVat).toFixed(2);
