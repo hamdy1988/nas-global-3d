@@ -1,3 +1,25 @@
 ﻿@import 'tailwindcss'; body { direction: rtl; font-family: system-ui, -apple-system, sans-serif; background-color: #f8fafc; color: #0f172a; }
 
 
+
+
+@media print {
+  body * { visibility: hidden !important; }
+  .bg-white.border.border-slate-200.rounded-2xl.p-6,
+  .bg-white.border.border-slate-200.rounded-2xl.p-6 *,
+  .border-2.border-slate-200.rounded-2xl.p-6.bg-white,
+  .border-2.border-slate-200.rounded-2xl.p-6.bg-white * {
+    visibility: visible !important;
+  }
+  .bg-white.border.border-slate-200.rounded-2xl.p-6,
+  .border-2.border-slate-200.rounded-2xl.p-6.bg-white {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 20px !important;
+    margin: 0 !important;
+    background: #fff !important;
+  }
+}
