@@ -22,6 +22,10 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [companyVat, setCompanyVat] = useState(() => localStorage.getItem('nas_company_vat') || '310489234500003');
   const [orgProfile, setOrgProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_org_profile_v1')) || { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر - المنطقة الشرقية', logo: '' }; } catch { return { name: companyName || 'NAS Global', industry: 'contracting', costCenterLabel: 'المشروع / الموقع', address: 'الخبر', logo: '' }; } });
   const [accTab, setAccTab] = useState(() => sessionStorage.getItem('nas_acc_tab') || 'home');
+  useEffect(() => {
+    setVendors((prev) => { const m = new Map(); prev.forEach((v) => { const k = (v.name || '').trim(); if (k && !m.has(k)) m.set(k, v); }); return Array.from(m.values()); });
+    setCustomers((prev) => { const m = new Map(); prev.forEach((c) => { const k = (c.name || '').trim(); if (k && !m.has(k)) m.set(k, c); }); return Array.from(m.values()); });
+  }, []); // deduped_once_v1
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
   const [prefillPartyName, setPrefillPartyName] = useState('');
@@ -491,7 +495,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
               }}
               onEdit={(rec) => { setEditingRecord(rec); setShowNewModal(true); }}
-              onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setSearch(''); setAccTab(targetTab); setShowNewModal(true); }}
+              onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setPartyFilter('All'); setSearch(''); setAccTab(targetTab); setShowNewModal(true); }}
               companyName={companyName} companyVat={companyVat}
               invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments}
               calcInvTotals={calcInvTotals} printTaxInvoice={printTaxInvoice}
