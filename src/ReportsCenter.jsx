@@ -127,7 +127,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           const hay = (pName + ' ' + (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' ')).toLowerCase();
           const words = String(pnlProject || '').replace(/المكرم|المكرمة|السيد|فيلا|مشروع|تعاقد|كمبوند|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
           if (pnlProject !== 'All' && !hay.includes(pnlProject.toLowerCase()) && !(words.length && words.some((w) => hay.includes(w.toLowerCase())))) return;
-          const net = Array.isArray(inv.items) && inv.items.length ? inv.items.reduce((s, it) => s + Number(it.qty || 1) * Number(it.price || 0), 0) : (Number(inv.netAmount || 0) || (Number(inv.total || 0) / 1.15));
+          const net = typeof calcInvTotals === 'function' ? Number(calcInvTotals(inv).net || 0) : Number(inv.netAmount || inv.total || 0);
           if (net > 0) {
             const accLabel = String(inv.accountName || '').trim() || 'المبيعات';
             revByAcc[accLabel] = +((revByAcc[accLabel] || 0) + net).toFixed(2);

@@ -57,7 +57,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [newBill, setNewBill] = useState({ date: new Date().toISOString().slice(0, 10), dueDate: new Date().toISOString().slice(0, 10), billNo: '', terms: 'المستحق عند الاستلام', project: '', supplier: '', discountPct: 0, attachmentName: '', attachmentData: '', items: [{ desc: '', qty: 1, price: 0 }] });
   const [newVendor, setNewVendor] = useState({ name: '', vat: '', phone: '' });
   const [newPay, setNewPay] = useState({ date: new Date().toISOString().slice(0, 10), vendor: '', project: '', amount: 0, ref: '' });
-  useEffect(() => { sessionStorage.setItem('nas_acc_tab', accTab); setShowNewModal(false); setShowMoreMenu(false); setSearchQuery(''); }, [accTab]);
+  useEffect(() => { localStorage.setItem('nas_acc_tab', accTab); setShowNewModal(false); setShowMoreMenu(false); setSearchQuery(''); }, [accTab]);
   useEffect(() => { localStorage.setItem('nas_company_vat', companyVat); }, [companyVat]);
   useEffect(() => { localStorage.setItem('nas_org_profile_v1', JSON.stringify(orgProfile)); }, [orgProfile]);
   useEffect(() => { localStorage.setItem('nas_acc_invoices_v1', JSON.stringify(invoices)); }, [invoices]);
@@ -400,7 +400,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
     <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm flex flex-col lg:flex-row  min-h-[650px]">
-      <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); sessionStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} onQuickNew={(id) => { setAccTab(id); sessionStorage.setItem('nas_acc_tab', id); setShowNewModal(true); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
+      <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); localStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} onQuickNew={(id) => { setAccTab(id); localStorage.setItem('nas_acc_tab', id); setShowNewModal(true); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
       <div className="flex-1 flex flex-col bg-white min-w-0 ">
         <header className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2> <div className="flex flex-wrap items-center gap-2">
@@ -459,9 +459,9 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
                 if (accTab === 'invoices') setInvoices((p) => p.filter((x) => x.id !== id));
                 if (accTab === 'bills') setBills((p) => p.filter((x) => x.id !== id));
               }}
-              onEdit={(rec, tType) => { if (tType) { setAccTab(tType); sessionStorage.setItem('nas_acc_tab', tType); } setEditingRecord(rec); setTimeout(() => setShowNewModal(true), 20); }}
+              onEdit={(rec, tType) => { if (tType) { setAccTab(tType); localStorage.setItem('nas_acc_tab', tType); } setEditingRecord(rec); setTimeout(() => setShowNewModal(true), 20); }}
               onDeleteTx={(txId, tType) => { if (!window.confirm('هل تريد حذف هذه الفاتورة نهائيا')) return; if (tType === 'bills') setBills((p) => p.filter((x) => x.id !== txId)); else setInvoices((p) => p.filter((x) => x.id !== txId)); }}
-              onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setAccTab(targetTab); sessionStorage.setItem('nas_acc_tab', targetTab); setTimeout(() => setShowNewModal(true), 20); }}
+              onNew={(targetTab, prefillParty) => { setEditingRecord(null); setPrefillPartyName(prefillParty || ''); setAccTab(targetTab); localStorage.setItem('nas_acc_tab', targetTab); setTimeout(() => setShowNewModal(true), 20); }}
               companyName={companyName} companyVat={companyVat}
               invoices={invoices} bills={bills} receipts={receipts} vendorPayments={vendorPayments}
               calcInvTotals={calcInvTotals} printTaxInvoice={printTaxInvoice}
