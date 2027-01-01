@@ -434,19 +434,32 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                     const v = e.target.value;
                     setBsPreset(v);
                     const now = new Date();
-                    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+                    const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+                    const fmt = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
                     if (v === 'all') setDraftToDate('');
-                    else if (v === 'today') setDraftToDate(y + '-' + m + '-' + d);
-                    else if (v === 'end_month') setDraftToDate(y + '-' + m + '-31');
-                    else if (v === 'end_2025') setDraftToDate('2025-12-31');
-                    else if (v === 'end_2024') setDraftToDate('2024-12-31');
+                    else if (v === 'today') setDraftToDate(fmt(now));
+                    else if (v === 'this_week') setDraftToDate(fmt(new Date(y, m, d - now.getDay() + 6)));
+                    else if (v === 'this_month') setDraftToDate(fmt(new Date(y, m + 1, 0)));
+                    else if (v === 'this_quarter') { const q = Math.floor(m / 3) * 3; setDraftToDate(fmt(new Date(y, q + 3, 0))); }
+                    else if (v === 'this_year') setDraftToDate(y + '-12-31');
+                    else if (v === 'yesterday') setDraftToDate(fmt(new Date(y, m, d - 1)));
+                    else if (v === 'prev_week') setDraftToDate(fmt(new Date(y, m, d - now.getDay() - 1)));
+                    else if (v === 'prev_month') setDraftToDate(fmt(new Date(y, m, 0)));
+                    else if (v === 'prev_quarter') { const q = Math.floor(m / 3) * 3; setDraftToDate(fmt(new Date(y, q, 0))); }
+                    else if (v === 'prev_year') setDraftToDate((y - 1) + '-12-31');
                   }} className="font-black text-slate-900 bg-transparent outline-none">
-                    <option value="all">حتى تاريخه (All Time)</option>
-                    <option value="today">اليوم (Today)</option>
-                    <option value="end_month">نهاية الشهر الحالي</option>
-                    <option value="end_2025">31 ديسمبر 2025</option>
-                    <option value="end_2024">31 ديسمبر 2024</option>
-                    <option value="custom">مخصص (Custom Date)</option>
+                    <option value="all">حتى تاريخه (الكل)</option>
+                    <option value="today">اليوم</option>
+                    <option value="this_week">هذا الأسبوع</option>
+                    <option value="this_month">هذا الشهر</option>
+                    <option value="this_quarter">ربع العام هذا</option>
+                    <option value="this_year">هذا العام</option>
+                    <option value="yesterday">أمس</option>
+                    <option value="prev_week">الأسبوع السابق</option>
+                    <option value="prev_month">الشهر السابق</option>
+                    <option value="prev_quarter">ربع العام السابق</option>
+                    <option value="prev_year">العام السابق</option>
+                    <option value="custom">مخصص</option>
                   </select>
                   {bsPreset === 'custom' && <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="mr-1 p-1 rounded border font-mono text-[11px]" />}
                 </div>
