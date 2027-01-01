@@ -2,12 +2,12 @@
 import { Printer } from 'lucide-react';
 
 export default function ReportsCenter({ orgName, companyVat, costCenterLabel, coa, getAccountStats, invoices, bills, receipts, vendorPayments, creditNotes, projects, payrollTotal, subsPaidTotal, calcInvTotals }) {
-  const [draftFromDate, setDraftFromDate] = useState('');
-  const [draftToDate, setDraftToDate] = useState('');
-  const [draftProject, setDraftProject] = useState('All');
-  const [pnlFromDate, setPnlFromDate] = useState('');
-  const [pnlToDate, setPnlToDate] = useState('');
-  const [pnlProject, setPnlProject] = useState('All');
+  const [draftFromDate, setDraftFromDate] = useState(() => sessionStorage.getItem('nas_pnl_from') || '');
+  const [draftToDate, setDraftToDate] = useState(() => sessionStorage.getItem('nas_pnl_to') || '');
+  const [draftProject, setDraftProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
+  const [pnlFromDate, setPnlFromDate] = useState(() => sessionStorage.getItem('nas_pnl_from') || '');
+  const [pnlToDate, setPnlToDate] = useState(() => sessionStorage.getItem('nas_pnl_to') || '');
+  const [pnlProject, setPnlProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
   const [repTab, setRepTab] = useState('trial');
   const [stmtType, setStmtType] = useState('client');
   const [stmtEntity, setStmtEntity] = useState('');
@@ -58,7 +58,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             { id: 'stmt', name: 'كشف حساب عميل/مورد' },
             { id: 'vat', name: 'إقرار الضريبة 15%' }
           ].map((t) => (
-            <button key={t.id} type="button" onClick={() => setRepTab(t.id)} className={`px-3 py-2 rounded-xl font-black ${repTab === t.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t.name}</button>
+            <button key={t.id} type="button" onClick={() => { setRepTab(t.id); sessionStorage.setItem('nas_rep_tab', t.id); }} className={`px-3 py-2 rounded-xl font-black ${repTab === t.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t.name}</button>
           ))}
         </div>
         <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5"><Printer className="w-3.5 h-3.5" /> طباعة التقرير</button>
@@ -105,6 +105,16 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           const hit = (projects || []).find((p) => String(p.id) === s || String(p.code) === s || String(p.name).trim() === s);
           return hit ? hit.name : (/^21354\d+$/.test(s) ? 'مشروع غير مسمى (' + s.slice(-4) + ')' : s);
         };
+        
+        const matchSmartProject = (targetProj, candProj, candClientOrDesc) => {
+          if (targetProj === 'All') return true;
+          const cleanWords = (str) => String(str || '').replace(/المكرم|المكرمة|السيد|السيدة|فيلا|مشروع|تعاقد|كمبوند|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
+          const tWords = cleanWords(targetProj);
+          const hay = String(candProj || '') + ' ' + String(candClientOrDesc || '');
+          if (hay.includes(targetProj)) return true;
+          return tWords.length > 0 && tWords.every((w) => hay.includes(w));
+        };
+
         const fmtDMY = (iso) => {
           if (!iso || !iso.includes('-')) return iso;
           return iso.replace(/-/g, '/');
@@ -114,7 +124,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           const d = String(j.date || '').slice(0, 10);
           if (pnlFromDate && d < pnlFromDate) return false;
           if (pnlToDate && d > pnlToDate) return false;
-          if (pnlProject !== 'All') { const cc = resolveProj(j.costCenter); const dsc = String(j.desc || ''); if (cc !== pnlProject && !dsc.includes(pnlProject) && !pnlProject.includes(cc)) return false; }
+          if (!matchSmartProject(pnlProject, resolveProj(j.costCenter), j.desc)) return false;
           return true;
         });
 
@@ -134,11 +144,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             const d = String(inv.date || '').slice(0, 10);
             if (pnlFromDate && d < pnlFromDate) return false;
             if (pnlToDate && d > pnlToDate) return false;
-            if (pnlProject !== 'All') {
-              const pName = resolveProj(inv.project);
-              const cl = String(inv.client || '');
-              if (pName !== pnlProject && !cl.includes(pnlProject) && !pnlProject.includes(cl) && !pnlProject.includes(pName)) return false;
-            }
+            if (!matchSmartProject(pnlProject, resolveProj(inv.project), inv.client)) return false;
             return true;
           });
           const invNetSum = +matchedInvs.reduce((s, inv) => s + (calcInvTotals ? calcInvTotals(inv).net : 0), 0).toFixed(2);
@@ -160,15 +166,15 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-black text-slate-700">نطاق التقرير (سنة/شهر/يوم):</span>
-                <input type="date" lang="en-GB" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <input type="text" placeholder="YYYY/MM/DD" value={draftFromDate.replace(/-/g, '/')} onChange={(e) => setDraftFromDate(e.target.value.replace(/\//g, '-'))} className="w-28 p-1.5 rounded-lg border bg-white font-mono text-center" />
                 <span>إلى</span>
-                <input type="date" lang="en-GB" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <input type="text" placeholder="YYYY/MM/DD" value={draftToDate.replace(/-/g, '/')} onChange={(e) => setDraftToDate(e.target.value.replace(/\//g, '-'))} className="w-28 p-1.5 rounded-lg border bg-white font-mono text-center" />
                 <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[220px]">
                   <option value="All">كل المشاريع ومراكز التكلفة</option>
                   {projOpts.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
                 </select>
-                <button type="button" onClick={() => { setPnlFromDate(draftFromDate); setPnlToDate(draftToDate); setPnlProject(draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg font-black shadow-xs">▶ تشغيل التقرير</button>
-                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setDraftFromDate(''); setDraftToDate(''); setDraftProject('All'); setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
+                <button type="button" onClick={() => { setPnlFromDate(draftFromDate); setPnlToDate(draftToDate); setPnlProject(draftProject); sessionStorage.setItem('nas_pnl_from', draftFromDate); sessionStorage.setItem('nas_pnl_to', draftToDate); sessionStorage.setItem('nas_pnl_proj', draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg font-black shadow-xs">▶ تشغيل التقرير</button>
+                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setDraftFromDate(''); setDraftToDate(''); setDraftProject('All'); setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); sessionStorage.removeItem('nas_pnl_from'); sessionStorage.removeItem('nas_pnl_to'); sessionStorage.removeItem('nas_pnl_proj'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
               </div>
               <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة التقرير</button>
             </div>
