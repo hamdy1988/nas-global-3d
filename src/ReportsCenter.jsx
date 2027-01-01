@@ -260,7 +260,19 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="text-center border-b pb-4">
-                <div className="text-xs text-slate-500 font-bold">{orgName}</div>
+                <div className="flex justify-between items-center border-b-2 border-slate-900 pb-4 mb-2">
+                  <div className="flex items-center gap-3">
+                    {localStorage.getItem('nas_company_logo') ? <img src={localStorage.getItem('nas_company_logo')} alt="Logo" className="h-14 w-auto object-contain rounded-lg" /> : <div className="h-12 w-12 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-lg">{String(orgName || 'N').charAt(0)}</div>}
+                    <div className="text-right">
+                      <div className="text-base font-black text-slate-900">{orgName}</div>
+                      <div className="text-[11px] text-slate-500 font-bold">المملكة العربية السعودية • الخبر</div>
+                    </div>
+                  </div>
+                  <div className="text-left text-[11px] font-mono text-slate-600 space-y-0.5">
+                    <div>الرقم الضريبي: <b className="text-slate-900">{companyVat || '300680474700003'}</b></div>
+                    <div>تاريخ الطباعة: <b>{new Date().toISOString().slice(0, 10)}</b></div>
+                  </div>
+                </div>
                 <h2 className="text-lg font-black text-slate-900 mt-0.5">قائمة الأرباح والخسائر التفصيلية (Profit & Loss)</h2>
                 <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • {pnlFromDate ? pnlFromDate.replace(/-/g, '/') : 'البداية'} إلى {pnlToDate ? pnlToDate.replace(/-/g, '/') : 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العملة: SAR</div>
               </div>
@@ -478,7 +490,19 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="text-center border-b pb-4">
-                <div className="text-xs text-slate-500 font-bold">{orgName}</div>
+                <div className="flex justify-between items-center border-b-2 border-slate-900 pb-4 mb-2">
+                  <div className="flex items-center gap-3">
+                    {localStorage.getItem('nas_company_logo') ? <img src={localStorage.getItem('nas_company_logo')} alt="Logo" className="h-14 w-auto object-contain rounded-lg" /> : <div className="h-12 w-12 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-lg">{String(orgName || 'N').charAt(0)}</div>}
+                    <div className="text-right">
+                      <div className="text-base font-black text-slate-900">{orgName}</div>
+                      <div className="text-[11px] text-slate-500 font-bold">المملكة العربية السعودية • الخبر</div>
+                    </div>
+                  </div>
+                  <div className="text-left text-[11px] font-mono text-slate-600 space-y-0.5">
+                    <div>الرقم الضريبي: <b className="text-slate-900">{companyVat || '300680474700003'}</b></div>
+                    <div>تاريخ الطباعة: <b>{new Date().toISOString().slice(0, 10)}</b></div>
+                  </div>
+                </div>
                 <h2 className="text-lg font-black text-slate-900 mt-0.5">الميزانية العمومية التفصيلية (Balance Sheet)</h2>
                 <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • اعتبارا من {pnlToDate ? pnlToDate.replace(/-/g, '/') : 'حتى تاريخه'} • العملة: SAR</div>
               </div>
@@ -649,7 +673,19 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="text-center border-b pb-4">
-                <div className="text-xs text-slate-500 font-bold">{orgName}</div>
+                <div className="flex justify-between items-center border-b-2 border-slate-900 pb-4 mb-2">
+                  <div className="flex items-center gap-3">
+                    {localStorage.getItem('nas_company_logo') ? <img src={localStorage.getItem('nas_company_logo')} alt="Logo" className="h-14 w-auto object-contain rounded-lg" /> : <div className="h-12 w-12 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-lg">{String(orgName || 'N').charAt(0)}</div>}
+                    <div className="text-right">
+                      <div className="text-base font-black text-slate-900">{orgName}</div>
+                      <div className="text-[11px] text-slate-500 font-bold">المملكة العربية السعودية • الخبر</div>
+                    </div>
+                  </div>
+                  <div className="text-left text-[11px] font-mono text-slate-600 space-y-0.5">
+                    <div>الرقم الضريبي: <b className="text-slate-900">{companyVat || '300680474700003'}</b></div>
+                    <div>تاريخ الطباعة: <b>{new Date().toISOString().slice(0, 10)}</b></div>
+                  </div>
+                </div>
                 <h2 className="text-lg font-black text-slate-900 mt-0.5">تقرير إقرار ضريبة القيمة المضافة التفصيلي (ZATCA 15% VAT Return)</h2>
                 <div className="text-[11px] text-slate-500 mt-1">الفترة: {pnlFromDate ? pnlFromDate.replace(/-/g, '/') : 'البداية'} إلى {pnlToDate ? pnlToDate.replace(/-/g, '/') : 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العملة: SAR</div>
               </div>
