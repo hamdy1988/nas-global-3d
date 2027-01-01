@@ -26,6 +26,10 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     setVendors((prev) => { const m = new Map(); prev.forEach((v) => { const k = (v.name || '').trim(); if (k && !m.has(k)) m.set(k, v); }); return Array.from(m.values()); });
     setCustomers((prev) => { const m = new Map(); prev.forEach((c) => { const k = (c.name || '').trim(); if (k && !m.has(k)) m.set(k, c); }); return Array.from(m.values()); });
   }, []); // deduped_once_v1
+  useEffect(() => {
+    setBills((prev) => [...prev].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))));
+    setInvoices((prev) => [...prev].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))));
+  }, []); // sorted_desc_once
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
   const [prefillPartyName, setPrefillPartyName] = useState('');
