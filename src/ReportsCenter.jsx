@@ -140,16 +140,26 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           return +(isRev ? (cr - dr) : (dr - cr)).toFixed(2);
         };
 
+        const readAllInvoices = () => {
+          let all = Array.isArray(invoices) && invoices.length ? invoices : [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('nas_') && k.endsWith('_invoices_v1')) {
+              try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > all.length) all = arr; } catch {}
+            }
+          }
+          return all;
+        };
         const revByAcc = {};
-        (invoices || []).forEach((inv) => {
-          const d = String(inv.date || '').slice(0, 10);
+        readAllInvoices().forEach((inv) => {
+          const d = String(inv.date || '').trim().slice(0, 10);
           if (pnlFromDate && d < pnlFromDate) return;
           if (pnlToDate && d > pnlToDate) return;
           if (!matchSmartProject(pnlProject, resolveProj(inv.project), (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' '))) return;
-          const net = calcInvTotals ? calcInvTotals(inv).net : 0;
+          const net = calcInvTotals ? calcInvTotals(inv).net : Number(inv.netAmount || 0);
           if (net > 0) {
             const accLabel = String(inv.accountName || '').trim() || 'المبيعات';
-            revByAcc[accLabel] = +( (revByAcc[accLabel] || 0) + net ).toFixed(2);
+            revByAcc[accLabel] = +((revByAcc[accLabel] || 0) + net).toFixed(2);
           }
         });
         const revRows = Object.entries(revByAcc).map(([name, val], idx) => {
