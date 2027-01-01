@@ -107,8 +107,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         };
         const fmtDMY = (iso) => {
           if (!iso || !iso.includes('-')) return iso;
-          const [y, m, d] = iso.split('-');
-          return d + '/' + m + '/' + y;
+          return iso.replace(/-/g, '/');
         };
 
         const jList = readAllJournals().filter((j) => {
@@ -130,6 +129,21 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         };
 
         const revRows = coa.filter((a) => /income|revenue|إيراد|مبيعات/i.test(String(a.type))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
+        if (!revRows.length && Array.isArray(invoices) && invoices.length) {
+          const matchedInvs = invoices.filter((inv) => {
+            const d = String(inv.date || '').slice(0, 10);
+            if (pnlFromDate && d < pnlFromDate) return false;
+            if (pnlToDate && d > pnlToDate) return false;
+            if (pnlProject !== 'All') {
+              const pName = resolveProj(inv.project);
+              const cl = String(inv.client || '');
+              if (pName !== pnlProject && !cl.includes(pnlProject) && !pnlProject.includes(cl) && !pnlProject.includes(pName)) return false;
+            }
+            return true;
+          });
+          const invNetSum = +matchedInvs.reduce((s, inv) => s + (calcInvTotals ? calcInvTotals(inv).net : 0), 0).toFixed(2);
+          if (invNetSum > 0) revRows.push({ code: '4000', name: 'إيرادات المبيعات والمستخلصات', type: 'Income', val: invNetSum });
+        }
         const cogsRows = coa.filter((a) => /cost of goods|cogs|تكلفة البضاعة|تكاليف/i.test(String(a.type)) || (/expense|مصروف/i.test(String(a.type)) && /حديد|خرسانة|سلك|شبك|طابوق|رمل|اسمنت|لياسة|سيراميك|رخام|جبس|دهان|عازل|حفر|دفان|مصنعيات|مواد|ايجار معدات|مقاول/i.test(String(a.name)))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
         const cogsCodes = new Set(cogsRows.map((x) => String(x.code)));
         const opExRows = coa.filter((a) => /expense|مصروف/i.test(String(a.type)) && !cogsCodes.has(String(a.code))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
@@ -145,7 +159,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-slate-700">نطاق التقرير (يوم/شهر/سنة):</span>
+                <span className="font-black text-slate-700">نطاق التقرير (سنة/شهر/يوم):</span>
                 <input type="date" lang="en-GB" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
                 <span>إلى</span>
                 <input type="date" lang="en-GB" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
