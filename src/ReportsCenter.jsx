@@ -115,7 +115,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           const d = String(j.date || '').slice(0, 10);
           if (pnlFromDate && d < pnlFromDate) return false;
           if (pnlToDate && d > pnlToDate) return false;
-          if (pnlProject !== 'All' && resolveProj(j.costCenter) !== pnlProject) return false;
+          if (pnlProject !== 'All') { const cc = resolveProj(j.costCenter); const dsc = String(j.desc || ''); if (cc !== pnlProject && !dsc.includes(pnlProject) && !pnlProject.includes(cc)) return false; }
           return true;
         });
 

@@ -389,7 +389,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
     invoices.forEach((inv) => {
       const t = calcInvTotals(inv);
       if (t.total > 0) {
-        salesEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: arAcc, creditCode: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
+        salesEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: (projects.find((p) => String(p.id) === String(inv.project) || String(p.name) === String(inv.project))?.name) || inv.project || inv.client || 'عام', debitCode: arAcc, creditCode: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
         if (t.vat > 0) salesEntries.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: arAcc, creditCode: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
       }
     });
