@@ -184,7 +184,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                     else if (v === 'mtd') { setDraftFromDate(y + '-' + m + '-01'); setDraftToDate(today); }
                     else if (v === 'this_year') { setDraftFromDate(y + '-01-01'); setDraftToDate(y + '-12-31'); }
                     else if (v === 'ytd') { setDraftFromDate(y + '-01-01'); setDraftToDate(today); }
-                    else if (v === 'prev_year') { setDraftFromDate((y - 1) + '-01-01'); setDraftToDate((y - 1) + '-12-31'); }
+                    else if (v === 'y2026') { setDraftFromDate('2026-01-01'); setDraftToDate('2026-12-31'); } else if (v === 'y2025') { setDraftFromDate('2025-01-01'); setDraftToDate('2025-12-31'); }
                   }} className="font-black text-slate-900 bg-transparent outline-none cursor-pointer">
                     <option value="all">كل الفترات (All Time)</option>
                     <option value="today">اليوم (Today)</option>
@@ -192,7 +192,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                     <option value="mtd">من بداية الشهر حتى اليوم (Month To Date)</option>
                     <option value="this_year">هذا العام (This Year)</option>
                     <option value="ytd">من بداية العام حتى اليوم (Year To Date)</option>
-                    <option value="prev_year">العام السابق (Previous Year)</option>
+                    <option value="y2026">سنة 2026 (01/01/2026 - 31/12/2026)</option>
+                    <option value="y2025">سنة 2025 (01/01/2025 - 31/12/2025)</option>
                     <option value="custom">مخصص (Custom Range...)</option>
                   </select>
                   {datePreset === 'custom' && (
