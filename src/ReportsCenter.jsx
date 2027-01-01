@@ -124,22 +124,15 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           if (pnlFromDate && d < pnlFromDate) return;
           if (pnlToDate && d > pnlToDate) return;
           const pName = resolveProj(inv.project);
-          const hay = (pName + ' ' + (inv.project || '') + ' ' + (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' ')).toLowerCase();
+          const hay = (pName + ' ' + (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' ')).toLowerCase();
           const words = String(pnlProject || '').replace(/المكرم|المكرمة|السيد|فيلا|مشروع|تعاقد|كمبوند|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
           if (pnlProject !== 'All' && !hay.includes(pnlProject.toLowerCase()) && !(words.length && words.some((w) => hay.includes(w.toLowerCase())))) return;
-          const net = calcInvTotals ? calcInvTotals(inv).net : (Array.isArray(inv.items) ? inv.items.reduce((s, it) => s + Number(it.qty || 1) * Number(it.price || 0), 0) : Number(inv.netAmount || 0));
+          const net = calcInvTotals ? calcInvTotals(inv).net : Number(inv.netAmount || 0);
           if (net > 0) {
             const accLabel = String(inv.accountName || '').trim() || 'المبيعات';
             revByAcc[accLabel] = +((revByAcc[accLabel] || 0) + net).toFixed(2);
           }
         });
-        if (!Object.keys(revByAcc).length) {
-          jList.forEach((j) => {
-            if (String(j.creditCode) === '1017' || String(j.creditCode) === '4000' || String(j.desc || '').includes('فاتورة مبيعات')) {
-              revByAcc['المبيعات'] = +((revByAcc['المبيعات'] || 0) + Number(j.amount || 0)).toFixed(2);
-            }
-          });
-        }
         const revRows = Object.entries(revByAcc).map(([name, val], idx) => {
           const hit = coa.find((a) => String(a.name || '').trim() === name);
           return { code: hit ? hit.code : String(1017 + idx), name, val };
