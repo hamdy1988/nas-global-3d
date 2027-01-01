@@ -127,7 +127,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           const pId = pObj ? String(pObj.id) : '';
           const pClient = pObj ? String(pObj.client || pObj.customer || '').trim() : '';
           const hay = (resolveProj(inv.project) + ' ' + (inv.project || '') + ' ' + (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' ')).toLowerCase();
-          const words = String(pnlProject + ' ' + pClient).replace(/المكرم|المكرمة|السيد|السيدة|فيلا|مشروع|تعاقد|كمبوند|شركة|مؤسسة|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
+          const words = String(pnlProject + ' ' + pClient).replace(/المكرم|المكرمة|السيد|السيدة|فيلا|مشروع|تعاقد|كمبوند|شركة|مؤسسة|بلاط|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
           const isMatch = pnlProject === 'All' || (pId && String(inv.project) === pId) || hay.includes(pnlProject.toLowerCase()) || (pClient && hay.includes(pClient.toLowerCase())) || (words.length > 0 && words.some((w) => hay.includes(w.toLowerCase())));
           if (!isMatch) return;
           const net = typeof calcInvTotals === 'function' ? Number(calcInvTotals(inv).net || 0) : Number(inv.netAmount || inv.total || 0);
