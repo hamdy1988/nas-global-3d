@@ -528,8 +528,17 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           }
           return all;
         };
+        const normIso = (raw) => {
+          const s = String(raw || '').trim().slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+          const m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+          if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+          return s;
+        };
         const allI = Array.isArray(invoices) && invoices.length ? invoices : readStore('_invoices_v1');
-        const allB = readStore('_bills_v1');
+        const allB = Array.isArray(bills) && bills.length ? bills : readStore('_bills_v1');
+        const allJ = readStore('_journals_v1');
+
         const resolveProj = (val) => {
           const s = String(val || 'عام').trim();
           const hit = (projects || []).find((p) => String(p.id) === s || String(p.code) === s || String(p.name).trim() === s);
@@ -543,32 +552,35 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         };
 
         let sNet = 0, sVat = 0, pNet = 0, pVat = 0;
+        const seenInvIds = new Set();
         allI.forEach((inv) => {
-          const d = String(inv.date || '').trim().slice(0, 10);
+          const d = normIso(inv.date);
           if (pnlFromDate && d < pnlFromDate) return;
           if (pnlToDate && d > pnlToDate) return;
           if (!matchProj(pnlProject, resolveProj(inv.project), (inv.project || '') + ' ' + (inv.client || ''))) return;
+          if (inv.id && seenInvIds.has(String(inv.id))) return;
+          if (inv.id) seenInvIds.add(String(inv.id));
           const t = typeof calcInvTotals === 'function' ? calcInvTotals(inv) : { net: Number(inv.netAmount || 0), vat: Number(inv.vatAmount || 0) };
           sNet += Number(t.net || 0); sVat += Number(t.vat || 0);
         });
+
         allB.forEach((bl) => {
-          const d = String(bl.date || '').trim().slice(0, 10);
+          const d = normIso(bl.date);
           if (pnlFromDate && d < pnlFromDate) return;
           if (pnlToDate && d > pnlToDate) return;
           if (!matchProj(pnlProject, resolveProj(bl.project), (bl.project || '') + ' ' + (bl.supplier || ''))) return;
           pNet += Number(bl.netAmount || 0); pVat += Number(bl.vatAmount || 0);
         });
 
-                                const allJ = readStore('_journals_v1');
-        if (pVat === 0 && pNet === 0) {
+        if (pNet === 0 && pVat === 0) {
           allJ.forEach((j) => {
-            const d = String(j.date || '').trim().slice(0, 10);
+            const d = normIso(j.date);
             if (pnlFromDate && d < pnlFromDate) return;
             if (pnlToDate && d > pnlToDate) return;
             if (!matchProj(pnlProject, resolveProj(j.costCenter), j.desc)) return;
             const dsc = String(j.desc || '');
             if (dsc.includes('ضريبة مدخلات') || String(j.debitCode) === '1007') pVat += Number(j.amount || 0);
-            if (dsc.includes('مشتريات') || dsc.includes('فاتورة شراء')) pNet += Number(j.amount || 0);
+            else if (dsc.includes('مشتريات') || dsc.includes('فاتورة شراء')) pNet += Number(j.amount || 0);
           });
         }
         const netDue = +(sVat - pVat).toFixed(2);
