@@ -145,7 +145,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           const d = String(inv.date || '').slice(0, 10);
           if (pnlFromDate && d < pnlFromDate) return;
           if (pnlToDate && d > pnlToDate) return;
-          if (!matchSmartProject(pnlProject, resolveProj(inv.project), inv.client)) return;
+          if (!matchSmartProject(pnlProject, resolveProj(inv.project), (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' '))) return;
           const net = calcInvTotals ? calcInvTotals(inv).net : 0;
           if (net > 0) {
             const accLabel = String(inv.accountName || '').trim() || 'المبيعات';
