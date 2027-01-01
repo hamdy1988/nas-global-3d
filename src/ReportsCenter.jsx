@@ -105,7 +105,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           return all;
         };
         const allJ = readStore('_journals_v1');
-        const allB = readStore('_bills_v1');
+        const allB = Array.isArray(bills) && bills.length ? bills : readStore('_bills_v1');
         const allI = Array.isArray(invoices) && invoices.length ? invoices : readStore('_invoices_v1');
 
         const resolveProj = (val) => {
@@ -558,6 +558,16 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           pNet += Number(bl.netAmount || 0); pVat += Number(bl.vatAmount || 0);
         });
 
+                if (pVat === 0 && pNet === 0) {
+          const allJ = readStore('_journals_v1');
+          allJ.forEach((j) => {
+            const d = String(j.date || '').trim().slice(0, 10);
+            if (pnlFromDate && d < pnlFromDate) return;
+            if (pnlToDate && d > pnlToDate) return;
+            if (!matchProj(pnlProject, resolveProj(j.costCenter), j.desc)) return;
+            if (String(j.debitCode) === '1007') { pVat += Number(j.amount || 0); pNet += +(Number(j.amount || 0) / 0.15).toFixed(2); }
+          });
+        }
         const netDue = +(sVat - pVat).toFixed(2);
         const fmtN = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
         const vatProjs = Array.from(new Set([...allI.map((x) => resolveProj(x.project)), ...allB.map((x) => resolveProj(x.project))].filter((x) => x && x !== 'عام' && !/^21354\d+$/.test(x))));
