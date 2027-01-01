@@ -10,7 +10,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
   const [pnlFromDate, setPnlFromDate] = useState(() => sessionStorage.getItem('nas_pnl_from') || '');
   const [pnlToDate, setPnlToDate] = useState(() => sessionStorage.getItem('nas_pnl_to') || '');
   const [pnlProject, setPnlProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
-  const [repTab, setRepTab] = useState('trial');
+  const [repTab, setRepTab] = useState(() => localStorage.getItem('nas_active_rep_tab') || 'pnl');
   const [stmtType, setStmtType] = useState('client');
   const [stmtEntity, setStmtEntity] = useState('');
 
@@ -60,7 +60,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             { id: 'stmt', name: 'كشف حساب عميل/مورد' },
             { id: 'vat', name: 'إقرار الضريبة 15%' }
           ].map((t) => (
-            <button key={t.id} type="button" onClick={() => { setRepTab(t.id); sessionStorage.setItem('nas_rep_tab', t.id); }} className={`px-3 py-2 rounded-xl font-black ${repTab === t.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t.name}</button>
+            <button key={t.id} type="button" onClick={() => { setRepTab(t.id); localStorage.setItem('nas_active_rep_tab', t.id); }} className={`px-3 py-2 rounded-xl font-black ${repTab === t.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t.name}</button>
           ))}
         </div>
         <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5"><Printer className="w-3.5 h-3.5" /> طباعة التقرير</button>
@@ -102,7 +102,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           return all;
         };
         const allJ = readStore('_journals_v1');
-        const allI = readStore('_invoices_v1', invoices);
+        const allI = Array.isArray(invoices) && invoices.length ? invoices : readStore('_invoices_v1');
 
         const resolveProj = (val) => {
           const s = String(val || 'عام').trim();
