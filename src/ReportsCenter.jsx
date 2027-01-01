@@ -397,8 +397,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         };
 
         const activeCoa = coa.map((a) => ({ ...a, val: getBal(a) }));
-        const cashRows = activeCoa.filter((a) => /cash|نقد|عهدة|المبالغ|صندوق/i.test(String(a.type + ' ' + a.name)) && !/bank|بنك|مصرف/i.test(String(a.type + ' ' + a.name)) && (Math.abs(a.val) > 0.001 || Number(a.balance || 0) !== 0));
-        const bankRows = activeCoa.filter((a) => /bank|بنك|مصرف|الإنماء|الراجحي|البلاد|الجزيرة/i.test(String(a.type + ' ' + a.name)) && (Math.abs(a.val) > 0.001 || Number(a.balance || 0) !== 0));
+        const cashRows = activeCoa.filter((a) => /cash|نقد|عهدة|المبالغ|صندوق/i.test(String(a.type + ' ' + a.name)) && !/bank|بنك|مصرف/i.test(String(a.type + ' ' + a.name)) && Math.abs(a.val) > 0.001);
+        const bankRows = activeCoa.filter((a) => /bank|بنك|مصرف|الإنماء|الراجحي|البلاد|الجزيرة/i.test(String(a.type + ' ' + a.name)) && Math.abs(a.val) > 0.001);
         const arRows = activeCoa.filter((a) => /accounts receivable|الحسابات المدينة/i.test(String(a.type + ' ' + a.name)) && !/أرصدة مدينة/i.test(String(a.name)));
         const custRecRows = activeCoa.filter((a) => /رصيد مدين|أرصدة مدينة/i.test(String(a.name)) && Math.abs(a.val) > 0.001);
         const empAdvRows = activeCoa.filter((a) => /سلف|عهد الموظفين/i.test(String(a.name)) && Math.abs(a.val) > 0.001);
