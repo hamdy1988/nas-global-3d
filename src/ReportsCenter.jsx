@@ -166,9 +166,15 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-black text-slate-700">نطاق التقرير (سنة/شهر/يوم):</span>
-                <input type="text" placeholder="YYYY/MM/DD" value={draftFromDate.replace(/-/g, '/')} onChange={(e) => setDraftFromDate(e.target.value.replace(/\//g, '-'))} className="w-28 p-1.5 rounded-lg border bg-white font-mono text-center" />
+                <div className="relative inline-flex items-center">
+                  <input type="date" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono text-xs" />
+                  {draftFromDate && <span className="mr-1 text-[10px] font-mono text-blue-700 font-bold">({draftFromDate.replace(/-/g, '/')})</span>}
+                </div>
                 <span>إلى</span>
-                <input type="text" placeholder="YYYY/MM/DD" value={draftToDate.replace(/-/g, '/')} onChange={(e) => setDraftToDate(e.target.value.replace(/\//g, '-'))} className="w-28 p-1.5 rounded-lg border bg-white font-mono text-center" />
+                <div className="relative inline-flex items-center">
+                  <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono text-xs" />
+                  {draftToDate && <span className="mr-1 text-[10px] font-mono text-blue-700 font-bold">({draftToDate.replace(/-/g, '/')})</span>}
+                </div>
                 <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[220px]">
                   <option value="All">كل المشاريع ومراكز التكلفة</option>
                   {projOpts.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
