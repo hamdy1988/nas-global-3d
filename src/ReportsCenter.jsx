@@ -285,6 +285,88 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           </div>
         );
       })()}
+      
+      {drillAccount && (() => {
+        const readStore = (suffix, fallback = []) => {
+          let all = Array.isArray(fallback) && fallback.length ? fallback : [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('nas_') && k.endsWith(suffix)) {
+              try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > all.length) all = arr; } catch {}
+            }
+          }
+          return all;
+        };
+        const allI = Array.isArray(invoices) && invoices.length ? invoices : readStore('_invoices_v1');
+        const allB = readStore('_bills_v1');
+        const resolveProj = (val) => {
+          const s = String(val || 'عام').trim();
+          const hit = (projects || []).find((p) => String(p.id) === s || String(p.code) === s || String(p.name).trim() === s);
+          return hit ? hit.name : s;
+        };
+        const txs = drillAccount.kind === 'rev'
+          ? allI.filter((inv) => {
+              const d = String(inv.date || '').trim().slice(0, 10);
+              if (pnlFromDate && d < pnlFromDate) return false;
+              if (pnlToDate && d > pnlToDate) return false;
+              if (pnlProject !== 'All') {
+                const hay = (resolveProj(inv.project) + ' ' + (inv.project || '') + ' ' + (inv.client || '')).toLowerCase();
+                if (!hay.includes(pnlProject.toLowerCase())) return false;
+              }
+              return (String(inv.accountName || '').trim() || 'المبيعات') === drillAccount.name;
+            }).map((inv) => ({
+              id: inv.id, date: inv.date, party: inv.client, project: resolveProj(inv.project),
+              desc: Array.isArray(inv.items) && inv.items.length ? inv.items.map((x) => x.desc).join(' - ') : 'فاتورة مبيعات',
+              amount: typeof calcInvTotals === 'function' ? Number(calcInvTotals(inv).net || 0) : Number(inv.netAmount || 0)
+            }))
+          : allB.filter((bl) => {
+              const d = String(bl.date || '').trim().slice(0, 10);
+              if (pnlFromDate && d < pnlFromDate) return false;
+              if (pnlToDate && d > pnlToDate) return false;
+              if (pnlProject !== 'All') {
+                const hay = (resolveProj(bl.project) + ' ' + (bl.project || '') + ' ' + (bl.desc || '')).toLowerCase();
+                if (!hay.includes(pnlProject.toLowerCase())) return false;
+              }
+              return String(bl.accountCode || '') === String(drillAccount.code) || String(bl.accountName || '').trim() === drillAccount.name;
+            }).map((bl) => ({
+              id: bl.id, date: bl.date, party: bl.supplier, project: resolveProj(bl.project),
+              desc: bl.desc || drillAccount.name, amount: Number(bl.netAmount || 0)
+            }));
+
+        const sumTx = txs.reduce((s, x) => s + Number(x.amount || 0), 0);
+        return (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" onClick={() => setDrillAccount(null)}>
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[82vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+              <div className="flex justify-between items-center p-4 bg-slate-900 text-white">
+                <div>
+                  <h3 className="font-black text-sm">دفتر معاملات الحساب: {drillAccount.name} ({drillAccount.code})</h3>
+                  <p className="text-[11px] text-slate-300">{pnlFromDate || 'البداية'} إلى {pnlToDate || 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العدد: {txs.length} معاملة</p>
+                </div>
+                <button type="button" onClick={() => setDrillAccount(null)} className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-xs font-black">✕ إغلاق</button>
+              </div>
+              <div className="overflow-y-auto p-4">
+                <table className="w-full text-right border-collapse text-xs">
+                  <thead><tr className="bg-slate-50 border-b text-slate-600"><th className="p-2.5">التاريخ</th><th className="p-2.5">المرجع</th><th className="p-2.5">{drillAccount.kind === 'rev' ? 'العميل' : 'المورد'}</th><th className="p-2.5">المشروع</th><th className="p-2.5">البيان / التفاصيل</th><th className="p-2.5 text-left">المبلغ الصافي (SAR)</th></tr></thead>
+                  <tbody className="divide-y">
+                    {txs.length ? txs.map((t, idx) => (
+                      <tr key={idx} className="hover:bg-blue-50/40">
+                        <td className="p-2.5 font-mono">{t.date}</td>
+                        <td className="p-2.5 font-mono font-bold text-blue-700">{t.id}</td>
+                        <td className="p-2.5 font-bold">{t.party}</td>
+                        <td className="p-2.5 text-slate-600">{t.project}</td>
+                        <td className="p-2.5">{t.desc}</td>
+                        <td className="p-2.5 text-left font-mono font-black">{Number(t.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    )) : <tr><td colSpan={6} className="p-6 text-center text-slate-400 font-bold">لا توجد فواتير تفصيلية مسجلة لهذا الحساب في النطاق المختار</td></tr>}
+                  </tbody>
+                  {txs.length > 0 && <tfoot><tr className="bg-slate-100 font-black border-t-2 border-slate-300"><td colSpan={5} className="p-3">الإجمالي التفصيلي للحساب</td><td className="p-3 text-left font-mono text-sm">{sumTx.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</td></tr></tfoot>}
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {repTab === 'bs' && (
         <div className="p-4 border rounded-2xl space-y-2 max-w-lg">
           <div className="flex justify-between"><span>النقدية المحصلة:</span><b>{(totalReceipts - totalVendorPaid - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</b></div>
