@@ -573,26 +573,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           pNet += Number(bl.netAmount || 0); pVat += Number(bl.vatAmount || 0);
         });
 
-        const allExp = readStore('_expenses_v1');
-        allExp.forEach((ex) => {
-          const d = normIso(ex.date);
-          if (pnlFromDate && d < pnlFromDate) return;
-          if (pnlToDate && d > pnlToDate) return;
-          if (!matchProj(pnlProject, resolveProj(ex.project || ex.costCenter), ex.desc)) return;
-          const v = Number(ex.vatAmount || 0);
-          const n = Number(ex.netAmount || (Number(ex.amount || 0) - v));
-          if (v > 0) { pVat += v; pNet += n; }
-        });
-        const allExp = readStore('_expenses_v1');
-        allExp.forEach((ex) => {
-          const d = normIso(ex.date);
-          if (pnlFromDate && d < pnlFromDate) return;
-          if (pnlToDate && d > pnlToDate) return;
-          if (!matchProj(pnlProject, resolveProj(ex.project || ex.costCenter), ex.desc)) return;
-          const v = Number(ex.vatAmount || 0);
-          const n = Number(ex.netAmount || (Number(ex.amount || 0) - v));
-          if (v > 0) { pVat += v; pNet += n; }
-        });
+        readStore('_expenses_v1').forEach((ex) => { const d = normIso(ex.date); if (pnlFromDate && d < pnlFromDate) return; if (pnlToDate && d > pnlToDate) return; if (!matchProj(pnlProject, resolveProj(ex.project || ex.costCenter), ex.desc)) return; const v = Number(ex.vatAmount || 0); const n = Number(ex.netAmount || (Number(ex.amount || 0) - v)); if (v > 0) { pVat += v; pNet += n; } });
         if (pNet === 0 && pVat === 0) {
           allJ.forEach((j) => {
             const d = normIso(j.date);

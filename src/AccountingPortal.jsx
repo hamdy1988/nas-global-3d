@@ -342,7 +342,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         });
 
         setCoa(autoCoa);
-        const compactBills = list.map((b) => ({ id: b.id, date: b.date, project: b.project, supplier: b.supplier, accountCode: b.accountCode, accountName: b.accountName, desc: b.desc.slice(0, 40), netAmount: b.netAmount, vatAmount: b.vatAmount })); setBills(compactBills);
+        setBills(list.map((b) => ({ id: b.id, date: b.date, project: b.project, supplier: b.supplier, accountCode: b.accountCode, accountName: b.accountName, desc: String(b.desc || "").slice(0, 35), netAmount: b.netAmount, vatAmount: b.vatAmount })));
         const groupedMap = {};
         list.forEach((bl) => {
           const k = bl.date.slice(0, 7) + '|' + bl.accountCode + '|' + bl.project;
