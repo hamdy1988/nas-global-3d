@@ -123,7 +123,10 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           const d = String(inv.date || '').trim().slice(0, 10);
           if (pnlFromDate && d < pnlFromDate) return;
           if (pnlToDate && d > pnlToDate) return;
-          if (!matchSmartProject(pnlProject, resolveProj(inv.project), (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' '))) return;
+          const pName = resolveProj(inv.project);
+          const hay = (pName + ' ' + (inv.client || '') + ' ' + (inv.items || []).map((x) => x.desc).join(' ')).toLowerCase();
+          const words = String(pnlProject || '').replace(/المكرم|المكرمة|السيد|فيلا|مشروع|تعاقد|كمبوند|\/|\\|-/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2);
+          if (pnlProject !== 'All' && !hay.includes(pnlProject.toLowerCase()) && !(words.length && words.some((w) => hay.includes(w.toLowerCase())))) return;
           const net = calcInvTotals ? calcInvTotals(inv).net : Number(inv.netAmount || 0);
           if (net > 0) {
             const accLabel = String(inv.accountName || '').trim() || 'المبيعات';
