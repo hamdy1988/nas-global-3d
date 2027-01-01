@@ -294,7 +294,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           if (map.has(invNo)) {
             map.get(invNo).items.push({ desc: itemDesc, qty, price: unitPrice });
           } else {
-            map.set(invNo, { id: invNo, date, project, client, status, items: [{ desc: itemDesc, qty, price: unitPrice }] });
+            map.set(invNo, { id: invNo, date, project, client, status, accountName: exactPick(c, ['Account', 'الحساب']), items: [{ desc: itemDesc, qty, price: unitPrice }] });
           }
         });
         const list = Array.from(map.values());
@@ -320,7 +320,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           const tot = numVal(exactPick(c, ['Total', 'Amount']));
           const net = sub > 0 ? sub : +(tot / 1.15).toFixed(2);
           const vat = tot > net ? +(tot - net).toFixed(2) : +(net * 0.15).toFixed(2);
-          return { id: billNo, date, project, supplier, desc: exactPick(c, ['Item Name', 'Description', 'Notes', 'البيان']) || 'مشتريات', netAmount: net, vatAmount: vat };
+          return { id: billNo, date, project, supplier, accountName: exactPick(c, ['Account', 'الحساب']), desc: exactPick(c, ['Item Name', 'Description', 'Notes', 'البيان']) || 'مشتريات', netAmount: net, vatAmount: vat };
         }).filter((x) => x.supplier);
         setBills((p) => [...list, ...p]);
         const jEntries = [];
@@ -399,41 +399,45 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
 
   
   const syncImportedInvoicesToJournals = () => {
+    const pickCodeByName = (rawName, fallback) => {
+      const clean = String(rawName || '').trim().toLowerCase();
+      if (clean) {
+        const exact = coa.find((a) => String(a.name || '').trim().toLowerCase() === clean);
+        if (exact) return String(exact.code);
+        const partial = coa.find((a) => String(a.name || '').toLowerCase().includes(clean) || clean.includes(String(a.name || '').toLowerCase()));
+        if (partial) return String(partial.code);
+      }
+      return fallback;
+    };
     const pickCode = (keys, fallback) => {
       const f = coa.find((a) => keys.some((k) => String(a.name + ' ' + a.type).toLowerCase().includes(k)));
       return f ? String(f.code) : fallback;
     };
-    const cashAcc = pickCode(['cash', 'أموال', 'نقد', 'صندوق', 'بنك'], '1000');
     const arAcc = pickCode(['receivable', 'المدينة', 'عملاء'], '1005');
     const apAcc = pickCode(['payable', 'الدائنة', 'موردين'], '1008');
     const vatInAcc = pickCode(['مدفوعة', 'مدخلات', 'other current asset'], '1007');
     const vatOutAcc = pickCode(['المستحقة', 'مخرجات', 'other current liability'], '1009');
-    const revAcc = pickCode(['income', 'revenue', 'إيراد', 'مبيعات'], '4000');
-    const expAcc = pickCode(['expense', 'cost', 'مصروف', 'مشتريات', 'تكلفة'], '5000');
-
-    setCoa((prev) => {
-      const next = [...prev];
-      if (!next.some((a) => String(a.code) === revAcc)) next.push({ code: revAcc, name: 'إيرادات المبيعات والمشاريع', type: 'Income', opening: 0 });
-      if (!next.some((a) => String(a.code) === expAcc)) next.push({ code: expAcc, name: 'تكلفة المشتريات والمشاريع', type: 'Expense', opening: 0 });
-      return next;
-    });
+    const defaultRev = pickCode(['المبيعات', 'income', 'revenue', 'إيراد'], '4000');
+    const defaultExp = pickCode(['cost', 'expense', 'تكلفة', 'مصروف'], '5000');
 
     const rebuilt = [];
     invoices.forEach((inv) => {
       const t = calcInvTotals(inv);
+      const revCode = pickCodeByName(inv.accountName, defaultRev);
       if (t.total > 0) {
-        rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: arAcc, creditCode: revAcc, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
+        rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: arAcc, creditCode: revCode, amount: t.net, desc: 'فاتورة مبيعات #' + inv.id + ' - ' + inv.client });
         if (t.vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: inv.date, costCenter: inv.project || 'عام', debitCode: arAcc, creditCode: vatOutAcc, amount: t.vat, desc: 'ضريبة مخرجات 15% #' + inv.id });
       }
     });
     bills.forEach((bl) => {
       const net = Number(bl.netAmount || 0);
       const vat = Number(bl.vatAmount || 0);
-      if (net > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitCode: expAcc, creditCode: apAcc, amount: net, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
+      const expCode = pickCodeByName(bl.accountName || bl.desc, defaultExp);
+      if (net > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitCode: expCode, creditCode: apAcc, amount: net, desc: 'فاتورة شراء #' + bl.id + ' - ' + bl.supplier });
       if (vat > 0) rebuilt.push({ id: Date.now() + Math.random(), date: bl.date, costCenter: bl.project || 'عام', debitCode: vatInAcc, creditCode: apAcc, amount: vat, desc: 'ضريبة مدخلات 15% #' + bl.id });
     });
     setJournals(rebuilt);
-    alert('✓ تم بناء وترحيل ' + rebuilt.length + ' قيد محاسبي من (' + invoices.length + ' فاتورة مبيعات و ' + bills.length + ' فاتورة شراء) إلى ميزان المراجعة!');
+    alert('✓ تم بناء وترحيل ' + rebuilt.length + ' قيد تفصيلي حسب كل حساب فرعي في شجرة الحسابات!');
   };
 
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];

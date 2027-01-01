@@ -2,6 +2,9 @@
 import { Printer } from 'lucide-react';
 
 export default function ReportsCenter({ orgName, companyVat, costCenterLabel, coa, getAccountStats, invoices, bills, receipts, vendorPayments, creditNotes, projects, payrollTotal, subsPaidTotal, calcInvTotals }) {
+  const [pnlFromDate, setPnlFromDate] = useState('');
+  const [pnlToDate, setPnlToDate] = useState('');
+  const [pnlProject, setPnlProject] = useState('All');
   const [repTab, setRepTab] = useState('trial');
   const [stmtType, setStmtType] = useState('client');
   const [stmtEntity, setStmtEntity] = useState('');
@@ -82,15 +85,95 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         </div>
       )}
 
-      {repTab === 'pnl' && (
-        <div className="p-4 border rounded-2xl space-y-2 max-w-lg">
-          <div className="flex justify-between"><span>صافي الإيرادات (بعد المرتجعات):</span><b>{(salesNet - creditsNet).toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between text-rose-700"><span>(-) تكلفة المشتريات:</span><b>-{billsNet.toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between text-rose-700"><span>(-) الرواتب ومقاولي الباطن:</span><b>-{(Number(payrollTotal) + Number(subsPaidTotal)).toLocaleString()} ر.س</b></div>
-          <div className="flex justify-between font-black text-emerald-800 border-t pt-2 text-sm"><span>صافي الربح:</span><span>{netProfit.toLocaleString()} ر.س</span></div>
-        </div>
-      )}
+      {repTab === 'pnl' && (() => {
+        const readAllJournals = () => {
+          let all = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('nas_') && k.endsWith('_journals_v1')) {
+              try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > all.length) all = arr; } catch {}
+            }
+          }
+          return all;
+        };
+        const jList = readAllJournals().filter((j) => {
+          const d = String(j.date || '').slice(0, 10);
+          if (pnlFromDate && d < pnlFromDate) return false;
+          if (pnlToDate && d > pnlToDate) return false;
+          if (pnlProject !== 'All' && String(j.costCenter || 'عام') !== pnlProject) return false;
+          return true;
+        });
 
+        const getPeriodNet = (acc) => {
+          let dr = 0, cr = 0;
+          jList.forEach((j) => {
+            if (String(j.debitCode) === String(acc.code)) dr += Number(j.amount || 0);
+            if (String(j.creditCode) === String(acc.code)) cr += Number(j.amount || 0);
+          });
+          const isRev = /income|revenue|إيراد|مبيعات/i.test(String(acc.type + ' ' + acc.name));
+          return +(isRev ? (cr - dr) : (dr - cr)).toFixed(2);
+        };
+
+        const revRows = coa.filter((a) => /income|revenue|إيراد|مبيعات/i.test(String(a.type))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
+        const cogsRows = coa.filter((a) => /cost of goods|cogs|تكلفة البضاعة|تكاليف/i.test(String(a.type)) || (/expense|مصروف/i.test(String(a.type)) && /حديد|خرسانة|سلك|شبك|طابوق|رمل|اسمنت|لياسة|سيراميك|رخام|جبس|دهان|عازل|حفر|دفان|مصنعيات|مواد|ايجار معدات|مقاول/i.test(String(a.name)))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
+        const cogsCodes = new Set(cogsRows.map((x) => String(x.code)));
+        const opExRows = coa.filter((a) => /expense|مصروف/i.test(String(a.type)) && !cogsCodes.has(String(a.code))).map((a) => ({ ...a, val: getPeriodNet(a) })).filter((a) => Math.abs(a.val) > 0.001);
+
+        const totRev = +revRows.reduce((s, r) => s + r.val, 0).toFixed(2);
+        const totCogs = +cogsRows.reduce((s, r) => s + r.val, 0).toFixed(2);
+        const grossProfit = +(totRev - totCogs).toFixed(2);
+        const totOpEx = +opExRows.reduce((s, r) => s + r.val, 0).toFixed(2);
+        const netProfit = +(grossProfit - totOpEx).toFixed(2);
+        const projOpts = Array.from(new Set(readAllJournals().map((j) => j.costCenter).filter(Boolean)));
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-black text-slate-700">نطاق التقرير:</span>
+                <input type="date" value={pnlFromDate} onChange={(e) => setPnlFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <span>إلى</span>
+                <input type="date" value={pnlToDate} onChange={(e) => setPnlToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono" />
+                <select value={pnlProject} onChange={(e) => setPnlProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[220px]">
+                  <option value="All">كل المشاريع ومراكز التكلفة</option>
+                  {projOpts.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
+                </select>
+                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
+              </div>
+              <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة التقرير</button>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+              <div className="text-center border-b pb-4">
+                <div className="text-xs text-slate-500 font-bold">{orgName}</div>
+                <h2 className="text-lg font-black text-slate-900 mt-0.5">قائمة الأرباح والخسائر التفصيلية (Profit & Loss)</h2>
+                <div className="text-[11px] text-slate-500 mt-1">أساس الاستحقاق • {pnlFromDate || 'البداية'} إلى {pnlToDate || 'حتى تاريخه'} • العملة: SAR</div>
+              </div>
+
+              <table className="w-full text-right border-collapse text-xs">
+                <thead><tr className="border-b-2 border-slate-300 text-slate-500"><th className="py-2">الحساب</th><th className="py-2 text-center w-28">رمز الحساب</th><th className="py-2 text-left w-44">الإجمالي (SAR)</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">إيرادات التشغيل</td></tr>
+                  {revRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
+                  <tr className="bg-emerald-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-2 text-emerald-950">إجمالي إيرادات التشغيل</td><td></td><td className="py-2.5 text-left font-mono text-emerald-900">{totRev.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
+
+                  <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">تكلفة البضاعة المباعة وتكاليف المشاريع المباشرة</td></tr>
+                  {cogsRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
+                  <tr className="bg-amber-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-2 text-amber-950">إجمالي تكلفة البضاعة المباعة والتكاليف المباشرة</td><td></td><td className="py-2.5 text-left font-mono text-amber-900">{totCogs.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
+
+                  <tr className="bg-slate-100 font-black text-sm border-y-2 border-slate-300"><td className="py-3 px-2">إجمالي الربح (Gross Profit)</td><td></td><td className="py-3 text-left font-mono">{grossProfit.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
+
+                  <tr className="bg-slate-50/80"><td colSpan={3} className="py-2 px-2 font-black text-slate-900">مصروفات التشغيل</td></tr>
+                  {opExRows.map((r) => (<tr key={r.code} className="hover:bg-blue-50/30"><td className="py-2 pr-6 text-blue-700 font-bold">{r.name}</td><td className="py-2 text-center font-mono text-slate-500">{r.code}</td><td className="py-2 text-left font-mono font-bold">{r.val.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>))}
+                  <tr className="bg-rose-50/60 font-black border-t border-slate-300"><td className="py-2.5 px-2 text-rose-950">إجمالي مصروفات التشغيل</td><td></td><td className="py-2.5 text-left font-mono text-rose-900">{totOpEx.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>
+
+                  <tr className={`font-black text-base border-t-2 border-slate-900 ${netProfit >= 0 ? 'bg-emerald-100/70 text-emerald-950' : 'bg-rose-100/70 text-rose-950'}`}><td className="py-3.5 px-2">صافي الربح / الخسارة (Net Profit / Loss)</td><td></td><td className="py-3.5 text-left font-mono">{netProfit.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
       {repTab === 'bs' && (
         <div className="p-4 border rounded-2xl space-y-2 max-w-lg">
           <div className="flex justify-between"><span>النقدية المحصلة:</span><b>{(totalReceipts - totalVendorPaid - Number(payrollTotal) - Number(subsPaidTotal)).toLocaleString()} ر.س</b></div>
