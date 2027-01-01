@@ -2,6 +2,8 @@
 import { Printer } from 'lucide-react';
 
 export default function ReportsCenter({ orgName, companyVat, costCenterLabel, coa, getAccountStats, invoices, bills, receipts, vendorPayments, creditNotes, projects, payrollTotal, subsPaidTotal, calcInvTotals }) {
+  const [datePreset, setDatePreset] = useState(() => sessionStorage.getItem('nas_pnl_preset') || 'all');
+  const [showCustomPop, setShowCustomPop] = useState(false);
   const [draftFromDate, setDraftFromDate] = useState(() => sessionStorage.getItem('nas_pnl_from') || '');
   const [draftToDate, setDraftToDate] = useState(() => sessionStorage.getItem('nas_pnl_to') || '');
   const [draftProject, setDraftProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
@@ -163,26 +165,68 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
 
         return (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-slate-700">نطاق التقرير (سنة/شهر/يوم):</span>
-                <div className="relative inline-flex items-center">
-                  <input type="date" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono text-xs" />
-                  {draftFromDate && <span className="mr-1 text-[10px] font-mono text-blue-700 font-bold">({draftFromDate.replace(/-/g, '/')})</span>}
+            <div className="relative flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs">
+                  <span className="text-slate-500 font-bold">نطاق التاريخ:</span>
+                  <select value={datePreset} onChange={(e) => {
+                    const v = e.target.value;
+                    setDatePreset(v);
+                    sessionStorage.setItem('nas_pnl_preset', v);
+                    const now = new Date();
+                    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+                    const today = y + '-' + m + '-' + d;
+                    if (v === 'custom') { setShowCustomPop(true); return; }
+                    setShowCustomPop(false);
+                    if (v === 'all') { setDraftFromDate(''); setDraftToDate(''); }
+                    else if (v === 'today') { setDraftFromDate(today); setDraftToDate(today); }
+                    else if (v === 'this_month') { setDraftFromDate(y + '-' + m + '-01'); setDraftToDate(y + '-' + m + '-31'); }
+                    else if (v === 'mtd') { setDraftFromDate(y + '-' + m + '-01'); setDraftToDate(today); }
+                    else if (v === 'this_year') { setDraftFromDate(y + '-01-01'); setDraftToDate(y + '-12-31'); }
+                    else if (v === 'ytd') { setDraftFromDate(y + '-01-01'); setDraftToDate(today); }
+                    else if (v === 'prev_year') { setDraftFromDate((y - 1) + '-01-01'); setDraftToDate((y - 1) + '-12-31'); }
+                  }} className="font-black text-slate-900 bg-transparent outline-none cursor-pointer">
+                    <option value="all">كل الفترات (All Time)</option>
+                    <option value="today">اليوم (Today)</option>
+                    <option value="this_month">هذا الشهر (This Month)</option>
+                    <option value="mtd">من بداية الشهر حتى اليوم (Month To Date)</option>
+                    <option value="this_year">هذا العام (This Year)</option>
+                    <option value="ytd">من بداية العام حتى اليوم (Year To Date)</option>
+                    <option value="prev_year">العام السابق (Previous Year)</option>
+                    <option value="custom">مخصص (Custom Range...)</option>
+                  </select>
+                  {datePreset === 'custom' && (
+                    <button type="button" onClick={() => setShowCustomPop(!showCustomPop)} className="mr-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[11px] font-bold">
+                      {draftFromDate || 'YYYY-MM-DD'} → {draftToDate || 'YYYY-MM-DD'}
+                    </button>
+                  )}
                 </div>
-                <span>إلى</span>
-                <div className="relative inline-flex items-center">
-                  <input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="p-1.5 rounded-lg border bg-white font-mono text-xs" />
-                  {draftToDate && <span className="mr-1 text-[10px] font-mono text-blue-700 font-bold">({draftToDate.replace(/-/g, '/')})</span>}
+
+                {showCustomPop && (
+                  <div className="absolute top-14 right-3 z-50 bg-white border border-slate-300 rounded-2xl shadow-2xl p-4 w-80 space-y-3">
+                    <div className="flex justify-between items-center border-b pb-2"><span className="font-black text-slate-800">تحديد نطاق مخصص (سنة-شهر-يوم)</span><button type="button" onClick={() => setShowCustomPop(false)} className="text-slate-400 hover:text-slate-700 font-black">✕</button></div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div><label className="block text-[10px] text-slate-500 mb-1">من تاريخ</label><input type="date" value={draftFromDate} onChange={(e) => setDraftFromDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
+                      <div><label className="block text-[10px] text-slate-500 mb-1">إلى تاريخ</label><input type="date" value={draftToDate} onChange={(e) => setDraftToDate(e.target.value)} className="w-full p-1.5 rounded-lg border font-mono text-xs" /></div>
+                    </div>
+                    <div className="flex justify-between items-center pt-2 border-t">
+                      <span className="font-mono text-[10px] text-slate-500">{draftFromDate || '----'} - {draftToDate || '----'}</span>
+                      <button type="button" onClick={() => setShowCustomPop(false)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg font-black text-xs">Apply</button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                  <span className="text-blue-600 font-black">+</span>
+                  <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="font-bold text-slate-800 bg-transparent outline-none max-w-[210px]">
+                    <option value="All">كل المشاريع (More Filters)</option>
+                    {projOpts.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
+                  </select>
                 </div>
-                <select value={draftProject} onChange={(e) => setDraftProject(e.target.value)} className="p-1.5 rounded-lg border bg-white font-bold max-w-[220px]">
-                  <option value="All">كل المشاريع ومراكز التكلفة</option>
-                  {projOpts.map((pr, i) => <option key={i} value={pr}>{pr}</option>)}
-                </select>
-                <button type="button" onClick={() => { setPnlFromDate(draftFromDate); setPnlToDate(draftToDate); setPnlProject(draftProject); sessionStorage.setItem('nas_pnl_from', draftFromDate); sessionStorage.setItem('nas_pnl_to', draftToDate); sessionStorage.setItem('nas_pnl_proj', draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg font-black shadow-xs">▶ تشغيل التقرير</button>
-                {(pnlFromDate || pnlToDate || pnlProject !== 'All') && <button type="button" onClick={() => { setDraftFromDate(''); setDraftToDate(''); setDraftProject('All'); setPnlFromDate(''); setPnlToDate(''); setPnlProject('All'); sessionStorage.removeItem('nas_pnl_from'); sessionStorage.removeItem('nas_pnl_to'); sessionStorage.removeItem('nas_pnl_proj'); }} className="text-rose-600 font-black px-2">✕ الكل</button>}
+
+                <button type="button" onClick={() => { setShowCustomPop(false); setPnlFromDate(draftFromDate); setPnlToDate(draftToDate); setPnlProject(draftProject); sessionStorage.setItem('nas_pnl_from', draftFromDate); sessionStorage.setItem('nas_pnl_to', draftToDate); sessionStorage.setItem('nas_pnl_proj', draftProject); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-black shadow-xs">▶ تشغيل التقرير</button>
               </div>
-              <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl font-black">🖨️ طباعة التقرير</button>
+              <button type="button" onClick={() => window.print()} className="bg-slate-900 text-white px-4 py-2 rounded-xl font-black">🖨️ تصدير / طباعة</button>
             </div>
 
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
