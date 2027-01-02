@@ -17,6 +17,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
   const [pnlProject, setPnlProject] = useState(() => sessionStorage.getItem('nas_pnl_proj') || 'All');
   const [repTab, setRepTab] = useState(() => localStorage.getItem('nas_active_rep_tab') || 'pnl');
   const [stmtType, setStmtType] = useState('client');
+  const [showStmtNow, setShowStmtNow] = useState(true);
   const [stmtEntity, setStmtEntity] = useState('');
 
   const salesNet = invoices.reduce((s, i) => s + calcInvTotals(i).net, 0);
@@ -90,7 +91,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             <select value={stmtType} onChange={(e) => { setStmtType(e.target.value); setStmtEntity(''); }} className="p-2.5 rounded-xl border bg-white font-bold"><option value="client">كشف حساب عميل</option><option value="vendor">كشف حساب مورد</option></select>
             <select value={stmtEntity} onChange={(e) => setStmtEntity(e.target.value)} className="p-2.5 rounded-xl border bg-white font-bold"><option value="">-- اختر الاسم --</option>{(stmtType === 'client' ? clientsList : vendorsList).map((n) => <option key={n} value={n}>{n}</option>)}</select>
-            <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button>
+            <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button><button type="button" onClick={() => setShowStmtNow(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-black text-xs">▶ تشغيل التقرير</button>
           </div>
           {stmtEntity && (() => {
             const rows = getStatementRows() || [];
