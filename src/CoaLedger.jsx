@@ -1,55 +1,173 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
+
 export default function CoaLedger({ mode = "all", coa, setCoa, projects, journals, setJournals, getAccountStats, coaCostFilter, setCoaCostFilter, importCOACSV, exportCOAExcel }) {
   const [newAcc, setNewAcc] = useState({ code: '', name: '', type: 'الأصول', balance: 0 });
-  const [newJe, setNewJe] = useState({ date: new Date().toISOString().slice(0, 10), costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 0, desc: '' });
+  const [jeModal, setJeModal] = useState(false);
+  const [jeHeader, setJeHeader] = useState({ date: new Date().toISOString().slice(0, 10), ref: '', notes: '', currency: 'SAR' });
+  const [jeRows, setJeRows] = useState([
+    { id: 1, accountCode: '', desc: '', project: 'الإدارة العامة', debit: '', credit: '' },
+    { id: 2, accountCode: '', desc: '', project: 'الإدارة العامة', debit: '', credit: '' }
+  ]);
+
+  const totDebit = +jeRows.reduce((s, r) => s + Number(r.debit || 0), 0).toFixed(2);
+  const totCredit = +jeRows.reduce((s, r) => s + Number(r.credit || 0), 0).toFixed(2);
+  const diff = +(totDebit - totCredit).toFixed(2);
+
+  const addJeRow = () => setJeRows((p) => [...p, { id: Date.now(), accountCode: '', desc: '', project: 'الإدارة العامة', debit: '', credit: '' }]);
+  const updJeRow = (id, k, v) => setJeRows((p) => p.map((r) => r.id === id ? { ...r, [k]: v } : r));
+
+  const saveMultiJournal = (status = 'منشور') => {
+    if (totDebit <= 0 || Math.abs(diff) > 0.01) { alert('⚠️ يجب أن يتساوى إجمالي المدين مع إجمالي الدائن وأن يكون أكبر من صفر!'); return; }
+    const validRows = jeRows.filter((r) => r.accountCode && (Number(r.debit) > 0 || Number(r.credit) > 0));
+    if (validRows.length < 2) { alert('⚠️ اختر حسابين على الأقل لإتمام القيد المزدوج.'); return; }
+    const jeId = 'JE-' + (366 + journals.length);
+    const debits = validRows.filter((r) => Number(r.debit) > 0);
+    const credits = validRows.filter((r) => Number(r.credit) > 0);
+    const newEntries = [];
+    debits.forEach((d, idx) => {
+      const cr = credits[idx] || credits[0];
+      newEntries.push({
+        id: jeId + (debits.length > 1 ? '-' + (idx + 1) : ''),
+        date: jeHeader.date,
+        ref: jeHeader.ref || jeId,
+        costCenter: d.project || 'الإدارة العامة',
+        debitCode: d.accountCode,
+        creditCode: cr?.accountCode || '1002',
+        amount: Number(d.debit),
+        desc: (jeHeader.notes ? jeHeader.notes + ' - ' : '') + (d.desc || cr?.desc || 'قيد يومية يدوي'),
+        status
+      });
+    });
+    setJournals((p) => [...newEntries, ...p]);
+    setJeModal(false);
+    setJeHeader({ date: new Date().toISOString().slice(0, 10), ref: '', notes: '', currency: 'SAR' });
+    setJeRows([{ id: 1, accountCode: '', desc: '', project: 'الإدارة العامة', debit: '', credit: '' }, { id: 2, accountCode: '', desc: '', project: 'الإدارة العامة', debit: '', credit: '' }]);
+  };
+  const handleJeCsv = (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = (ev) => {
+      const lines = String(ev.target?.result || '').split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return;
+      const parseL = (ln) => { const res = []; let cur = '', inQ = false; for (let ch of ln) { if (ch === '"') inQ = !inQ; else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; } else cur += ch; } res.push(cur.trim()); return res; };
+      const hdr = parseL(lines[0]).map((h) => h.replace(/^\uFEFF/, '').trim().toLowerCase());
+      const iDate = hdr.findIndex((h) => h.includes('date') || h.includes('تاريخ'));
+      const iDesc = hdr.findIndex((h) => h.includes('note') || h.includes('desc') || h.includes('بيان'));
+      const iAmt = hdr.findIndex((h) => h.includes('debit') || h.includes('amount') || h.includes('مبلغ'));
+      const iProj = hdr.findIndex((h) => h.includes('project') || h.includes('cost') || h.includes('مشروع'));
+      const iRef = hdr.findIndex((h) => h.includes('journal') || h.includes('ref') || h.includes('مرجع'));
+      const parsed = [];
+      for (let i = 1; i < lines.length; i++) {
+        const c = parseL(lines[i]); if (c.length < 3) continue;
+        const amt = Number(String(c[iAmt] || '0').replace(/[^0-9.-]/g, '')) || 0;
+        if (amt <= 0) continue;
+        parsed.push({ id: c[iRef] || ('JE-' + (366 + i)), date: String(c[iDate] || '2026-01-01').slice(0, 10), ref: c[iRef] || '', costCenter: c[iProj] || 'الإدارة العامة', debitCode: '5010', creditCode: '1002', amount: amt, desc: c[iDesc] || 'قيد مستورد', status: 'منشور' });
+      }
+      setJournals((p) => [...parsed, ...p]);
+      alert('✓ تم استيراد ' + parsed.length + ' قيد يومية بنجاح!');
+    };
+    r.readAsText(f, 'UTF-8'); e.target.value = '';
+  };
+
+  const exportJeCsv = () => {
+    const csv = ['JournalNumber,Date,Ref,CostCenter,DebitCode,CreditCode,Amount,Notes,Status', ...journals.map((j) => [j.id, j.date, j.ref || '', j.costCenter, j.debitCode, j.creditCode, j.amount, '"' + String(j.desc || '').replace(/"/g, '""') + '"', j.status || 'منشور'].join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'Manual_Journals.csv'; a.click();
+  };
   return (
-    <div className="space-y-5">
-      <div style={{ display: mode === "journals_only" ? "none" : "block" }} className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
+    <div className="space-y-5 text-xs">
+      <div style={{ display: mode === 'journals_only' ? 'none' : 'block' }} className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
           <h3 className="text-base font-black text-blue-950">شجرة الحسابات ومراكز التكلفة (COA)</h3>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => { if(window.confirm('هل تريد مسح جميع البيانات التجريبية (الفواتير الموردين القيود والأرصدة) للبدء ببيانات شركتك الحقيقية')) { localStorage.removeItem('nas_acc_invoices_v1'); localStorage.removeItem('nas_acc_bills_v1'); localStorage.removeItem('nas_vendor_payments_v1'); localStorage.removeItem('nas_acc_journals_v1'); setCoa([]); setJournals([]); alert('✓ تم تصفير الحسابات بنجاح! يمكنك الآن استيراد ملف Zoho Books.'); window.location.reload(); } }} className="bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl text-xs font-black">🧹 تصفير البيانات التجريبية</button>
-            <select value={coaCostFilter} onChange={(e) => setCoaCostFilter(e.target.value)} className="p-2 rounded-xl border border-blue-300 bg-blue-50 text-xs font-black text-blue-950">
-              <option value="الكل">كل مراكز التكلفة</option>
-              <option value="الإدارة العامة">الإدارة العامة</option>
-              {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
-            </select>
-            <label className="bg-amber-400 text-slate-950 px-3 py-2 rounded-xl text-xs font-black cursor-pointer">CSV<input type="file" accept=".csv,.txt" onChange={importCOACSV} className="hidden" /></label>
-            <button type="button" onClick={exportCOAExcel} className="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-black">Excel</button>
+            <label className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl font-black cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={importCOACSV} className="hidden" /></label>
+            <button type="button" onClick={exportCOAExcel} className="bg-emerald-600 text-white px-3 py-2 rounded-xl font-black">📤 Excel</button>
           </div>
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); if (!newAcc.code.trim() || !newAcc.name.trim()) return; setCoa((prev) => [...prev, { ...newAcc, balance: Number(newAcc.balance) || 0 }].sort((a, b) => a.code.localeCompare(b.code))); setNewAcc({ code: '', name: '', type: 'الأصول', balance: 0 }); }} className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs bg-slate-50 p-3 rounded-2xl border">
-          <input type="text" required placeholder="رقم الحساب" value={newAcc.code} onChange={(e) => setNewAcc({ ...newAcc, code: e.target.value })} className="p-2 rounded-xl border font-mono font-bold" />
-          <input type="text" required placeholder="اسم الحساب" value={newAcc.name} onChange={(e) => setNewAcc({ ...newAcc, name: e.target.value })} className="p-2 rounded-xl border font-bold" />
-          <select value={newAcc.type} onChange={(e) => setNewAcc({ ...newAcc, type: e.target.value })} className="p-2 rounded-xl border font-bold bg-white"><option value="الأصول">الأصول</option><option value="الخصوم">الخصوم</option><option value="حقوق الملكية">حقوق الملكية</option><option value="الإيرادات">الإيرادات</option><option value="المصروفات">المصروفات</option></select>
-          <input type="number" placeholder="افتتاحي" value={newAcc.balance || ''} onChange={(e) => setNewAcc({ ...newAcc, balance: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold" />
-          <button type="submit" className="bg-blue-950 text-white rounded-xl font-black p-2">+ إضافة</button>
-        </form>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-right border-collapse">
-            <thead><tr className="bg-slate-100"><th className="p-2">رقم</th><th className="p-2">الحساب</th><th className="p-2">التصنيف</th><th className="p-2">افتتاحي</th><th className="p-2">مدين</th><th className="p-2">دائن</th><th className="p-2">ختامي</th></tr></thead>
-            <tbody className="divide-y">{coa.map((c, idx) => { const st = getAccountStats(c.code); return (<tr key={idx}><td className="p-2 font-mono font-bold">{c.code}</td><td className="p-2 font-bold">{c.name}</td><td className="p-2">{c.type}</td><td className="p-2">{(coaCostFilter === 'الكل' ? Number(c.balance) : 0).toLocaleString()}</td><td className="p-2 text-rose-700 font-bold">{st.debit.toLocaleString()}</td><td className="p-2 text-emerald-700 font-bold">{st.credit.toLocaleString()}</td><td className="p-2 font-black text-blue-950">{st.closing.toLocaleString()}</td></tr>); })}</tbody>
+          <table className="w-full text-right border-collapse">
+            <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-2.5">رقم</th><th className="p-2.5">الحساب</th><th className="p-2.5">التصنيف</th><th className="p-2.5">الختامي</th></tr></thead>
+            <tbody className="divide-y">{coa.map((acc) => { const st = getAccountStats(acc.code); return (<tr key={acc.code} className="hover:bg-blue-50/40"><td className="p-2.5 font-mono font-black text-blue-900">{acc.code}</td><td className="p-2.5 font-bold">{acc.name}</td><td className="p-2.5">{acc.type}</td><td className="p-2.5 font-mono font-black">{st.closing.toLocaleString()} SAR</td></tr>); })}</tbody>
           </table>
         </div>
       </div>
-      {mode !== "tree_only" && (<div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-3"><h3 className="text-base font-black text-blue-950">دفتر القيود اليومية ومراكز التكلفة (Journal Entries)</h3><div className="flex items-center gap-2 text-xs"><label className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-black cursor-pointer">📥 استيراد قيود CSV<input type="file" accept=".csv" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { const lines = String(ev.target?.result || "").split(/\r?\n/).filter((l) => l.trim()); if (lines.length < 2) return; const hdr = lines[0].split(",").map((h) => h.replace(/^\uFEFF/, "").trim().toLowerCase()); const iDate = hdr.findIndex((h) => h.includes("date") || h.includes("تاريخ")); const iDesc = hdr.findIndex((h) => h.includes("desc") || h.includes("note") || h.includes("بيان")); const iAmt = hdr.findIndex((h) => h.includes("amount") || h.includes("debit") || h.includes("مبلغ") || h.includes("مدين")); const iProj = hdr.findIndex((h) => h.includes("project") || h.includes("cost") || h.includes("مشروع")); const parsed = []; for (let i = 1; i < lines.length; i++) { const c = lines[i].split(","); if (c.length < 3) continue; const amt = Number(String(c[iAmt] || "0").replace(/[^0-9.-]/g, "")) || 0; if (amt <= 0) continue; parsed.push({ id: "JE-" + (1000 + i), date: String(c[iDate] || "2026-01-01").slice(0, 10), costCenter: (c[iProj] || "الإدارة العامة").trim(), debitCode: "5010", creditCode: "1002", amount: amt, desc: (c[iDesc] || "قيد مستورد").trim() }); } setJournals((p) => [...parsed, ...p]); alert("✓ تم استيراد " + parsed.length + " قيد يومية بنجاح!"); }; r.readAsText(f, "UTF-8"); e.target.value = ""; }} className="hidden" /></label><button type="button" onClick={() => { const csv = ["ID,Date,CostCenter,DebitCode,CreditCode,Amount,Description", ...journals.map((j) => [j.id, j.date, j.costCenter, j.debitCode, j.creditCode, j.amount, String(j.desc || "").replace(/,/g, " ")].join(","))].join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })); a.download = "Journal_Entries.csv"; a.click(); }} className="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl font-black">📤 تصدير CSV</button></div></div>
-        <form onSubmit={(e) => { e.preventDefault(); if (!newJe.amount) return; const nextJe = `JE-2026-${String(journals.length + 1).padStart(3, '0')}`; setJournals((prev) => [{ id: nextJe, ...newJe, amount: Number(newJe.amount) }, ...prev]); setNewJe({ date: new Date().toISOString().slice(0, 10), costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 0, desc: '' }); }} className="grid grid-cols-1 md:grid-cols-7 gap-2 text-xs bg-slate-50 p-3 rounded-2xl border">
-          <input type="date" value={newJe.date} onChange={(e) => setNewJe({ ...newJe, date: e.target.value })} className="p-2 rounded-xl border font-bold bg-white" />
-          <select value={newJe.costCenter} onChange={(e) => setNewJe({ ...newJe, costCenter: e.target.value })} className="p-2 rounded-xl border font-bold bg-white"><option value="الإدارة العامة">الإدارة العامة</option>{projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}</select>
-          <select value={newJe.debitCode} onChange={(e) => setNewJe({ ...newJe, debitCode: e.target.value })} className="p-2 rounded-xl border font-bold bg-white">{coa.map((c) => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}</select>
-          <select value={newJe.creditCode} onChange={(e) => setNewJe({ ...newJe, creditCode: e.target.value })} className="p-2 rounded-xl border font-bold bg-white">{coa.map((c) => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}</select>
-          <input type="number" step="0.01" required placeholder="المبلغ" value={newJe.amount || ''} onChange={(e) => setNewJe({ ...newJe, amount: Number(e.target.value) || 0 })} className="p-2 rounded-xl border font-bold bg-white" />
-          <input type="text" required placeholder="البيان" value={newJe.desc} onChange={(e) => setNewJe({ ...newJe, desc: e.target.value })} className="p-2 rounded-xl border font-bold bg-white" />
-          <button type="submit" className="bg-emerald-600 text-white rounded-xl font-black p-2">+ ترحيل</button>
-        </form>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-right border-collapse">
-            <thead><tr className="bg-slate-100"><th className="p-2">القيد</th><th className="p-2">التاريخ</th><th className="p-2">مركز التكلفة</th><th className="p-2">مدين</th><th className="p-2">دائن</th><th className="p-2">المبلغ</th><th className="p-2">البيان</th></tr></thead>
-            <tbody className="divide-y">{journals.map((j) => (<tr key={j.id}><td className="p-2 font-mono font-bold">{j.id}</td><td className="p-2">{j.date}</td><td className="p-2 font-bold">{j.costCenter}</td><td className="p-2 text-rose-700">{j.debitCode}</td><td className="p-2 text-emerald-700">{j.creditCode}</td><td className="p-2 font-black">{Number(j.amount).toLocaleString()}</td><td className="p-2">{j.desc}</td></tr>))}</tbody>
-          </table>
+
+      {mode !== 'tree_only' && (
+        <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
+          <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+            <h3 className="text-base font-black text-blue-950">كل دفتر اليومية اليدوية ({journals.length})</h3>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setJeModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-black">+ جديد</button>
+              <label className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-black cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={handleJeCsv} className="hidden" /></label>
+              <button type="button" onClick={exportJeCsv} className="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl font-black">📤 تصدير CSV</button>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-right border-collapse">
+              <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-2.5">التاريخ</th><th className="p-2.5">رقم دفتر اليومية</th><th className="p-2.5">رقم المرجع</th><th className="p-2.5">الحالة</th><th className="p-2.5">الملاحظات / البيان</th><th className="p-2.5">المبلغ (SAR)</th><th className="p-2.5 text-center">إجراء</th></tr></thead>
+              <tbody className="divide-y">
+                {journals.map((j) => (
+                  <tr key={j.id} className="hover:bg-blue-50/40">
+                    <td className="p-2.5 font-mono">{j.date}</td>
+                    <td className="p-2.5 font-mono font-bold text-blue-700">{j.id}</td>
+                    <td className="p-2.5 font-mono text-slate-600">{j.ref || '-'}</td>
+                    <td className="p-2.5"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">{j.status || 'منشور'}</span></td>
+                    <td className="p-2.5 font-bold">{j.desc}</td>
+                    <td className="p-2.5 font-mono font-black">SAR {Number(j.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                    <td className="p-2.5 text-center"><button type="button" onClick={() => setJournals((p) => p.filter((x) => x.id !== j.id))} className="text-rose-600 font-black">🗑️</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>)}
+      )}
+      {jeModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" onClick={() => setJeModal(false)}>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center p-4 border-b bg-slate-50">
+              <h3 className="text-base font-black text-slate-900">دفتر يومية جديد (Manual Journal)</h3>
+              <button type="button" onClick={() => setJeModal(false)} className="px-3 py-1 rounded-lg bg-slate-200 hover:bg-rose-600 hover:text-white font-black">✕</button>
+            </div>
+            <div className="p-6 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
+                <div className="grid grid-cols-3 items-center gap-2"><label className="font-bold text-rose-600">التاريخ*</label><input type="date" value={jeHeader.date} onChange={(e) => setJeHeader({ ...jeHeader, date: e.target.value })} className="col-span-2 p-2 rounded-lg border font-mono" /></div>
+                <div className="grid grid-cols-3 items-center gap-2"><label className="font-bold text-slate-700">رقم المرجع</label><input type="text" placeholder="رقم المرجع..." value={jeHeader.ref} onChange={(e) => setJeHeader({ ...jeHeader, ref: e.target.value })} className="col-span-2 p-2 rounded-lg border font-mono" /></div>
+                <div className="grid grid-cols-3 items-start gap-2 md:col-span-2"><label className="font-bold text-rose-600 pt-2">ملاحظات*</label><textarea rows={2} placeholder="500 حرف كحد أقصى..." value={jeHeader.notes} onChange={(e) => setJeHeader({ ...jeHeader, notes: e.target.value })} className="col-span-2 p-2 rounded-lg border" /></div>
+              </div>
+              <div className="border rounded-xl overflow-x-auto">
+                <table className="w-full text-right border-collapse">
+                  <thead><tr className="bg-slate-100 border-b text-slate-700"><th className="p-2.5 w-1/4">الحساب *</th><th className="p-2.5 w-1/4">الوصف</th><th className="p-2.5 w-1/5">جهة اتصال / المشروع</th><th className="p-2.5">الأرصدة المدينة</th><th className="p-2.5">الأرصدة الدائنة</th><th className="p-2.5 w-8"></th></tr></thead>
+                  <tbody className="divide-y">
+                    {jeRows.map((row) => (
+                      <tr key={row.id}>
+                        <td className="p-2"><select value={row.accountCode} onChange={(e) => updJeRow(row.id, 'accountCode', e.target.value)} className="w-full p-2 rounded-lg border bg-white font-bold"><option value="">حدد حسابا...</option>{coa.map((c) => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}</select></td>
+                        <td className="p-2"><input type="text" placeholder="الوصف" value={row.desc} onChange={(e) => updJeRow(row.id, 'desc', e.target.value)} className="w-full p-2 rounded-lg border" /></td>
+                        <td className="p-2"><select value={row.project} onChange={(e) => updJeRow(row.id, 'project', e.target.value)} className="w-full p-2 rounded-lg border bg-white"><option value="الإدارة العامة">الإدارة العامة</option>{projects.map((p, i) => <option key={i} value={p.name}>{p.name}</option>)}</select></td>
+                        <td className="p-2"><input type="number" step="0.01" placeholder="0.00" value={row.debit} onChange={(e) => updJeRow(row.id, 'debit', e.target.value)} className="w-full p-2 rounded-lg border font-mono text-left" /></td>
+                        <td className="p-2"><input type="number" step="0.01" placeholder="0.00" value={row.credit} onChange={(e) => updJeRow(row.id, 'credit', e.target.value)} className="w-full p-2 rounded-lg border font-mono text-left" /></td>
+                        <td className="p-2 text-center">{jeRows.length > 2 && <button type="button" onClick={() => setJeRows((p) => p.filter((x) => x.id !== row.id))} className="text-rose-600 font-black">✕</button>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap justify-between items-start gap-4">
+                <button type="button" onClick={addJeRow} className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-black">+ Add New Row</button>
+                <div className="bg-slate-50 border rounded-xl p-4 w-72 space-y-1.5 text-xs">
+                  <div className="flex justify-between"><span>المجموع الفرعي:</span><span className="font-mono font-bold">{totDebit.toFixed(2)} | {totCredit.toFixed(2)}</span></div>
+                  <div className="flex justify-between font-black text-sm border-t pt-1"><span>الإجمالي (SAR):</span><span className="font-mono">{totDebit.toFixed(2)} | {totCredit.toFixed(2)}</span></div>
+                  <div className={`flex justify-between font-black pt-1 ${Math.abs(diff) < 0.01 ? 'text-emerald-600' : 'text-rose-600'}`}><span>الاختلاف (الفرق):</span><span className="font-mono">{diff.toFixed(2)}</span></div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-4 border-t">
+                <button type="button" onClick={() => saveMultiJournal('منشور')} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-black">حفظ ونشر</button>
+                <button type="button" onClick={() => saveMultiJournal('مسودة')} className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2.5 rounded-xl font-black">حفظ كمسودة</button>
+                <button type="button" onClick={() => setJeModal(false)} className="bg-white border border-slate-300 text-slate-700 px-4 py-2.5 rounded-xl font-bold">إلغاء</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
