@@ -94,14 +94,14 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
 
       {repTab === 'trial' && (
         <table className="w-full text-right border-collapse">
-          <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">رمز الحساب</th><th className="p-3">اسم الحساب</th><th className="p-3">التصنيف</th><th className="p-3 text-center">مدين</th><th className="p-3 text-center">دائن</th><th className="p-3 text-center">الرصيد الختامي</th></tr></thead>
+          <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3 whitespace-nowrap">رمز الحساب</th><th className="p-3 whitespace-nowrap">اسم الحساب</th><th className="p-3 whitespace-nowrap">التصنيف</th><th className="p-3 whitespace-nowrap text-center">مدين</th><th className="p-3 whitespace-nowrap text-center">دائن</th><th className="p-3 whitespace-nowrap text-center">الرصيد الختامي</th></tr></thead>
           <tbody className="divide-y">{coa.map((c) => { const st = getAccountStats(c.code); return (<tr key={c.code}><td className="p-3 font-mono font-bold">{c.code}</td><td className="p-3 font-bold">{c.name}</td><td className="p-3">{c.type}</td><td className="p-3 text-center text-rose-700 font-bold">{st.debit.toLocaleString()}</td><td className="p-3 text-center text-emerald-700 font-bold">{st.credit.toLocaleString()}</td><td className="p-3 text-center font-black text-blue-950">{st.closing.toLocaleString()} ر.س</td></tr>); })}</tbody>
                     <tfoot>
                       <tr className="bg-slate-900 text-white font-black text-xs">
                         <td colSpan={3} className="p-3 text-right">إجمالي الرصيد المستحق</td>
-                        <td className="p-3 font-mono text-left text-emerald-300">{totDeb.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                        <td className="p-3 font-mono text-left text-rose-300">{totCred.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                        <td className="p-3 font-mono text-left text-amber-300 text-sm">SAR {finalDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 font-mono text-left whitespace-nowrap text-emerald-300">{totDeb.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 font-mono text-left whitespace-nowrap text-rose-300">{totCred.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 font-mono text-left whitespace-nowrap text-amber-300 text-sm">SAR {finalDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                       </tr>
                     </tfoot>
         </table>
@@ -109,7 +109,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
 
       {repTab === 'aging' && (
         <table className="w-full text-right border-collapse">
-          <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">العميل</th><th className="p-3 text-center">إجمالي الفواتير</th><th className="p-3 text-center">المحصل</th><th className="p-3 text-center">المستحق المتبقي</th></tr></thead>
+          <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3 whitespace-nowrap">العميل</th><th className="p-3 whitespace-nowrap text-center">إجمالي الفواتير</th><th className="p-3 whitespace-nowrap text-center">المحصل</th><th className="p-3 whitespace-nowrap text-center">المستحق المتبقي</th></tr></thead>
           <tbody className="divide-y">{clientsList.map((cl) => { const billed = invoices.filter((i) => i.client === cl).reduce((a, b) => a + calcInvTotals(b).total, 0); const paid = receipts.filter((r) => r.client === cl).reduce((a, b) => a + Number(b.amount), 0); return (<tr key={cl}><td className="p-3 font-bold">{cl}</td><td className="p-3 text-center">{billed.toLocaleString()}</td><td className="p-3 text-center text-emerald-700">{paid.toLocaleString()}</td><td className="p-3 text-center font-black text-rose-700">{Math.max(0, billed - paid).toLocaleString()} ر.س</td></tr>); })}</tbody>
         </table>
       )}
@@ -166,7 +166,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             const totCred = rows.reduce((s, x) => s + Number(x.credit || 0), 0);
             const finalDue = Math.abs(bal);
             return (
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4">
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4 w-full">
                 <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
                   <h4 className="font-black text-slate-900 text-sm">كشف حساب تفصيلي: {stmtEntity} ({stmtType === 'customer' ? 'عميل' : 'مورد'})</h4>
                   <span className="font-mono font-black text-blue-900">عدد الحركات: {rows.length}</span>
@@ -175,23 +175,23 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                   <table className="w-full text-right border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b text-slate-700 font-black">
-                        <th className="p-3">التاريخ</th>
-                        <th className="p-3">رقم المستند</th>
-                        <th className="p-3">البيان / التفاصيل</th>
-                        <th className="p-3 text-left">مدين (SAR)</th>
-                        <th className="p-3 text-left">دائن (SAR)</th>
-                        <th className="p-3 text-left">الرصيد التراكمي</th>
+                        <th className="p-3 whitespace-nowrap">التاريخ</th>
+                        <th className="p-3 whitespace-nowrap">رقم المستند</th>
+                        <th className="p-3 whitespace-nowrap">البيان / التفاصيل</th>
+                        <th className="p-3 whitespace-nowrap text-left">مدين (SAR)</th>
+                        <th className="p-3 whitespace-nowrap text-left">دائن (SAR)</th>
+                        <th className="p-3 whitespace-nowrap text-left">الرصيد التراكمي</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
                       {rows.map((r, idx) => (
                         <tr key={idx} className="hover:bg-blue-50/40">
-                          <td className="p-3 font-mono">{r.date}</td>
-                          <td className="p-3 font-mono font-bold text-blue-700">{r.ref}</td>
+                          <td className="p-3 font-mono whitespace-nowrap">{r.date}</td>
+                          <td className="p-3 font-mono font-bold text-blue-700 whitespace-nowrap">{r.ref}</td>
                           <td className="p-3 font-bold text-slate-800">{r.desc}</td>
-                          <td className="p-3 font-mono text-left font-bold text-emerald-700">{Number(r.debit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                          <td className="p-3 font-mono text-left font-bold text-rose-700">{Number(r.credit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                          <td className="p-3 font-mono text-left font-black text-slate-900">{Number(r.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-3 font-mono text-left whitespace-nowrap font-bold text-emerald-700">{Number(r.debit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-3 font-mono text-left whitespace-nowrap font-bold text-rose-700">{Number(r.credit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-3 font-mono text-left whitespace-nowrap font-black text-slate-900">{Number(r.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                         </tr>
                       ))}
                       {rows.length === 0 && (
@@ -801,7 +801,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                 <div className="text-[11px] text-slate-500 mt-1">الفترة: {pnlFromDate ? pnlFromDate.replace(/-/g, '/') : 'البداية'} إلى {pnlToDate ? pnlToDate.replace(/-/g, '/') : 'حتى تاريخه'} {pnlProject !== 'All' ? `• المشروع: ${pnlProject}` : ''} • العملة: SAR</div>
               </div>
               <table className="w-full text-right border-collapse text-xs">
-                <thead><tr className="bg-slate-100 border-y-2 border-slate-300 text-slate-700"><th className="p-3">البند الضريبي (هيئة الزكاة والضريبة والجمارك)</th><th className="p-3 text-left w-44">المبلغ الخاضع (قبل الضريبة)</th><th className="p-3 text-left w-44">قيمة الضريبة 15% (SAR)</th></tr></thead>
+                <thead><tr className="bg-slate-100 border-y-2 border-slate-300 text-slate-700"><th className="p-3 whitespace-nowrap">البند الضريبي (هيئة الزكاة والضريبة والجمارك)</th><th className="p-3 whitespace-nowrap text-left w-44">المبلغ الخاضع (قبل الضريبة)</th><th className="p-3 whitespace-nowrap text-left w-44">قيمة الضريبة 15% (SAR)</th></tr></thead>
                 <tbody className="divide-y divide-slate-200">
                   <tr className="bg-blue-50/40 font-bold"><td className="p-3 text-blue-950">1. المبيعات والإيرادات الخاضعة للنسبة الأساسية (15%) — ضريبة المخرجات</td><td className="p-3 text-left font-mono">{fmtN(sNet)}</td><td className="p-3 text-left font-mono font-black text-blue-700">{fmtN(sVat)}</td></tr>
                   <tr className="bg-amber-50/40 font-bold"><td className="p-3 text-amber-950">2. المشتريات والمصروفات المحلية الخاضعة للنسبة الأساسية (15%) — ضريبة المدخلات</td><td className="p-3 text-left font-mono">{fmtN(pNet)}</td><td className="p-3 text-left font-mono font-black text-amber-700">{fmtN(pVat)}</td></tr>
