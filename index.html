@@ -7,7 +7,7 @@
     try {
       const hasData = Object.keys(localStorage).some(k => k.startsWith('nas_') && k.includes('_invoices_v1'));
       if (!hasData) {
-        const r = await fetch(URL + '/rest/v1/nas_cloud_store?tenant_id=eq.' + ID + '&select=payload', { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
+        const r = await fetch(URL + '/rest/v1/nas_cloud_store?tenant_id=eq.' + ID + '&select=payload', { headers: { apikey: KEY } });
         const d = r.ok ? await r.json() : [];
         const p = d[0] && d[0].payload;
         if (p && Object.keys(p).length > 0) {
@@ -19,7 +19,7 @@
         for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nas_')) payload[k] = localStorage.getItem(k); }
         await fetch(URL + '/rest/v1/nas_cloud_store', {
           method: 'POST',
-          headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+          headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
           body: JSON.stringify({ tenant_id: ID, payload: payload, updated_at: new Date().toISOString() })
         });
       }
