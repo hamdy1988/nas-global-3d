@@ -18,6 +18,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
   const [repTab, setRepTab] = useState(() => localStorage.getItem('nas_active_rep_tab') || 'pnl');
   const [stmtType, setStmtType] = useState('client');
   const [showStmtNow, setShowStmtNow] = useState(true);
+  const [stmtFrom, setStmtFrom] = useState('');
+  const [stmtTo, setStmtTo] = useState('');
   const [stmtEntity, setStmtEntity] = useState('');
 
   const salesNet = invoices.reduce((s, i) => s + calcInvTotals(i).net, 0);
@@ -92,6 +94,15 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             <select value={stmtType} onChange={(e) => { setStmtType(e.target.value); setStmtEntity(''); }} className="p-2.5 rounded-xl border bg-white font-bold"><option value="client">كشف حساب عميل</option><option value="vendor">كشف حساب مورد</option></select>
             <select value={stmtEntity} onChange={(e) => setStmtEntity(e.target.value)} className="p-2.5 rounded-xl border bg-white font-bold"><option value="">-- اختر الاسم --</option>{(stmtType === 'client' ? clientsList : vendorsList).map((n) => <option key={n} value={n}>{n}</option>)}</select>
             <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button><button type="button" onClick={() => setShowStmtNow(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-black text-xs">▶ تشغيل التقرير</button>
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-3 pt-3 border-t border-slate-200 text-xs">
+              <span className="font-black text-slate-600">الفترة:</span>
+              <input type="date" value={stmtFrom} onChange={(e) => setStmtFrom(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+              <span className="font-bold text-slate-500">إلى</span>
+              <input type="date" value={stmtTo} onChange={(e) => setStmtTo(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+              <button type="button" onClick={() => { setStmtFrom(''); setStmtTo(''); }} className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">كل الفترات</button>
+              <button type="button" onClick={() => { const d = new Date(); const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, '0'); setStmtFrom(y + '-' + m + '-01'); setStmtTo(y + '-' + m + '-31'); }} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-blue-800">هذا الشهر</button>
+              <button type="button" onClick={() => { const y = new Date().getFullYear(); setStmtFrom(y + '-01-01'); setStmtTo(y + '-12-31'); }} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-blue-800">هذه السنة</button>
+            </div>
           </div>
           {stmtEntity && (() => {
             let bal = 0;
@@ -104,8 +115,9 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                   ...(bills || []).filter((b) => b.supplier === stmtEntity).map((b) => ({ date: String(b.date || ''), ref: b.id, desc: 'فاتورة مشتريات: ' + (b.desc || ''), debit: 0, credit: Number(b.netAmount || 0) + Number(b.vatAmount || 0) })),
                   ...(vendorPayments || []).filter((p) => (p.vendor === stmtEntity || p.party === stmtEntity)).map((p) => ({ date: String(p.date || ''), ref: p.id, desc: 'سند صرف (' + (p.ref || '-') + ')', debit: Number(p.amount || 0), credit: 0 }))
                 ];
-            rawRows.sort((a, b) => a.date.localeCompare(b.date));
-            const rows = rawRows.map((r) => { bal += (r.debit - r.credit); return { ...r, balance: bal }; });
+            const filteredRaw = rawRows.filter((r) => (!stmtFrom || r.date >= stmtFrom) && (!stmtTo || r.date <= stmtTo));
+            filteredRaw.sort((a, b) => a.date.localeCompare(b.date));
+            const rows = filteredRaw.map((r) => { bal += (r.debit - r.credit); return { ...r, balance: bal }; });
             return (
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4">
                 <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
