@@ -272,7 +272,32 @@ export default function HRPortal({ onClose, companyName }) {
   };
 
   if (!isUnlocked) {
-    return (
+    const readNasStore = (suffix) => {
+    let best = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('nas_') && k.endsWith(suffix)) {
+        try { const arr = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(arr) && arr.length > best.length) best = arr; } catch {}
+      }
+    }
+    return best;
+  };
+  const nasInvs = readNasStore('_invoices_v1');
+  const nasBills = readNasStore('_bills_v1');
+  const nasRecs = readNasStore('_receipts_v1');
+  const nasProjs = readNasStore('_projects_v1');
+  const nasVnds = readNasStore('_vendors_v1');
+  const nasExps = (JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}').expenses || []);
+  const nasWps = (JSON.parse(localStorage.getItem('nas_wps_payroll_v1') || '[]'));
+
+  const effCollected = nasInvs.length ? (nasRecs.length ? nasRecs.reduce((s, r) => s + Number(r.amount || 0), 0) : nasInvs.reduce((s, inv) => s + Number(inv.total || inv.netAmount || 0), 0)) : totalCollected;
+  const effContracts = nasInvs.length ? nasInvs.reduce((s, inv) => s + Number(inv.total || inv.netAmount || (Array.isArray(inv.items) ? inv.items.reduce((a, it) => a + Number(it.qty || 1) * Number(it.price || 0) * 1.15, 0) : 0)), 0) : totalContracts;
+  const effExpenses = (nasBills.length || nasExps.length) ? (nasBills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0) + nasExps.reduce((s, e) => s + Number(e.amount || 0), 0)) : totalExpenses;
+  const effPayroll = nasWps.length ? nasWps.reduce((s, m) => s + Number(m.basic || 0) + Number(m.housing || 0) + Number(m.transport || 0) - Number(m.advance || 0), 0) : totalPayroll;
+  const effProjects = nasProjs.length ? nasProjs : projects;
+  const effSubs = nasVnds.length ? nasVnds : subs;
+
+  return (
       <div dir="rtl" className="fixed inset-0 z-[200] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
           <div className="w-14 h-14 bg-blue-950 text-amber-400 rounded-2xl flex items-center justify-center mx-auto"><Lock className="w-7 h-7" /></div>
@@ -338,14 +363,14 @@ export default function HRPortal({ onClose, companyName }) {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3 bg-white p-3 rounded-3xl border border-slate-200 shadow-md">
           <button onClick={() => setActiveTab('dashboard')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'dashboard' ? 'bg-amber-400 text-slate-950 shadow-lg scale-[1.01]' : 'bg-amber-50 text-amber-950 hover:bg-amber-100 border border-amber-300'}`}>📈 لوحة القيادة</button>
-          <button onClick={() => setActiveTab('projects')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'projects' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>📁 ملفات المشاريع ({projects.length})</button>
+          <button onClick={() => setActiveTab('projects')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'projects' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>📁 ملفات المشاريع ({effProjects.length})</button>
           <button onClick={() => setActiveTab('staff')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'staff' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>👷 الموظفون والرواتب ({staff.length})</button>
-          <button onClick={() => setActiveTab('subs')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'subs' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>🤝 مقاولو الباطن ({subs.length})</button>
+          <button onClick={() => setActiveTab('subs')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'subs' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>🤝 مقاولو الباطن ({effSubs.length})</button>
           <button onClick={() => setActiveTab('steel')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 col-span-2 md:col-span-1 ${activeTab === 'steel' ? 'bg-amber-500 text-slate-950 shadow-lg scale-[1.01]' : 'bg-amber-50 text-amber-950 hover:bg-amber-100 border border-amber-300'}`}>⚖️ فرق الحديد (PDF)</button>
           <button onClick={() => setActiveTab('accounting')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'accounting' ? 'bg-emerald-600 text-white shadow-lg scale-[1.01]' : 'bg-emerald-50 text-emerald-950 hover:bg-emerald-100 border border-emerald-300'}`}>📊 الحسابات والفواتير</button>
         </div>
 
-        {activeTab === 'dashboard' && <ExecutiveDashboard projects={projects} staff={staff} subs={subs} onNavigate={setActiveTab} />}
+        {activeTab === 'dashboard' && <ExecutiveDashboard projects={effProjects} staff={staff} subs={effSubs} onNavigate={setActiveTab} />}
 
         {activeTab === 'projects' && (
           <div className="space-y-4">
