@@ -33,41 +33,7 @@ export default function CoaLedger({ mode = "all", coa, setCoa, projects, journal
         </div>
       </div>
       {mode !== "tree_only" && (<div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-3"><h3 className="text-base font-black text-blue-950">دفتر القيود اليومية ومراكز التكلفة (Journal Entries)</h3><div className="flex items-center gap-2 text-xs"><label className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-black cursor-pointer">📥 استيراد قيود CSV<input type="file" accept=".csv" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { const lines = String(ev.target?.result || "").split(/\r?\n/).filter((l) => l.trim()); if (lines.length < 2) return; const hdr = lines[0].split(",").map((h) => h.replace(/^\uFEFF/, "").trim().toLowerCase()); const iDate = hdr.findIndex((h) => h.includes("date") || h.includes("تاريخ")); const iDesc = hdr.findIndex((h) => h.includes("desc") || h.includes("note") || h.includes("بيان")); const iAmt = hdr.findIndex((h) => h.includes("amount") || h.includes("debit") || h.includes("مبلغ") || h.includes("مدين")); const iProj = hdr.findIndex((h) => h.includes("project") || h.includes("cost") || h.includes("مشروع")); const parsed = []; for (let i = 1; i < lines.length; i++) { const c = lines[i].split(","); if (c.length < 3) continue; const amt = Number(String(c[iAmt] || "0").replace(/[^0-9.-]/g, "")) || 0; if (amt <= 0) continue; parsed.push({ id: "JE-" + (1000 + i), date: String(c[iDate] || "2026-01-01").slice(0, 10), costCenter: (c[iProj] || "الإدارة العامة").trim(), debitCode: "5010", creditCode: "1002", amount: amt, desc: (c[iDesc] || "قيد مستورد").trim() }); } setJournals((p) => [...parsed, ...p]); alert("✓ تم استيراد " + parsed.length + " قيد يومية بنجاح!"); }; r.readAsText(f, "UTF-8"); e.target.value = ""; }} className="hidden" /></label><button type="button" onClick={() => { const csv = ["ID,Date,CostCenter,DebitCode,CreditCode,Amount,Description", ...journals.map((j) => [j.id, j.date, j.costCenter, j.debitCode, j.creditCode, j.amount, String(j.desc || "").replace(/,/g, " ")].join(","))].join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })); a.download = "Journal_Entries.csv"; a.click(); }} className="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl font-black">📤 تصدير CSV</button></div></div>
-        <div className="flex items-center gap-2 text-xs">
-          <label className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-black cursor-pointer">📥 استيراد قيود CSV<input type="file" accept=".csv" onChange={(e) => {
-            const f = e.target.files?.[0]; if (!f) return;
-            const r = new FileReader();
-            r.onload = (ev) => {
-              const lines = String(ev.target?.result || '').split(/?
-/).filter((l) => l.trim());
-              if (lines.length < 2) return;
-              const parseL = (ln) => { const res = []; let cur = '', inQ = false; for (let ch of ln) { if (ch === '"') inQ = !inQ; else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; } else cur += ch; } res.push(cur.trim()); return res; };
-              const hdr = parseL(lines[0]).map((h) => h.replace(/^﻿/, '').trim().toLowerCase());
-              const iDate = hdr.findIndex((h) => h.includes('date') || h.includes('تاريخ'));
-              const iDesc = hdr.findIndex((h) => h.includes('desc') || h.includes('note') || h.includes('بيان'));
-              const iAmt = hdr.findIndex((h) => h.includes('amount') || h.includes('debit') || h.includes('مبلغ') || h.includes('مدين'));
-              const iProj = hdr.findIndex((h) => h.includes('project') || h.includes('cost') || h.includes('مشروع'));
-              const parsed = [];
-              for (let i = 1; i < lines.length; i++) {
-                const c = parseL(lines[i]); if (c.length < 3) continue;
-                const amt = Number(String(c[iAmt] || '0').replace(/,/g, '')) || 0;
-                if (amt <= 0) continue;
-                parsed.push({ id: 'JE-' + (1000 + i), date: String(c[iDate] || '2026-01-01').slice(0, 10), costCenter: c[iProj] || 'الإدارة العامة', debitCode: '5010', creditCode: '1002', amount: amt, desc: c[iDesc] || 'قيد مستورد' });
-              }
-              setJournals((p) => [...parsed, ...p]);
-              alert('✓ تم استيراد ' + parsed.length + ' قيد يومية بنجاح!');
-            };
-            r.readAsText(f, 'UTF-8'); e.target.value = '';
-          }} className="hidden" /></label>
-          <button type="button" onClick={() => {
-            const csv = ['ID,Date,CostCenter,DebitCode,CreditCode,Amount,Description', ...journals.map((j) => [j.id, j.date, j.costCenter, j.debitCode, j.creditCode, j.amount, '"' + String(j.desc || '').replace(/"/g, '""') + '"'].join(','))].join('
-');
-            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'Journal_Entries.csv'; a.click();
-          }} className="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl font-black">📤 تصدير CSV</button>
-        </div>
-      </div>
         <form onSubmit={(e) => { e.preventDefault(); if (!newJe.amount) return; const nextJe = `JE-2026-${String(journals.length + 1).padStart(3, '0')}`; setJournals((prev) => [{ id: nextJe, ...newJe, amount: Number(newJe.amount) }, ...prev]); setNewJe({ date: new Date().toISOString().slice(0, 10), costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 0, desc: '' }); }} className="grid grid-cols-1 md:grid-cols-7 gap-2 text-xs bg-slate-50 p-3 rounded-2xl border">
           <input type="date" value={newJe.date} onChange={(e) => setNewJe({ ...newJe, date: e.target.value })} className="p-2 rounded-xl border font-bold bg-white" />
           <select value={newJe.costCenter} onChange={(e) => setNewJe({ ...newJe, costCenter: e.target.value })} className="p-2 rounded-xl border font-bold bg-white"><option value="الإدارة العامة">الإدارة العامة</option>{projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}</select>
