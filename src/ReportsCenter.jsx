@@ -94,7 +94,18 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button><button type="button" onClick={() => setShowStmtNow(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-black text-xs">▶ تشغيل التقرير</button>
           </div>
           {stmtEntity && (() => {
-            const rows = getStatementRows() || [];
+            let bal = 0;
+            const rawRows = stmtType === 'client'
+              ? [
+                  ...(invoices || []).filter((i) => i.client === stmtEntity).map((i) => ({ date: String(i.date || ''), ref: i.id, desc: 'فاتورة مبيعات ضريبية', debit: calcInvTotals(i).total, credit: 0 })),
+                  ...(receipts || []).filter((r) => r.client === stmtEntity).map((r) => ({ date: String(r.date || ''), ref: r.id, desc: 'سند قبض (' + (r.method || 'تحويل') + ')', debit: 0, credit: Number(r.amount || 0) }))
+                ]
+              : [
+                  ...(bills || []).filter((b) => b.supplier === stmtEntity).map((b) => ({ date: String(b.date || ''), ref: b.id, desc: 'فاتورة مشتريات: ' + (b.desc || ''), debit: 0, credit: Number(b.netAmount || 0) + Number(b.vatAmount || 0) })),
+                  ...(vendorPayments || []).filter((p) => (p.vendor === stmtEntity || p.party === stmtEntity)).map((p) => ({ date: String(p.date || ''), ref: p.id, desc: 'سند صرف (' + (p.ref || '-') + ')', debit: Number(p.amount || 0), credit: 0 }))
+                ];
+            rawRows.sort((a, b) => a.date.localeCompare(b.date));
+            const rows = rawRows.map((r) => { bal += (r.debit - r.credit); return { ...r, balance: bal }; });
             return (
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4">
                 <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
