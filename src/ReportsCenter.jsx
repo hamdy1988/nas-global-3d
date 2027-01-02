@@ -148,7 +148,20 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             </div>
           </div>
           {stmtEntity && (() => {
-            let bal = 0;
+            const openBal = (() => {
+              try {
+                const list = JSON.parse(localStorage.getItem(stmtType === 'client' ? 'nas_acc_customers_v1' : 'nas_acc_vendors_v1') || '[]');
+                const found = list.find((x) => String(x.name || '').trim() === String(stmtEntity || '').trim());
+                return Number(found?.openingBalance || found?.opening_balance || 0);
+              } catch { return 0; }
+            })();
+            const vcRows = stmtType === 'client' ? [] : (() => {
+              try {
+                const vcs = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}').vendor_credits || [];
+                return vcs.filter((c) => String(c.party || c.vendor || '').trim() === String(stmtEntity || '').trim()).map((c) => ({ date: String(c.date || ''), ref: c.id, desc: 'إشعار ائتمان / مرتجع مورد', debit: Number(c.amount || 0), credit: 0 }));
+              } catch { return []; }
+            })();
+            let bal = stmtType === 'client' ? openBal : -openBal;
             const rawRows = stmtType === 'client'
               ? [
                   ...(invoices || []).filter((i) => i.client === stmtEntity).map((i) => ({ date: String(i.date || ''), ref: i.id, desc: 'فاتورة مبيعات ضريبية', debit: calcInvTotals(i).total, credit: 0 })),
@@ -156,7 +169,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                 ]
               : [
                   ...(bills || []).filter((b) => b.supplier === stmtEntity).map((b) => ({ date: String(b.date || ''), ref: b.id, desc: 'فاتورة مشتريات: ' + (b.desc || ''), debit: 0, credit: Number(b.netAmount || 0) + Number(b.vatAmount || 0) })),
-                  ...(vendorPayments || []).filter((p) => (p.vendor === stmtEntity || p.party === stmtEntity)).map((p) => ({ date: String(p.date || ''), ref: p.id, desc: 'سند صرف (' + (p.ref || '-') + ')', debit: Number(p.amount || 0), credit: 0 }))
+                  ...(vendorPayments || []).filter((p) => (p.vendor === stmtEntity || p.party === stmtEntity)).map((p) => ({ date: String(p.date || ''), ref: p.id, desc: 'سند صرف (' + (p.ref || '-') + ')', debit: Number(p.amount || 0), credit: 0 })),
+                  ...vcRows
                 ];
             const filteredRaw = rawRows.filter((r) => (!stmtFrom || r.date >= stmtFrom) && (!stmtTo || r.date <= stmtTo));
             filteredRaw.sort((a, b) => a.date.localeCompare(b.date));
