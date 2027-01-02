@@ -18,6 +18,24 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
   const [repTab, setRepTab] = useState(() => localStorage.getItem('nas_active_rep_tab') || 'pnl');
   const [stmtType, setStmtType] = useState('client');
   const [showStmtNow, setShowStmtNow] = useState(true);
+  const applyStmtPreset = (preset) => {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
+    if (preset === 'all') { setStmtFrom(''); setStmtTo(''); }
+    else if (preset === 'today') { const s = fmt(now); setStmtFrom(s); setStmtTo(s); }
+    else if (preset === 'yesterday') { const d = new Date(y, m, day - 1); const s = fmt(d); setStmtFrom(s); setStmtTo(s); }
+    else if (preset === 'this_week') { const d1 = new Date(y, m, day - now.getDay()); const d2 = new Date(y, m, day + (6 - now.getDay())); setStmtFrom(fmt(d1)); setStmtTo(fmt(d2)); }
+    else if (preset === 'last_week') { const d1 = new Date(y, m, day - now.getDay() - 7); const d2 = new Date(y, m, day - now.getDay() - 1); setStmtFrom(fmt(d1)); setStmtTo(fmt(d2)); }
+    else if (preset === 'this_month') { setStmtFrom(fmt(new Date(y, m, 1))); setStmtTo(fmt(new Date(y, m + 1, 0))); }
+    else if (preset === 'last_month') { setStmtFrom(fmt(new Date(y, m - 1, 1))); setStmtTo(fmt(new Date(y, m, 0))); }
+    else if (preset === 'this_quarter') { const q = Math.floor(m / 3) * 3; setStmtFrom(fmt(new Date(y, q, 1))); setStmtTo(fmt(new Date(y, q + 3, 0))); }
+    else if (preset === 'last_quarter') { const q = Math.floor(m / 3) * 3 - 3; setStmtFrom(fmt(new Date(y, q, 1))); setStmtTo(fmt(new Date(y, q + 3, 0))); }
+    else if (preset === 'this_year') { setStmtFrom(y + '-01-01'); setStmtTo(y + '-12-31'); }
+    else if (preset === 'last_year') { setStmtFrom((y - 1) + '-01-01'); setStmtTo((y - 1) + '-12-31'); }
+  };
+  const [stmtPreset, setStmtPreset] = useState('all');
   const [stmtFrom, setStmtFrom] = useState('');
   const [stmtTo, setStmtTo] = useState('');
   const [stmtEntity, setStmtEntity] = useState('');
@@ -103,13 +121,30 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             <select value={stmtEntity} onChange={(e) => setStmtEntity(e.target.value)} className="p-2.5 rounded-xl border bg-white font-bold"><option value="">-- اختر الاسم --</option>{(stmtType === 'client' ? clientsList : vendorsList).map((n) => <option key={n} value={n}>{n}</option>)}</select>
             <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button><button type="button" onClick={() => setShowStmtNow(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-black text-[11px]">▶ تشغيل</button>
             <div className="flex flex-wrap items-center justify-center gap-2 mt-3 pt-3 border-t border-slate-200 text-xs">
-              <span className="font-black text-slate-600">الفترة:</span>
-              <input type="date" onClick={(e) => e.target.showPicker?.()} value={stmtFrom} onChange={(e) => setStmtFrom(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
-              <span className="font-bold text-slate-500">إلى</span>
-              <input type="date" onClick={(e) => e.target.showPicker?.()} value={stmtTo} onChange={(e) => setStmtTo(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
-              <button type="button" onClick={() => { setStmtFrom(''); setStmtTo(''); }} className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">كل الفترات</button>
-              <button type="button" onClick={() => { const d = new Date(); const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, '0'); setStmtFrom(y + '-' + m + '-01'); setStmtTo(y + '-' + m + '-31'); }} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-blue-800">هذا الشهر</button>
-              <button type="button" onClick={() => { const y = new Date().getFullYear(); setStmtFrom(y + '-01-01'); setStmtTo(y + '-12-31'); }} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-blue-800">هذه السنة</button>
+              <div className="relative flex items-center border border-slate-300 rounded-xl bg-white px-3 py-1.5 shadow-2xs">
+                <span className="ml-1.5 text-slate-600">📅</span>
+                <select value={stmtPreset} onChange={(e) => { setStmtPreset(e.target.value); applyStmtPreset(e.target.value); }} className="bg-transparent font-black text-slate-800 outline-none cursor-pointer pr-1">
+                  <option value="all">كل الفترات</option>
+                  <option value="today">اليوم</option>
+                  <option value="this_week">هذا الأسبوع</option>
+                  <option value="this_month">هذا الشهر</option>
+                  <option value="this_quarter">ربع العام هذا</option>
+                  <option value="this_year">هذا العام</option>
+                  <option value="yesterday">أمس</option>
+                  <option value="last_week">الأسبوع السابق</option>
+                  <option value="last_month">الشهر السابق</option>
+                  <option value="last_quarter">ربع العام السابق</option>
+                  <option value="last_year">العام السابق</option>
+                  <option value="custom">مخصص</option>
+                </select>
+              </div>
+              {stmtPreset === 'custom' && (
+                <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
+                  <input type="date" onClick={(e) => e.target.showPicker?.()} value={stmtFrom} onChange={(e) => setStmtFrom(e.target.value)} className="px-2 py-1 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+                  <span className="font-bold text-slate-500">إلى</span>
+                  <input type="date" onClick={(e) => e.target.showPicker?.()} value={stmtTo} onChange={(e) => setStmtTo(e.target.value)} className="px-2 py-1 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+                </div>
+              )}
             </div>
           </div>
           {stmtEntity && (() => {
