@@ -53,9 +53,9 @@ export default function CoaLedger({ mode = "all", coa, setCoa, projects, journal
       const hdr = parseL(lines[0]).map((h) => h.replace(/^\uFEFF/, '').trim().toLowerCase());
       const iDate = hdr.findIndex((h) => h.includes('date') || h.includes('تاريخ'));
       const iDesc = hdr.findIndex((h) => h.includes('note') || h.includes('desc') || h.includes('بيان'));
-      const iAmt = hdr.findIndex((h) => h.includes('debit') || h.includes('amount') || h.includes('مبلغ'));
+      const iAmt = hdr.findIndex((h) => h.includes('debit') || h.includes('مدين') || h.includes('amount') || h.includes('مبلغ'));
       const iProj = hdr.findIndex((h) => h.includes('project') || h.includes('cost') || h.includes('مشروع'));
-      const iRef = hdr.findIndex((h) => h.includes('journal') || h.includes('ref') || h.includes('مرجع'));
+      const iRef = hdr.findIndex((h) => h.includes('journal') || h.includes('يومية') || h.includes('ref') || h.includes('مرجع'));
       const parsed = [];
       for (let i = 1; i < lines.length; i++) {
         const c = parseL(lines[i]); if (c.length < 3) continue;
