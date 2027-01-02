@@ -78,6 +78,14 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
         <table className="w-full text-right border-collapse">
           <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-3">رمز الحساب</th><th className="p-3">اسم الحساب</th><th className="p-3">التصنيف</th><th className="p-3 text-center">مدين</th><th className="p-3 text-center">دائن</th><th className="p-3 text-center">الرصيد الختامي</th></tr></thead>
           <tbody className="divide-y">{coa.map((c) => { const st = getAccountStats(c.code); return (<tr key={c.code}><td className="p-3 font-mono font-bold">{c.code}</td><td className="p-3 font-bold">{c.name}</td><td className="p-3">{c.type}</td><td className="p-3 text-center text-rose-700 font-bold">{st.debit.toLocaleString()}</td><td className="p-3 text-center text-emerald-700 font-bold">{st.credit.toLocaleString()}</td><td className="p-3 text-center font-black text-blue-950">{st.closing.toLocaleString()} ر.س</td></tr>); })}</tbody>
+                    <tfoot>
+                      <tr className="bg-slate-900 text-white font-black text-xs">
+                        <td colSpan={3} className="p-3 text-right">إجمالي الرصيد المستحق</td>
+                        <td className="p-3 font-mono text-left text-emerald-300">{totDeb.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 font-mono text-left text-rose-300">{totCred.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 font-mono text-left text-amber-300 text-sm">SAR {finalDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    </tfoot>
         </table>
       )}
 
@@ -93,12 +101,12 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             <select value={stmtType} onChange={(e) => { setStmtType(e.target.value); setStmtEntity(''); }} className="p-2.5 rounded-xl border bg-white font-bold"><option value="client">كشف حساب عميل</option><option value="vendor">كشف حساب مورد</option></select>
             <select value={stmtEntity} onChange={(e) => setStmtEntity(e.target.value)} className="p-2.5 rounded-xl border bg-white font-bold"><option value="">-- اختر الاسم --</option>{(stmtType === 'client' ? clientsList : vendorsList).map((n) => <option key={n} value={n}>{n}</option>)}</select>
-            <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button><button type="button" onClick={() => setShowStmtNow(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-black text-xs">▶ تشغيل التقرير</button>
+            <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button><button type="button" onClick={() => setShowStmtNow(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-black text-[11px]">▶ تشغيل</button>
             <div className="flex flex-wrap items-center justify-center gap-2 mt-3 pt-3 border-t border-slate-200 text-xs">
               <span className="font-black text-slate-600">الفترة:</span>
-              <input type="date" value={stmtFrom} onChange={(e) => setStmtFrom(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+              <input type="date" onClick={(e) => e.target.showPicker?.()} value={stmtFrom} onChange={(e) => setStmtFrom(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
               <span className="font-bold text-slate-500">إلى</span>
-              <input type="date" value={stmtTo} onChange={(e) => setStmtTo(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+              <input type="date" onClick={(e) => e.target.showPicker?.()} value={stmtTo} onChange={(e) => setStmtTo(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
               <button type="button" onClick={() => { setStmtFrom(''); setStmtTo(''); }} className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">كل الفترات</button>
               <button type="button" onClick={() => { const d = new Date(); const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, '0'); setStmtFrom(y + '-' + m + '-01'); setStmtTo(y + '-' + m + '-31'); }} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-blue-800">هذا الشهر</button>
               <button type="button" onClick={() => { const y = new Date().getFullYear(); setStmtFrom(y + '-01-01'); setStmtTo(y + '-12-31'); }} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-blue-800">هذه السنة</button>
@@ -117,7 +125,11 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                 ];
             const filteredRaw = rawRows.filter((r) => (!stmtFrom || r.date >= stmtFrom) && (!stmtTo || r.date <= stmtTo));
             filteredRaw.sort((a, b) => a.date.localeCompare(b.date));
-            const rows = filteredRaw.map((r) => { bal += (r.debit - r.credit); return { ...r, balance: bal }; });
+            const chron = filteredRaw.map((r) => { bal += (r.debit - r.credit); return { ...r, balance: bal }; });
+            const rows = [...chron].reverse();
+            const totDeb = rows.reduce((s, x) => s + Number(x.debit || 0), 0);
+            const totCred = rows.reduce((s, x) => s + Number(x.credit || 0), 0);
+            const finalDue = Math.abs(bal);
             return (
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4">
                 <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
