@@ -87,7 +87,8 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const totalBillsNet = bills.reduce((s, b) => s + Number(b.netAmount), 0);
   const totalBillsVat = bills.reduce((s, b) => s + Number(b.vatAmount), 0);
   const totalAllPaidToVendors = Array.from(new Map(vendorPayments.map((v) => [v.date + "_" + (v.vendor || v.party) + "_" + Number(v.amount).toFixed(2), v])).values()).reduce((s, p) => s + Number(p.amount), 0);
-  const totalUnpaidBills = Math.max(0, +(totalBillsNet + totalBillsVat - totalAllPaidToVendors).toFixed(2));
+  const vcTotal = (() => { try { return (JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}').vendor_credits || []).reduce((s, x) => s + Number(x.amount || 0), 0); } catch { return 0; } })();
+  const totalUnpaidBills = Math.max(0, +(totalBillsNet + totalBillsVat - totalAllPaidToVendors - vcTotal).toFixed(2));
   const netVatPayable = +(totalSalesVat - totalBillsVat).toFixed(2);
   const netCompanyProfit = +(totalSalesNet - totalBillsNet - Number(payrollTotal) - Number(subsPaidTotal)).toFixed(2);
   const getVendorTotalBilled = (vName) => bills.filter((b) => b.supplier === vName).reduce((a, b) => a + Number(b.netAmount) + Number(b.vatAmount), 0);
@@ -242,6 +243,35 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   
   
   const handleDirectCsvUpload = (e) => {
+    if (accTab === 'vendor_credits') {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const lines = String(ev.target?.result || '').split(/\r?\n/).filter((l) => l.trim());
+        if (lines.length < 2) return;
+        const parseL = (ln) => { const res = []; let cur = '', inQ = false; for (let ch of ln) { if (ch === '"') inQ = !inQ; else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; } else cur += ch; } res.push(cur.trim()); return res; };
+        const hdr = parseL(lines[0]).map((h) => h.replace(/^\uFEFF/, '').trim().toLowerCase());
+        const iVnd = hdr.findIndex((h) => h.includes('vendor') || h.includes('مورد') || h.includes('بائع'));
+        const iDate = hdr.findIndex((h) => h.includes('date') || h.includes('تاريخ'));
+        const iAmt = hdr.findIndex((h) => h.includes('total') || h.includes('amount') || h.includes('مبلغ'));
+        const iNum = hdr.findIndex((h) => h.includes('credit') || h.includes('number') || h.includes('مرجع'));
+        const parsedVc = [];
+        for (let i = 1; i < lines.length; i++) {
+          const c = parseL(lines[i]); if (c.length < 3) continue;
+          const amt = Number(String(c[iAmt] || '0').replace(/[^0-9.-]/g, '')) || 0;
+          if (amt <= 0) continue;
+          parsedVc.push({ id: c[iNum] || ('VC-' + (1000 + i)), date: String(c[iDate] || '2026-01-01').slice(0, 10), party: (c[iVnd] || 'مورد').trim(), desc: 'ائتمان / مرتجع مورد - Zoho', amount: amt });
+        }
+        const store = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}');
+        const merged = Array.from(new Map([...parsedVc, ...(store.vendor_credits || [])].map((x) => [x.date + '_' + x.party + '_' + Number(x.amount).toFixed(2), x])).values());
+        store.vendor_credits = merged;
+        localStorage.setItem('nas_full_erp_sub_v1', JSON.stringify(store));
+        alert('✓ تم استيراد ' + parsedVc.length + ' إشعار ائتمان مورد وترحيلها بنجاح!');
+        window.location.reload();
+      };
+      r.readAsText(f, 'UTF-8'); e.target.value = '';
+      return;
+    }
     if (accTab === 'vendor_payments') {
       const f = e.target.files?.[0]; if (!f) return;
       const r = new FileReader();
@@ -481,7 +511,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
             <input type="text" placeholder="بحث سريع..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-bold outline-none w-40" />
           </div></div>
           <div className="flex items-center gap-2 relative">
-            {['customers', 'vendors', 'items', 'invoices', 'bills', 'receipts', 'vendor_payments'].includes(accTab) && (<><button type="button" onClick={exportCurrentTabCSV} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-black text-xs text-slate-700">📤 تصدير</button><label className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 font-black text-xs text-emerald-800 cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={handleDirectCsvUpload} className="hidden" /></label></>)} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => { setEditingRecord(null); setShowNewModal(true); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
+            {['customers', 'vendors', 'items', 'invoices', 'bills', 'receipts', 'vendor_payments', 'vendor_credits'].includes(accTab) && (<><button type="button" onClick={exportCurrentTabCSV} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-black text-xs text-slate-700">📤 تصدير</button><label className="px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 font-black text-xs text-emerald-800 cursor-pointer">📥 استيراد CSV<input type="file" accept=".csv" onChange={handleDirectCsvUpload} className="hidden" /></label></>)} {['invoices', 'bills', 'vendors', 'customers', 'estimates', 'items'].includes(accTab) && <button type="button" onClick={() => { setEditingRecord(null); setShowNewModal(true); }} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-black">+ جديد</button>}
             <button type="button" onClick={() => setShowMoreMenu(!showMoreMenu)} className="p-2 rounded-lg border border-slate-200"><MoreVertical className="w-4 h-4" /></button>
             {showMoreMenu && <div className="absolute left-0 top-10 w-48 bg-white border rounded-2xl shadow-xl py-1.5 z-30 text-xs"><button type="button" onClick={() => { setAccTab('coa'); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">استيراد بيانات (CSV)</button><button type="button" onClick={() => { exportCurrentTabCSV(); setShowMoreMenu(false); }} className="w-full text-right px-4 py-2 hover:bg-blue-50 font-bold">تصدير إلى Excel</button></div>}
           </div>
