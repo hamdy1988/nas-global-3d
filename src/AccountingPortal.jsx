@@ -51,7 +51,12 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const [newCust, setNewCust] = useState({ name: '', company: '', phone: '', email: '', vat: '' });
   const [newEst, setNewEst] = useState({ date: new Date().toISOString().slice(0, 10), client: '', project: '', desc: '', amount: 0 });
   const [newCatItem, setNewCatItem] = useState({ name: '', unit: 'متر / طن', rate: 0 });
-  const [vendorPayments, setVendorPayments] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_vendor_payments_v1')) || []; } catch { return []; } });
+  const [vendorPayments, setVendorPayments] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('nas_vendor_payments_v1') || '[]');
+      return Array.from(new Map(raw.map((v) => [String(v.date) + '_' + String(v.vendor || v.party) + '_' + Number(v.amount || 0).toFixed(2), v])).values());
+    } catch { return []; }
+  });
   const [coa, setCoa] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_coa_v1')) || []; } catch { return []; } });
   const [journals, setJournals] = useState(() => { try { return JSON.parse(localStorage.getItem('nas_acc_journals_v1')) || []; } catch { return []; } });
   const [coaCostFilter, setCoaCostFilter] = useState('All');
