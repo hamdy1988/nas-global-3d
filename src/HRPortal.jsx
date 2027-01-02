@@ -1,6 +1,6 @@
 import ExecutiveDashboard from './ExecutiveDashboard';
 import AccountingPortal from './AccountingPortal';
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, DollarSign, Trash2, Download, Lock, Briefcase, Receipt, KeyRound } from 'lucide-react';
 
 const INIT_STAFF = [
@@ -255,13 +255,13 @@ export default function HRPortal({ onClose, companyName }) {
 
     const html = `<html dir="rtl" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" /></head><body>
       <h2>${companyName} - التقرير الإداري والمالي الشامل (${new Date().toISOString().slice(0, 10)})</h2>
-      <h3>1. كشف الموظفين والإقامات ومسيرات الرواتب (الإجمالي: ${totalPayroll.toLocaleString()} ر.س)</h3>
+      <h3>1. كشف الموظفين والإقامات ومسيرات الرواتب (الإجمالي: ${Math.round(effPayroll).toLocaleString("en-US")} ر.س)</h3>
       <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>الاسم</th><th>المهنة</th><th>القسم</th><th>المشروع</th><th>رقم الإقامة</th><th>انتهاء الإقامة</th><th>الأساسي</th><th>البدلات</th><th>الإضافي</th><th>الخصم</th><th>صافي الراتب</th></tr></thead><tbody>${staffRows}</tbody></table>
       <br/><h3>2. كشف المشاريع ومستخلصات العملاء</h3>
       <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>المشروع</th><th>العميل</th><th>قيمة العقد</th><th>المقبوضات</th><th>المتبقي</th><th>نسبة الإنجاز</th></tr></thead><tbody>${projRows}</tbody></table>
       <br/><h3>3. كشف مقاولي الباطن والدفعات</h3>
       <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>مقاول الباطن</th><th>التخصص</th><th>المشروع</th><th>إجمالي الاتفاق</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${subRows}</tbody></table>
-      <br/><h3>4. سجل مصروفات المواد والمواقع (الإجمالي: ${totalExpenses.toLocaleString()} ر.س)</h3>
+      <br/><h3>4. سجل مصروفات المواد والمواقع (الإجمالي: ${Math.round(effExpenses).toLocaleString("en-US")} ر.س)</h3>
       <table border="1"><thead><tr style="background:#1e3a8a;color:#fff"><th>التاريخ</th><th>المشروع</th><th>البيان</th><th>المورد</th><th>المبلغ</th></tr></thead><tbody>${expRows}</tbody></table>
     </body></html>`;
 
@@ -290,6 +290,18 @@ export default function HRPortal({ onClose, companyName }) {
 
   const filteredStaff = staff.filter((e) => (filterDept === 'الكل' || e.dept === filterDept) && (e.name.includes(searchTerm) || e.iqama.includes(searchTerm) || e.site.includes(searchTerm)));
 
+    const readNas = (s) => { let b = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nas_') && k.endsWith(s)) { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(a) && a.length > b.length) b = a; } catch {} } } return b; };
+  const nInvs = readNas('_invoices_v1'), nBills = readNas('_bills_v1'), nRecs = readNas('_receipts_v1'), nProjs = readNas('_projects_v1'), nVnds = readNas('_vendors_v1');
+  const nExps = (JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}').expenses || []);
+  const nWps = (JSON.parse(localStorage.getItem('nas_wps_payroll_v1') || '[]'));
+
+  const effContracts = nInvs.length ? nInvs.reduce((s, x) => s + Number(x.total || x.netAmount || (Array.isArray(x.items) ? x.items.reduce((a, it) => a + Number(it.qty || 1) * Number(it.price || 0) * 1.15, 0) : 0)), 0) : totalContracts;
+  const effCollected = nInvs.length ? (nRecs.length ? nRecs.reduce((s, r) => s + Number(r.amount || 0), 0) : nInvs.reduce((s, x) => s + Number(x.total || x.netAmount || 0), 0)) : totalCollected;
+  const effExpenses = (nBills.length || nExps.length) ? (nBills.reduce((s, b) => s + Number(b.netAmount || 0) + Number(b.vatAmount || 0), 0) + nExps.reduce((s, e) => s + Number(e.amount || 0), 0)) : totalExpenses;
+  const effPayroll = nWps.length ? nWps.reduce((s, m) => s + Number(m.basic || 0) + Number(m.housing || 0) + Number(m.transport || 0) - Number(m.advance || 0), 0) : totalPayroll;
+  const effProjs = nProjs.length ? nProjs : projects;
+  const effSubs = nVnds.length ? nVnds : subs;
+
   return (
     <div dir="rtl" className="fixed inset-0 z-[200] bg-slate-100 overflow-y-auto overflow-x-hidden p-3 md:p-5">
       <div className="max-w-[1600px] w-full mx-auto space-y-5">
@@ -310,21 +322,21 @@ export default function HRPortal({ onClose, companyName }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Briefcase className="w-4 h-4 text-blue-900" /> المقبوضات من المشاريع</div><div className="text-2xl font-black text-blue-950 mt-1">{totalCollected.toLocaleString()} ر.س</div><div className="text-[11px] text-slate-500">من أصل {totalContracts.toLocaleString()} ر.س</div></div>
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><DollarSign className="w-4 h-4 text-emerald-600" /> الرواتب + مقاولي الباطن</div><div className="text-2xl font-black text-emerald-700 mt-1">{(totalPayroll + totalSubsPaid).toLocaleString()} ر.س</div><div className="text-[11px] text-slate-500">رواتب: {totalPayroll.toLocaleString()} • باطن: {totalSubsPaid.toLocaleString()}</div></div>
-          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Receipt className="w-4 h-4 text-amber-600" /> مصروفات المواد</div><div className="text-2xl font-black text-amber-700 mt-1">{totalExpenses.toLocaleString()} ر.س</div><div className="text-[11px] text-emerald-700 font-bold">صافي السيولة: {(totalCollected - totalExpenses - totalPayroll - totalSubsPaid).toLocaleString()} ر.س</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Briefcase className="w-4 h-4 text-blue-900" /> المقبوضات من المشاريع</div><div className="text-2xl font-black text-blue-950 mt-1">{Math.round(effCollected).toLocaleString("en-US")} ر.س</div><div className="text-[11px] text-slate-500">من أصل {Math.round(effContracts).toLocaleString("en-US")} ر.س</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><DollarSign className="w-4 h-4 text-emerald-600" /> الرواتب + مقاولي الباطن</div><div className="text-2xl font-black text-emerald-700 mt-1">{Math.round(effPayroll + totalSubsPaid).toLocaleString("en-US")} ر.س</div><div className="text-[11px] text-slate-500">رواتب: {Math.round(effPayroll).toLocaleString("en-US")} • باطن: {totalSubsPaid.toLocaleString()}</div></div>
+          <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Receipt className="w-4 h-4 text-amber-600" /> مصروفات المواد</div><div className="text-2xl font-black text-amber-700 mt-1">{Math.round(effExpenses).toLocaleString("en-US")} ر.س</div><div className="text-[11px] text-emerald-700 font-bold">صافي السيولة: {Math.round(effCollected - effExpenses - effPayroll - totalSubsPaid).toLocaleString("en-US")} ر.س</div></div>
           <div className="bg-white p-4 rounded-2xl border shadow-sm"><div className="text-xs text-slate-500 font-bold flex items-center gap-1"><Users className="w-4 h-4 text-rose-600" /> العمالة والإقامات</div><div className="text-2xl font-black text-blue-950 mt-1">{staff.length} موظف وعامل</div><div className="text-[11px] text-rose-600 font-bold">تنبيهات الإقامات: {urgentIqamas}</div></div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3 bg-white p-3 rounded-3xl border border-slate-200 shadow-md">
           <button onClick={() => setActiveTab('dashboard')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'dashboard' ? 'bg-amber-400 text-slate-950 shadow-lg scale-[1.01]' : 'bg-amber-50 text-amber-950 hover:bg-amber-100 border border-amber-300'}`}>📈 لوحة القيادة</button>
-          <button onClick={() => setActiveTab('projects')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'projects' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>📁 ملفات المشاريع ({projects.length})</button>
+          <button onClick={() => setActiveTab('projects')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'projects' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>📁 ملفات المشاريع ({effProjs.length})</button>
           <button onClick={() => setActiveTab('staff')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'staff' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>👷 الموظفون والرواتب ({staff.length})</button>
-          <button onClick={() => setActiveTab('subs')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'subs' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>🤝 مقاولو الباطن ({subs.length})</button>
+          <button onClick={() => setActiveTab('subs')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'subs' ? 'bg-blue-950 text-white shadow-lg scale-[1.01]' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 border border-slate-200'}`}>🤝 مقاولو الباطن ({effSubs.length})</button>
           <button onClick={() => setActiveTab('steel')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 col-span-2 md:col-span-1 ${activeTab === 'steel' ? 'bg-amber-500 text-slate-950 shadow-lg scale-[1.01]' : 'bg-amber-50 text-amber-950 hover:bg-amber-100 border border-amber-300'}`}>⚖️ فرق الحديد (PDF)</button>
           <button onClick={() => setActiveTab('accounting')} className={`py-3.5 px-4 rounded-2xl text-sm font-black transition flex items-center justify-center gap-2 ${activeTab === 'accounting' ? 'bg-emerald-600 text-white shadow-lg scale-[1.01]' : 'bg-emerald-50 text-emerald-950 hover:bg-emerald-100 border border-emerald-300'}`}>📊 الحسابات والفواتير</button>
         </div>
 
-        {activeTab === 'dashboard' && <ExecutiveDashboard projects={projects} staff={staff} subs={subs} onNavigate={setActiveTab} />}
+        {activeTab === 'dashboard' && <ExecutiveDashboard projects={effProjs} staff={staff} subs={effSubs} onNavigate={setActiveTab} />}
 
         {activeTab === 'projects' && (
           <div className="space-y-4">
