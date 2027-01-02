@@ -8,7 +8,7 @@
   const ID = 'nas_global_main';
   async function sync() {
     try {
-      const hasData = Object.keys(localStorage).some(k => k.startsWith('nas_') && k.includes('_invoices_v1'));
+      const hasData = Object.keys(localStorage).some(k => k.startsWith('nas_') && (k.includes('_invoices_v1') || k.includes('_journals_v1') || k.includes('_coa_v1') || k.includes('_bills_v1')) && (localStorage.getItem(k) || '').length > 5);
       if (!hasData) {
         const r = await fetch(BASE + '/rest/v1/nas_cloud_store?tenant_id=eq.' + ID + '&select=payload', {
           headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }
