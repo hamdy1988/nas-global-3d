@@ -51,20 +51,71 @@ export default function CoaLedger({ mode = "all", coa, setCoa, projects, journal
       if (lines.length < 2) return;
       const parseL = (ln) => { const res = []; let cur = '', inQ = false; for (let ch of ln) { if (ch === '"') inQ = !inQ; else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; } else cur += ch; } res.push(cur.trim()); return res; };
       const hdr = parseL(lines[0]).map((h) => h.replace(/^\uFEFF/, '').trim().toLowerCase());
-      const iDate = hdr.findIndex((h) => h.includes('date') || h.includes('تاريخ'));
-      const iDesc = hdr.findIndex((h) => h.includes('note') || h.includes('desc') || h.includes('بيان'));
-      const iAmt = hdr.findIndex((h) => h.includes('debit') || h.includes('مدين') || h.includes('amount') || h.includes('مبلغ'));
-      const iProj = hdr.findIndex((h) => h.includes('project') || h.includes('cost') || h.includes('مشروع'));
-      const iRef = hdr.findIndex((h) => h.includes('journal') || h.includes('يومية') || h.includes('ref') || h.includes('مرجع'));
-      const parsed = [];
+      const col = (names) => hdr.findIndex((h) => names.some((n) => h === n.toLowerCase()));
+      const iNum = col(['Journal Number', 'Journal ID']);
+      const iDate = col(['Journal Date', 'Date']);
+      const iRef = col(['Reference Number', 'Ref']);
+      const iNotes = col(['Notes', 'Description']);
+      const iDesc = col(['Description', 'Notes']);
+      const iProj = col(['Project Name', 'CostCenter']);
+      const iDeb = col(['Debit', 'Debit (BCY)']);
+      const iCred = col(['Credit', 'Credit (BCY)']);
+      const iAcc = col(['Account']);
+      const iAccCode = col(['Account Code']);
+      const iStatus = col(['Status']);
+
+      const findCode = (accName, accCode) => {
+        if (accCode && coa.some((c) => String(c.code) === String(accCode))) return String(accCode);
+        const byName = coa.find((c) => String(c.name || '').trim() === String(accName || '').trim());
+        return byName ? String(byName.code) : (accCode || '5010');
+      };
+
+      const grouped = {};
       for (let i = 1; i < lines.length; i++) {
-        const c = parseL(lines[i]); if (c.length < 3) continue;
-        const amt = Number(String(c[iAmt] || '0').replace(/[^0-9.-]/g, '')) || 0;
-        if (amt <= 0) continue;
-        parsed.push({ id: c[iRef] || ('JE-' + (366 + i)), date: String(c[iDate] || '2026-01-01').slice(0, 10), ref: c[iRef] || '', costCenter: c[iProj] || 'الإدارة العامة', debitCode: '5010', creditCode: '1002', amount: amt, desc: c[iDesc] || 'قيد مستورد', status: 'منشور' });
+        const c = parseL(lines[i]); if (c.length < 5) continue;
+        const jKey = String(c[iNum] || ('ROW-' + i)).trim();
+        const deb = Number(String(c[iDeb] || '0').replace(/,/g, '')) || 0;
+        const cred = Number(String(c[iCred] || '0').replace(/,/g, '')) || 0;
+        if (deb <= 0 && cred <= 0) continue;
+        if (!grouped[jKey]) {
+          grouped[jKey] = {
+            id: 'JE-' + jKey,
+            date: String(c[iDate] || '2025-01-01').slice(0, 10),
+            ref: c[iRef] || jKey,
+            costCenter: c[iProj] || 'الإدارة العامة',
+            desc: c[iNotes] || c[iDesc] || 'قيد يومية',
+            status: String(c[iStatus] || '').toLowerCase() === 'draft' ? 'مسودة' : 'منشور',
+            debits: [],
+            credits: []
+          };
+        }
+        const code = findCode(c[iAcc], c[iAccCode]);
+        if (deb > 0) grouped[jKey].debits.push({ code, amount: deb, desc: c[iDesc] || c[iAcc] });
+        if (cred > 0) grouped[jKey].credits.push({ code, amount: cred, desc: c[iDesc] || c[iAcc] });
       }
+
+      const parsed = [];
+      Object.values(grouped).forEach((g) => {
+        if (g.debits.length && g.credits.length) {
+          g.debits.forEach((d, idx) => {
+            const cr = g.credits[idx] || g.credits[0];
+            parsed.push({
+              id: g.id + (g.debits.length > 1 ? '-' + (idx + 1) : ''),
+              date: g.date,
+              ref: g.ref,
+              costCenter: g.costCenter,
+              debitCode: d.code,
+              creditCode: cr.code,
+              amount: d.amount,
+              desc: g.desc + (d.desc ? ' (' + d.desc + ')' : ''),
+              status: g.status
+            });
+          });
+        }
+      });
+
       setJournals((p) => [...parsed, ...p]);
-      alert('✓ تم استيراد ' + parsed.length + ' قيد يومية بنجاح!');
+      alert('✓ تم استيراد ' + parsed.length + ' سطر قيد مزدوج من Zoho Books بنجاح!');
     };
     r.readAsText(f, 'UTF-8'); e.target.value = '';
   };
