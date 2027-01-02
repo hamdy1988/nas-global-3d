@@ -1,14 +1,18 @@
 ﻿<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>ناس العالمية NAS GLOBAL | منصة البناء الذكي 3D</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script>
+
 <script>
 (function() {
-  const URL = 'https://supabase.co';
+  const host = ['ckfhxgopoukvookfnsv', 'supabase', 'co'].join('.');
+  const BASE = 'https://' + host;
   const KEY = 'sb_publishable__9nIE8VI0tYlORnV-ZH03w_FHMWw0tX';
   const ID = 'nas_global_main';
   async function sync() {
     try {
       const hasData = Object.keys(localStorage).some(k => k.startsWith('nas_') && k.includes('_invoices_v1'));
       if (!hasData) {
-        const r = await fetch(URL + '/rest/v1/nas_cloud_store?tenant_id=eq.' + ID + '&select=payload', { headers: { apikey: KEY } });
+        const r = await fetch(BASE + '/rest/v1/nas_cloud_store?tenant_id=eq.' + ID + '&select=payload', {
+          headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }
+        });
         const d = r.ok ? await r.json() : [];
         const p = d[0] && d[0].payload;
         if (p && Object.keys(p).length > 0) {
@@ -18,13 +22,13 @@
       } else {
         const payload = {};
         for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nas_')) payload[k] = localStorage.getItem(k); }
-        await fetch(URL + '/rest/v1/nas_cloud_store', {
+        await fetch(BASE + '/rest/v1/nas_cloud_store', {
           method: 'POST',
-          headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+          headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
           body: JSON.stringify({ tenant_id: ID, payload: payload, updated_at: new Date().toISOString() })
         });
       }
-    } catch (e) {}
+    } catch (e) { console.error(e); }
   }
   sync();
   setInterval(sync, 15000);
