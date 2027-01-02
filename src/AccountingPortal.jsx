@@ -254,7 +254,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
           const c = parseL(lines[i]); if (c.length < 3) continue;
           const amt = Number(String(c[iAmt] || '0').replace(/[^0-9.-]/g, '')) || 0;
           if (amt <= 0) continue;
-          parsedVp.push({ id: c[iNum] || ('VP-' + (1000 + i)), date: String(c[iDate] || '2026-01-01').slice(0, 10), party: (c[iVnd] || 'مورد').trim(), desc: 'سداد دفعة مورد - Zoho', amount: amt });
+          parsedVp.push({ id: c[iNum] || ('VP-' + (1000 + i)), date: String(c[iDate] || '2026-01-01').slice(0, 10), vendor: (c[iVnd] || 'مورد').trim(), party: (c[iVnd] || 'مورد').trim(), ref: c[iNum] || '', desc: 'سداد دفعة مورد - Zoho', amount: amt });
         }
         setVendorPayments((p) => [...parsedVp, ...p]);
         const store = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}');
