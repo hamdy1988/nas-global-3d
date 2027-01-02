@@ -81,7 +81,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const totalUnpaidInvoices = invoices.filter((i) => i.status !== 'Paid' && i.status !== 'مدفوعة').reduce((s, i) => s + calcInvTotals(i).total, 0);
   const totalBillsNet = bills.reduce((s, b) => s + Number(b.netAmount), 0);
   const totalBillsVat = bills.reduce((s, b) => s + Number(b.vatAmount), 0);
-  const totalAllPaidToVendors = Array.from(new Map(vendorPayments.map((v) => [v.id + "_" + v.amount, v])).values()).reduce((s, p) => s + Number(p.amount), 0);
+  const totalAllPaidToVendors = Array.from(new Map(vendorPayments.map((v) => [v.date + "_" + (v.vendor || v.party) + "_" + Number(v.amount).toFixed(2), v])).values()).reduce((s, p) => s + Number(p.amount), 0);
   const totalUnpaidBills = Math.max(0, +(totalBillsNet + totalBillsVat - totalAllPaidToVendors).toFixed(2));
   const netVatPayable = +(totalSalesVat - totalBillsVat).toFixed(2);
   const netCompanyProfit = +(totalSalesNet - totalBillsNet - Number(payrollTotal) - Number(subsPaidTotal)).toFixed(2);
