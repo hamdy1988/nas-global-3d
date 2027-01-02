@@ -313,7 +313,26 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
         });
         setJournals((p) => [...jEntries, ...p]);
         alert('✓ تم استيراد ' + list.length + ' فاتورة مبيعات وترحيل ' + jEntries.length + ' قيد لميزان المراجعة فورا!');
-      } else if (accTab === 'bills') {
+      } else if (accTab === 'vendor_payments') {
+      const iVnd = hdr.findIndex((h) => h.includes('vendor') || h.includes('مورد') || h.includes('بائع'));
+      const iDate = hdr.findIndex((h) => h.includes('date') || h.includes('تاريخ'));
+      const iAmt = hdr.findIndex((h) => h.includes('amount') || h.includes('مبلغ'));
+      const iNum = hdr.findIndex((h) => h.includes('payment') || h.includes('number') || h.includes('مرجع'));
+      const parsedVp = [];
+      for (let i = 1; i < lines.length; i++) {
+        const c = parseLine(lines[i]); if (c.length < 3) continue;
+        const amt = Number(String(c[iAmt] || '0').replace(/[^0-9.-]/g, '')) || 0;
+        if (amt <= 0) continue;
+        parsedVp.push({ id: c[iNum] || ('VP-' + (1000 + i)), date: String(c[iDate] || '2026-01-01').slice(0, 10), party: (c[iVnd] || 'مورد').trim(), desc: 'سداد دفعة مورد - Zoho', amount: amt });
+      }
+      setVendorPayments((p) => [...parsedVp, ...p]);
+      const store = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}');
+      store.vendor_payments = [...parsedVp, ...(store.vendor_payments || [])];
+      localStorage.setItem('nas_full_erp_sub_v1', JSON.stringify(store));
+      alert('✓ تم استيراد ' + parsedVp.length + ' دفعة مورد وتحديث أرصدة الموردين بنجاح!');
+      return;
+    }
+    if (accTab === 'bills') {
         const autoCoa = [...coa];
         const ensureAccount = (accName) => {
           const clean = String(accName || '').trim();
