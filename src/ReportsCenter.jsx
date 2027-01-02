@@ -71,8 +71,8 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
     w.document.write(`<html dir="rtl"><body style="font-family:Tahoma;padding:15mm"><h2>${orgName} (${companyVat})</h2><h3>${title}</h3><table border="1" style="width:100%;border-collapse:collapse;text-align:center"><tr><th>التاريخ</th><th>المرجع</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>${trs}</table><script>window.onload=function(){window.print();}</script></body></html>`);
     w.document.close();
   };
-  const clientsList = [...new Set([...invoices.map((i) => i.client), ...receipts.map((r) => r.client)])].filter(Boolean);
-  const vendorsList = [...new Set([...bills.map((b) => b.supplier), ...vendorPayments.map((p) => p.vendor)])].filter(Boolean);
+  const clientsList = [...new Set([...invoices.map((i) => String(i.client || '').trim()), ...receipts.map((r) => String(r.client || '').trim())])].filter((n) => n && !/^\d+$/.test(n)).sort((a, b) => a.localeCompare(b, 'ar'));
+  const vendorsList = [...new Set([...bills.map((b) => String(b.supplier || '').trim()), ...vendorPayments.map((p) => String(p.vendor || p.party || '').trim())])].filter((n) => n && !/^\d+$/.test(n)).sort((a, b) => a.localeCompare(b, 'ar'));
 
   return (
     <div className="space-y-4 text-xs">
