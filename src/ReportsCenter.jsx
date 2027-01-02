@@ -90,42 +90,48 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             <select value={stmtType} onChange={(e) => { setStmtType(e.target.value); setStmtEntity(''); }} className="p-2.5 rounded-xl border bg-white font-bold"><option value="client">كشف حساب عميل</option><option value="vendor">كشف حساب مورد</option></select>
             <select value={stmtEntity} onChange={(e) => setStmtEntity(e.target.value)} className="p-2.5 rounded-xl border bg-white font-bold"><option value="">-- اختر الاسم --</option>{(stmtType === 'client' ? clientsList : vendorsList).map((n) => <option key={n} value={n}>{n}</option>)}</select>
-            <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button></div>
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4">
-            <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
-              <h4 className="font-black text-slate-900 text-sm">كشف حساب تفصيلي: {stmtEntity || 'اختر عميلا أو موردا'} ({stmtType === 'customer' ? 'عميل' : 'مورد'})</h4>
-              <span className="font-mono font-black text-blue-900">عدد الحركات: {getStatementRows().length}</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-100 border-b text-slate-700 font-black">
-                    <th className="p-3">التاريخ</th>
-                    <th className="p-3">رقم المستند / المرجع</th>
-                    <th className="p-3">البيان / التفاصيل</th>
-                    <th className="p-3 text-left">مدين (SAR)</th>
-                    <th className="p-3 text-left">دائن (SAR)</th>
-                    <th className="p-3 text-left">الرصيد التراكمي</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {getStatementRows().map((r, idx) => (
-                    <tr key={idx} className="hover:bg-blue-50/40">
-                      <td className="p-3 font-mono">{r.date}</td>
-                      <td className="p-3 font-mono font-bold text-blue-700">{r.ref}</td>
-                      <td className="p-3 font-bold text-slate-800">{r.desc}</td>
-                      <td className="p-3 font-mono text-left font-bold text-emerald-700">{Number(r.debit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                      <td className="p-3 font-mono text-left font-bold text-rose-700">{Number(r.credit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                      <td className="p-3 font-mono text-left font-black text-slate-900">{Number(r.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                    </tr>
-                  ))}
-                  {getStatementRows().length === 0 && (
-                    <tr><td colSpan={6} className="p-6 text-center text-slate-400 font-bold">لا توجد حركات مسجلة لهذا الاسم حتى الآن.</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <button type="button" onClick={printStatement} className="bg-blue-600 text-white rounded-xl font-black p-2.5">🖨️ طباعة كشف الحساب</button>
           </div>
+          {stmtEntity && (() => {
+            const rows = getStatementRows() || [];
+            return (
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4">
+                <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
+                  <h4 className="font-black text-slate-900 text-sm">كشف حساب تفصيلي: {stmtEntity} ({stmtType === 'customer' ? 'عميل' : 'مورد'})</h4>
+                  <span className="font-mono font-black text-blue-900">عدد الحركات: {rows.length}</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100 border-b text-slate-700 font-black">
+                        <th className="p-3">التاريخ</th>
+                        <th className="p-3">رقم المستند</th>
+                        <th className="p-3">البيان / التفاصيل</th>
+                        <th className="p-3 text-left">مدين (SAR)</th>
+                        <th className="p-3 text-left">دائن (SAR)</th>
+                        <th className="p-3 text-left">الرصيد التراكمي</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {rows.map((r, idx) => (
+                        <tr key={idx} className="hover:bg-blue-50/40">
+                          <td className="p-3 font-mono">{r.date}</td>
+                          <td className="p-3 font-mono font-bold text-blue-700">{r.ref}</td>
+                          <td className="p-3 font-bold text-slate-800">{r.desc}</td>
+                          <td className="p-3 font-mono text-left font-bold text-emerald-700">{Number(r.debit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-3 font-mono text-left font-bold text-rose-700">{Number(r.credit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-3 font-mono text-left font-black text-slate-900">{Number(r.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        </tr>
+                      ))}
+                      {rows.length === 0 && (
+                        <tr><td colSpan={6} className="p-6 text-center text-slate-400 font-bold">لا توجد حركات مسجلة لهذا الاسم حتى الآن.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
