@@ -4,7 +4,7 @@ export default function CoaLedger({ mode = "all", coa, setCoa, projects, journal
   const [newJe, setNewJe] = useState({ date: new Date().toISOString().slice(0, 10), costCenter: 'الإدارة العامة', debitCode: '5202', creditCode: '1102', amount: 0, desc: '' });
   return (
     <div className="space-y-5">
-      <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
+      {mode !== "journals_only" && (<div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
           <h3 className="text-base font-black text-blue-950">شجرة الحسابات ومراكز التكلفة (COA)</h3>
           <div className="flex flex-wrap items-center gap-2">
