@@ -237,6 +237,35 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   
   
   const handleDirectCsvUpload = (e) => {
+    if (accTab === 'vendor_payments') {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const lines = String(ev.target?.result || '').split(/\r?\n/).filter((l) => l.trim());
+        if (lines.length < 2) return;
+        const parseL = (ln) => { const res = []; let cur = '', inQ = false; for (let ch of ln) { if (ch === '"') inQ = !inQ; else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; } else cur += ch; } res.push(cur.trim()); return res; };
+        const hdr = parseL(lines[0]).map((h) => h.replace(/^\uFEFF/, '').trim().toLowerCase());
+        const iVnd = hdr.findIndex((h) => h.includes('vendor') || h.includes('مورد') || h.includes('بائع'));
+        const iDate = hdr.findIndex((h) => h.includes('date') || h.includes('تاريخ'));
+        const iAmt = hdr.findIndex((h) => h.includes('amount') || h.includes('مبلغ'));
+        const iNum = hdr.findIndex((h) => h.includes('payment') || h.includes('number') || h.includes('مرجع'));
+        const parsedVp = [];
+        for (let i = 1; i < lines.length; i++) {
+          const c = parseL(lines[i]); if (c.length < 3) continue;
+          const amt = Number(String(c[iAmt] || '0').replace(/[^0-9.-]/g, '')) || 0;
+          if (amt <= 0) continue;
+          parsedVp.push({ id: c[iNum] || ('VP-' + (1000 + i)), date: String(c[iDate] || '2026-01-01').slice(0, 10), party: (c[iVnd] || 'مورد').trim(), desc: 'سداد دفعة مورد - Zoho', amount: amt });
+        }
+        setVendorPayments((p) => [...parsedVp, ...p]);
+        const store = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}');
+        store.vendor_payments = [...parsedVp, ...(store.vendor_payments || [])];
+        localStorage.setItem('nas_full_erp_sub_v1', JSON.stringify(store));
+        alert('✓ تم استيراد ' + parsedVp.length + ' دفعة مورد بنجاح!');
+        window.location.reload();
+      };
+      r.readAsText(f, 'UTF-8'); e.target.value = '';
+      return;
+    }
     const f = e.target.files?.[0];
     if (!f) return;
     const r = new FileReader();
