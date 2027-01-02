@@ -156,7 +156,7 @@ export default function CoaLedger({ mode = "all", coa, setCoa, projects, journal
             <table className="w-full text-right border-collapse">
               <thead><tr className="bg-slate-50 border-y text-slate-600"><th className="p-2.5">التاريخ</th><th className="p-2.5">رقم دفتر اليومية</th><th className="p-2.5">رقم المرجع</th><th className="p-2.5">الحالة</th><th className="p-2.5">الملاحظات / البيان</th><th className="p-2.5">المبلغ (SAR)</th><th className="p-2.5 text-center">إجراء</th></tr></thead>
               <tbody className="divide-y">
-                {journals.map((j) => (
+                {[...journals].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || ""))).map((j) => (
                   <tr key={j.id} className="hover:bg-blue-50/40">
                     <td className="p-2.5 font-mono">{j.date}</td>
                     <td className="p-2.5 font-mono font-bold text-blue-700">{j.id}</td>
