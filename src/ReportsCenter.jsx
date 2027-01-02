@@ -200,6 +200,14 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                     </tbody>
                   </table>
                 </div>
+                <div className="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap justify-between items-center gap-4 text-xs font-black">
+                  <span className="text-sm">إجمالي الرصيد المستحق ({stmtEntity})</span>
+                  <div className="flex flex-wrap items-center gap-6 font-mono">
+                    <span>إجمالي المدين: <strong className="text-emerald-300">{rows.reduce((s, x) => s + Number(x.debit || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></span>
+                    <span>إجمالي الدائن: <strong className="text-rose-300">{rows.reduce((s, x) => s + Number(x.credit || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></span>
+                    <span className="text-sm bg-amber-500 text-slate-950 px-3 py-1 rounded-lg">الرصيد المستحق: SAR {Math.abs(rows.reduce((s, x) => s + (Number(x.debit || 0) - Number(x.credit || 0)), 0)).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                </div>
               </div>
             );
           })()}
