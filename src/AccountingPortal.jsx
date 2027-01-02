@@ -422,7 +422,7 @@ export default function AccountingPortal({ companyName, projects = [], payrollTo
   const curNav = NAV.find((n) => n.id === accTab) || NAV[0];
   return (
     <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-sm flex flex-col lg:flex-row  min-h-[650px]">
-      <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); localStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} onQuickNew={(id) => { setAccTab(id); localStorage.setItem('nas_acc_tab', id); setShowNewModal(true); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
+      <ZohoSidebar orgProfile={orgProfile} companyVat={companyVat} accTab={accTab} setAccTab={(id) => { setAccTab(id); localStorage.setItem('nas_active_acc_tab', id); localStorage.setItem('nas_acc_tab', id); setShowNewModal(false); }} onQuickNew={(id) => { setAccTab(id); localStorage.setItem('nas_acc_tab', id); setShowNewModal(true); }} counts={{ items: catalogItems.length, customers: customers.length, estimates: estimates.length, invoices: invoices.length, receipts: receipts.length, vendors: vendors.length, bills: bills.length, coa: coa.length }} />
       <div className="flex-1 flex flex-col bg-white min-w-0 ">
         <header className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-3"><h2 className="text-base font-black text-slate-900">{curNav.label}</h2> <div className="flex flex-wrap items-center gap-2">
