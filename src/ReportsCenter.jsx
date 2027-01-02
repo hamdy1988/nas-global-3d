@@ -155,9 +155,31 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
                 return Number(found?.openingBalance || found?.opening_balance || 0);
               } catch { return 0; }
             })();
-            const vcRows = stmtType === 'client' ? [] : (() => {
-              try {
-                const vcs = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}').vendor_credits || [];
+            const openRow = openBal !== 0 ? [{ date: '2025-01-01', ref: 'OPEN-BAL', desc: 'الرصيد الافتتاحي', debit: stmtType === 'client' && openBal > 0 ? openBal : (stmtType !== 'client' && openBal < 0 ? Math.abs(openBal) : 0), credit: stmtType !== 'client' && openBal > 0 ? openBal : (stmtType === 'client' && openBal < 0 ? Math.abs(openBal) : 0) }] : [];
+            const cnRows = stmtType === 'client'
+              ? (creditNotes || []).filter((c) => String(c.client || '').trim() === String(stmtEntity || '').trim()).map((c) => ({ date: String(c.date || ''), ref: c.id, desc: 'إشعار دائن عميل', debit: 0, credit: Number(c.netAmount || 0) + Number(c.vatAmount || 0) }))
+              : (() => {
+                  try {
+                    const sub = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}');
+                    const vcs = (sub.vendor_credits || []).filter((c) => String(c.party || c.vendor || '').trim() === String(stmtEntity || '').trim()).map((c) => ({ date: String(c.date || ''), ref: c.id, desc: 'إشعار ائتمان / مرتجع مورد', debit: Number(c.amount || 0), credit: 0 }));
+                    const subs = JSON.parse(localStorage.getItem('nas_subcontractors_v1') || '[]').filter((s) => String(s.name || '').trim() === String(stmtEntity || '').trim()).map((s) => ({ date: String(s.date || '2026-01-01'), ref: 'SUB-' + (s.id || ''), desc: 'مستخلص مقاول باطن: ' + (s.project || ''), debit: Number(s.paid || 0), credit: Number(s.contractAmount || 0) }));
+                    return [...vcs, ...subs];
+                  } catch { return []; }
+                })();
+            let bal = 0;
+            const rawRows = stmtType === 'client'
+              ? [
+                  ...openRow,
+                  ...(invoices || []).filter((i) => String(i.client || '').trim() === String(stmtEntity || '').trim()).map((i) => ({ date: String(i.date || ''), ref: i.id, desc: 'فاتورة مبيعات ضريبية', debit: calcInvTotals(i).total, credit: 0 })),
+                  ...(receipts || []).filter((r) => String(r.client || '').trim() === String(stmtEntity || '').trim()).map((r) => ({ date: String(r.date || ''), ref: r.id, desc: 'سند قبض (' + (r.method || 'تحويل') + ')', debit: 0, credit: Number(r.amount || 0) })),
+                  ...cnRows
+                ]
+              : [
+                  ...openRow,
+                  ...(bills || []).filter((b) => String(b.supplier || '').trim() === String(stmtEntity || '').trim()).map((b) => ({ date: String(b.date || ''), ref: b.id, desc: 'فاتورة مشتريات: ' + (b.desc || ''), debit: 0, credit: Number(b.netAmount || 0) + Number(b.vatAmount || 0) })),
+                  ...(vendorPayments || []).filter((p) => (String(p.vendor || '').trim() === String(stmtEntity || '').trim() || String(p.party || '').trim() === String(stmtEntity || '').trim())).map((p) => ({ date: String(p.date || ''), ref: p.id, desc: 'سند صرف (' + (p.ref || '-') + ')', debit: Number(p.amount || 0), credit: 0 })),
+                  ...cnRows
+                ];
                 return vcs.filter((c) => String(c.party || c.vendor || '').trim() === String(stmtEntity || '').trim()).map((c) => ({ date: String(c.date || ''), ref: c.id, desc: 'إشعار ائتمان / مرتجع مورد', debit: Number(c.amount || 0), credit: 0 }));
               } catch { return []; }
             })();
@@ -178,7 +200,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             const rows = [...chron].reverse();
             const totDeb = rows.reduce((s, x) => s + Number(x.debit || 0), 0);
             const totCred = rows.reduce((s, x) => s + Number(x.credit || 0), 0);
-            const finalDue = Math.abs(bal);
+            const finalDue = Math.abs(rows.reduce((s, x) => s + (Number(x.debit || 0) - Number(x.credit || 0)), 0));
             return (
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4 w-full">
                 <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
