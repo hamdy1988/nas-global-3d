@@ -148,37 +148,54 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
             </div>
           </div>
           {stmtEntity && (() => {
-            const openBal = (() => {
+            const isClient = stmtType === 'client';
+            const entName = String(stmtEntity || '').trim();
+            const initOpen = (() => {
               try {
-                const list = JSON.parse(localStorage.getItem(stmtType === 'client' ? 'nas_acc_customers_v1' : 'nas_acc_vendors_v1') || '[]');
-                const found = list.find((x) => String(x.name || '').trim() === String(stmtEntity || '').trim());
+                const list = JSON.parse(localStorage.getItem(isClient ? 'nas_acc_customers_v1' : 'nas_acc_vendors_v1') || '[]');
+                const found = list.find((x) => String(x.name || '').trim() === entName);
                 return Number(found?.openingBalance || found?.opening_balance || 0);
               } catch { return 0; }
             })();
-            const vcRows = stmtType === 'client' ? [] : (() => {
-              try {
-                const vcs = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}').vendor_credits || [];
-                return vcs.filter((c) => String(c.party || c.vendor || '').trim() === String(stmtEntity || '').trim()).map((c) => ({ date: String(c.date || ''), ref: c.id, desc: 'إشعار ائتمان / مرتجع مورد', debit: Number(c.amount || 0), credit: 0 }));
-              } catch { return []; }
-            })();
-            let bal = stmtType === 'client' ? openBal : -openBal;
-            const rawRows = stmtType === 'client'
+
+            const allTx = isClient
               ? [
-                  ...(invoices || []).filter((i) => i.client === stmtEntity).map((i) => ({ date: String(i.date || ''), ref: i.id, desc: 'فاتورة مبيعات ضريبية', debit: calcInvTotals(i).total, credit: 0 })),
-                  ...(receipts || []).filter((r) => r.client === stmtEntity).map((r) => ({ date: String(r.date || ''), ref: r.id, desc: 'سند قبض (' + (r.method || 'تحويل') + ')', debit: 0, credit: Number(r.amount || 0) }))
+                  ...(invoices || []).filter((i) => String(i.client || '').trim() === entName).map((i) => ({ date: String(i.date || ''), ref: i.id, desc: 'فاتورة مبيعات ضريبية', debit: calcInvTotals(i).total, credit: 0 })),
+                  ...(receipts || []).filter((r) => String(r.client || '').trim() === entName).map((r) => ({ date: String(r.date || ''), ref: r.id, desc: 'سند قبض (' + (r.method || 'تحويل') + ')', debit: 0, credit: Number(r.amount || 0) })),
+                  ...(creditNotes || []).filter((c) => String(c.client || '').trim() === entName).map((c) => ({ date: String(c.date || ''), ref: c.id, desc: 'إشعار دائن عميل', debit: 0, credit: Number(c.netAmount || 0) + Number(c.vatAmount || 0) }))
                 ]
               : [
-                  ...(bills || []).filter((b) => b.supplier === stmtEntity).map((b) => ({ date: String(b.date || ''), ref: b.id, desc: 'فاتورة مشتريات: ' + (b.desc || ''), debit: 0, credit: Number(b.netAmount || 0) + Number(b.vatAmount || 0) })),
-                  ...(vendorPayments || []).filter((p) => (p.vendor === stmtEntity || p.party === stmtEntity)).map((p) => ({ date: String(p.date || ''), ref: p.id, desc: 'سند صرف (' + (p.ref || '-') + ')', debit: Number(p.amount || 0), credit: 0 })),
-                  ...vcRows
+                  ...(bills || []).filter((b) => String(b.supplier || '').trim() === entName).map((b) => ({ date: String(b.date || ''), ref: b.id, desc: 'فاتورة مشتريات: ' + (b.desc || ''), debit: 0, credit: Number(b.netAmount || 0) + Number(b.vatAmount || 0) })),
+                  ...(vendorPayments || []).filter((p) => (String(p.vendor || '').trim() === entName || String(p.party || '').trim() === entName)).map((p) => ({ date: String(p.date || ''), ref: p.id, desc: 'سند صرف (' + (p.ref || '-') + ')', debit: Number(p.amount || 0), credit: 0 })),
+                  ...(() => {
+                    try {
+                      const sub = JSON.parse(localStorage.getItem('nas_full_erp_sub_v1') || '{}');
+                      const vcs = (sub.vendor_credits || []).filter((c) => String(c.party || c.vendor || '').trim() === entName).map((c) => ({ date: String(c.date || ''), ref: c.id, desc: 'إشعار ائتمان / مرتجع مورد', debit: Number(c.amount || 0), credit: 0 }));
+                      const subs = JSON.parse(localStorage.getItem('nas_subcontractors_v1') || '[]').filter((s) => String(s.name || '').trim() === entName).map((s) => ({ date: String(s.date || '2026-01-01'), ref: 'SUB-' + (s.id || ''), desc: 'مستخلص مقاول باطن: ' + (s.project || ''), debit: Number(s.paid || 0), credit: Number(s.contractAmount || 0) }));
+                      return [...vcs, ...subs];
+                    } catch { return []; }
+                  })()
                 ];
-            const filteredRaw = rawRows.filter((r) => (!stmtFrom || r.date >= stmtFrom) && (!stmtTo || r.date <= stmtTo));
-            filteredRaw.sort((a, b) => a.date.localeCompare(b.date));
-            const chron = filteredRaw.map((r) => { bal += (r.debit - r.credit); return { ...r, balance: bal }; });
+
+            allTx.sort((a, b) => a.date.localeCompare(b.date));
+            const priorDelta = stmtFrom ? allTx.filter((t) => t.date < stmtFrom).reduce((s, t) => s + (isClient ? (t.debit - t.credit) : (t.credit - t.debit)), 0) : 0;
+            const periodStartBal = +(initOpen + priorDelta).toFixed(2);
+            const inPeriod = allTx.filter((t) => (!stmtFrom || t.date >= stmtFrom) && (!stmtTo || t.date <= stmtTo));
+
+            let runBal = periodStartBal;
+            const chron = [];
+            if (periodStartBal !== 0 || stmtFrom) {
+              chron.push({ date: stmtFrom || '2025-01-01', ref: 'OPEN-BAL', desc: 'الرصيد الافتتاحي', debit: isClient && periodStartBal > 0 ? periodStartBal : 0, credit: !isClient && periodStartBal > 0 ? periodStartBal : 0, balance: periodStartBal });
+            }
+            inPeriod.forEach((t) => {
+              runBal = +(runBal + (isClient ? (t.debit - t.credit) : (t.credit - t.debit))).toFixed(2);
+              chron.push({ ...t, balance: runBal });
+            });
+
             const rows = [...chron].reverse();
             const totDeb = rows.reduce((s, x) => s + Number(x.debit || 0), 0);
             const totCred = rows.reduce((s, x) => s + Number(x.credit || 0), 0);
-            const finalDue = Math.abs(bal);
+            const finalDue = runBal;
             return (
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs mt-4 w-full">
                 <div className="bg-slate-50 px-5 py-3 border-b flex justify-between items-center">
