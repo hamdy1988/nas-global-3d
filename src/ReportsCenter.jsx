@@ -45,7 +45,7 @@ export default function ReportsCenter({ orgName, companyVat, costCenterLabel, co
           ...bills.filter((b) => b.supplier === stmtEntity).map((b) => ({ date: b.date, ref: b.id, desc: `فاتورة مشتريات: ${b.desc}`, debit: 0, credit: Number(b.netAmount) + Number(b.vatAmount) })),
           ...vendorPayments.filter((p) => p.vendor === stmtEntity).map((p) => ({ date: p.date, ref: p.id, desc: `سند صرف (${p.ref || '-'})`, debit: Number(p.amount), credit: 0 }))
         ];
-    rows.sort((a, b) => a.date.localeCompare(b.date));
+    rows.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
     let bal = 0;
     const trs = rows.map((r) => { bal += (r.debit - r.credit); return `<tr><td>${r.date}</td><td>${r.ref}</td><td>${r.desc}</td><td>${r.debit.toLocaleString()}</td><td>${r.credit.toLocaleString()}</td><td><b>${bal.toLocaleString()}</b></td></tr>`; }).join('');
     w.document.write(`<html dir="rtl"><body style="font-family:Tahoma;padding:15mm"><h2>${orgName} (${companyVat})</h2><h3>${title}</h3><table border="1" style="width:100%;border-collapse:collapse;text-align:center"><tr><th>التاريخ</th><th>المرجع</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>${trs}</table><script>window.onload=function(){window.print();}</script></body></html>`);
